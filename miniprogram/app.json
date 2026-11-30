@@ -11,6 +11,7 @@
     "pages/webview/index",
     "pages/doc/index",
     "pages/points/index",
+    "pages/gifts/index",
     "pages/admin/index",
     "pages/admin-event/index",
     "pages/admin-signups/index",

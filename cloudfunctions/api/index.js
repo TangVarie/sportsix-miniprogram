@@ -14,8 +14,9 @@
  *   settings   设置      目前只有一条 _id 为 notice 的记录（公告）；第一次用到时云函数自己建这个集合
  *
  *   admin_web  电脑端后台的登录码、登录凭证；第一次用到时云函数自己建这个集合
- *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
- *   inbox_sends 运营按会员编号发站内消息的发送记录  每次发送一条（标题、内容、谁发的），不记发给了谁；第一次用到时云函数自己建
+ *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号或手机号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
+ *   inbox_sends 运营按会员编号或手机号发站内消息的发送记录  每次发送一条（标题、内容、谁发的），不记发给了谁；第一次用到时云函数自己建
+ *   gifts / gift_codes / gift_grants  礼品、礼品的兑换码、发给了谁（见「礼品」一节）；第一次用到时云函数自己建
  *   past_events 往期的赞助赛事  活动页「往期」里的照片卡；第一次用到时云函数自己建这个集合，并放进 PAST_SEED 里的几场
  *   news_subs  新活动通知的订阅  _id 用 openid，每人一条；第一次用到时云函数自己建这个集合
  *
@@ -180,7 +181,8 @@ const WEB_SESSION_TTL = 12 * 3600 * 1000;
 const WEB_ACTIONS = ['webMe', 'webLogout', 'adminEvents', 'adminSaveEvent', 'adminSetEventStatus', 'adminNotifyEvent', 'adminSignups', 'adminCancelSignup', 'adminCancelEvent', 'adminPastEvents', 'adminSavePast', 'adminDeletePast', 'adminNotice', 'adminSaveNotice',
   'adminFindMember', 'adminAdjustPoints', 'adminMemberStats', 'adminMembers', 'adminUploadCover', 'adminFileUrls',
   'adminInteractions', 'adminSaveInteraction', 'adminSetInteractionStatus', 'adminDeleteInteraction', 'adminDraws', 'adminRedeem', 'adminInteractionCode',
-  'adminRevokeAuth', 'adminPrivacyLog', 'adminSendInbox', 'adminInboxSends'];
+  'adminRevokeAuth', 'adminPrivacyLog', 'adminSendInbox', 'adminInboxSends',
+  'adminGifts', 'adminSaveGift', 'adminAddGiftCodes', 'adminIssueGift', 'adminGiftGrants'];
 
 /** admin_web 集合里的一条记录。集合还没建时当作没有 */
 async function webDoc(id) {
@@ -553,14 +555,15 @@ async function noticeAdminView(n) {
   return view;
 }
 
-/* ---------- 按会员编号发站内消息 ---------- */
+/* ---------- 按会员编号或手机号发站内消息 ---------- */
 
 /**
- * 运营在电脑端后台按会员编号给指定的人发一条站内消息（比如告诉中奖的人怎么领奖），
+ * 运营在电脑端后台按会员编号或手机号给指定的人发一条站内消息（比如告诉中奖的人怎么领奖），
+ * 中奖名单这类表格往往只有手机号，所以手机号也认：在云端按会员记录上的手机号对上会员，对不上的列出来。
  * 写进 inbox，对方下次打开小程序时弹出来（app.js 的 showInbox），点「知道了」算看过。
  * 不用订阅消息发：一次授权只有一条额度，大家订阅的是「新活动通知」，拿来发别的会占掉下一次新活动的额度，内容也和订阅时的预期不符。
  *
- * 一次发送由页面生成一个操作编号（operationId），标题和内容跟着编号固定；收件人可以分几批交（页面一批 INBOX_BATCH_MAX 个），
+ * 一次发送由页面生成一个操作编号（operationId），标题和内容跟着编号固定；收件人可以分几批交（会员编号和手机号加起来一批 INBOX_BATCH_MAX 个），
  * 后来补上的人也用同一个编号交。每位收件人的那条消息 _id 由「这次发送 + 收件人」算出来，
  * 所以同一个编号重试、同一个人交了两次，他都只有一条，不会弹两遍。同一个编号换了标题或内容不认（operation_conflict）。
  * 发送记录 inbox_sends 每次发送一条：标题、内容、谁发的、什么时候，不记发给了谁；发给了几人、几人看过，从 inbox 里按 sendId 数。
@@ -582,6 +585,38 @@ function memberNoList(list, max) {
   return nos;
 }
 
+/**
+ * 交上来的手机号：只认大陆的 11 位，去掉中间的空格、短横和前面的 +86。去掉重复的，有一个格式不对就整批不发。
+ * 会员记录上存的是不带区号的 11 位（注册时微信给的 purePhoneNumber）
+ */
+function phoneList(list, max) {
+  if (!Array.isArray(list) || !list.length) throw fail('missing_recipients');
+  const phones = [];
+  for (const v of list) {
+    const s = (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/[\s-]/g, '').replace(/^\+?86(?=1\d{10}$)/, '');
+    if (!/^1\d{10}$/.test(s)) throw fail('bad_phone');
+    if (phones.indexOf(s) < 0) phones.push(s);
+  }
+  if (phones.length > max) throw fail('too_many');
+  return phones;
+}
+
+/**
+ * 按手机号找会员。同一个手机号可能有好几个会员账号（同一个人用几个微信号加入），都找出来：
+ * 每批手机号一页页读到读完，不假设一个手机号最多几个账号
+ */
+async function membersByPhone(phones) {
+  const found = [];
+  for (let i = 0; i < phones.length; i += 50) {
+    for (let page = 0; ; page++) {
+      const res = await db.collection('members').where({ phone: _.in(phones.slice(i, i + 50)) }).orderBy('_id', 'asc').skip(page * 100).limit(100).get();
+      found.push(...res.data);
+      if (res.data.length < 100) break;
+    }
+  }
+  return found;
+}
+
 /** 按会员编号找会员 */
 async function membersByNo(nos) {
   const found = [];
@@ -592,16 +627,284 @@ async function membersByNo(nos) {
   return found;
 }
 
-/** 给一个人留这次发送的消息。已经有了（同一次发送重试）返回 false，不再写一遍：他看过的不会又变成没看过 */
-async function deliverInbox(sendId, to, title, content) {
+/**
+ * 给一个人留这次发送的消息。已经有了（同一次发送重试）返回 false，不再写一遍：他看过的不会又变成没看过。
+ * link 是弹窗上「去看看」去的地方（INBOX_LINKS 里的一个），没有就只有「知道了」
+ */
+async function deliverInbox(sendId, to, title, content, link) {
   const id = 'msg_' + sha(sendId + ':' + to);
+  const data = { _id: id, openid: to, title: title, content: content, read: false, sendId: sendId, createdAt: db.serverDate() };
+  if (link) data.link = link;
   try {
-    await db.collection('inbox').add({ data: { _id: id, openid: to, title: title, content: content, read: false, sendId: sendId, createdAt: db.serverDate() } });
+    await db.collection('inbox').add({ data: data });
     return true;
   } catch (e) {
     if (await findById('inbox', id)) return false;
     throw e;
   }
+}
+
+/** 站内消息弹窗上「去看看」能去的地方，小程序 app.js 的 showInbox 认这几个 */
+const INBOX_LINKS = ['gifts'];
+
+/**
+ * 交上来的收件人：memberNos 是会员编号，phones 是手机号，可以只给一样，加起来最多 INBOX_BATCH_MAX 个。
+ * 返回 list（对上的会员，同一个人编号和手机号都给了只算一位）、missing（没找到的编号）、missingPhones（对不上会员的手机号）、total
+ */
+async function recipientsOf(event) {
+  const hasNos = Array.isArray(event.memberNos) && event.memberNos.length > 0;
+  const hasPhones = Array.isArray(event.phones) && event.phones.length > 0;
+  if (!hasNos && !hasPhones) throw fail('missing_recipients');
+  const nos = hasNos ? memberNoList(event.memberNos, INBOX_BATCH_MAX) : [];
+  const phones = hasPhones ? phoneList(event.phones, INBOX_BATCH_MAX) : [];
+  if (nos.length + phones.length > INBOX_BATCH_MAX) throw fail('too_many');
+  const byNo = nos.length ? await membersByNo(nos) : [];
+  const byPhone = phones.length ? await membersByPhone(phones) : [];
+  const list = [];
+  const seen = {};
+  byNo.concat(byPhone).forEach((m) => { if (!seen[m._id]) { seen[m._id] = true; list.push(m); } });
+  return {
+    list: list,
+    total: nos.length + phones.length,
+    missing: nos.filter((no) => !byNo.some((m) => m.memberNo === no)),
+    missingPhones: phones.filter((p) => !byPhone.some((m) => m.phone === p))
+  };
+}
+
+/**
+ * 按一次发送的编号（op）给这些人（openid）留同一条站内消息，返回 { sent, already }。by 是发的管理员。
+ * 同一个编号换了标题、内容或去处不认（operation_conflict）。说明见「按会员编号或手机号发站内消息」一节
+ */
+async function sendInbox(by, op, title, content, openids, link) {
+  const sendId = 'send_' + sha(by + ':' + op);
+  const signature = sha(JSON.stringify(link ? [title, content, link] : [title, content]));
+  await ensureCollection('inbox_sends');
+  await ensureCollection('inbox');
+  let record = await findById('inbox_sends', sendId);
+  if (!record) {
+    try {
+      const data = { _id: sendId, title: title, content: content, signature: signature, operationId: op, by: by, createdAt: db.serverDate() };
+      if (link) data.link = link;
+      await db.collection('inbox_sends').add({ data: data });
+      record = { signature: signature };
+    } catch (e) {
+      // 同一个编号的另一批刚建好这条记录
+      record = await findById('inbox_sends', sendId);
+      if (!record) throw e;
+    }
+  }
+  if (record.signature !== signature) throw fail('operation_conflict');
+  let sent = 0;
+  let already = 0;
+  for (let i = 0; i < openids.length; i += 20) {
+    const done = await Promise.all(openids.slice(i, i + 20).map((to) => deliverInbox(sendId, to, title, content, link)));
+    done.forEach((fresh) => { if (fresh) sent += 1; else already += 1; });
+  }
+  return { sent: sent, already: already };
+}
+
+/* ---------- 礼品（兑换码、优惠码） ---------- */
+
+/**
+ * 运营发给会员的礼品，会员在「我的 → 我的礼品」里看到、点「领取」拿到兑换码，比如一个在网店换购商品的码。
+ *
+ *   gifts        一份礼品：title 名称、note 怎么用、codeMode（unique 每人一个不同的码，从 gift_codes 里分；shared 所有人同一个码 sharedCode）、
+ *                endAt 领取截止（没有就一直能领）、claim 怎么领（现在只有 assigned：运营按会员编号或手机号发给指定的人）
+ *   gift_codes   unique 的码，一个码一条。_id 由「礼品 + 码」算出来，同一个码加两次只有一条；
+ *                takenBy 是领到它的那条发放记录的摘要（空的是还没人领），不直接存 openid
+ *   gift_grants  发给谁了，一人一份一条（_id 是「礼品id_openid」）：claimed、code（领了以后才有）、claimedAt、by（发的管理员）、operationId、
+ *                key（随机串，和 _id 一起算出码上记的 takenBy，见 giftHolder）
+ *
+ * 码在会员点「领取」时才分（没来领的人不占码）。分码不用事务，靠几条条件更新（每条只有一个请求改得动）：
+ *   - 同一个人领同一份：先在他的发放记录上拿「正在领」的锁（claimLock），只有拿到锁的请求去占码，别的请求等它领完再读结果，
+ *     这样不会一个人占两个码。锁超过 GIFT_LOCK_MS 没放（请求中断了）算失效，下一个请求接手；
+ *   - 占码：条件更新一个 takenBy 为空的码；占了码还没写进发放记录就中断的，下次领取接着用那个码；
+ *   - 码的方式：加码和第一次领取先把礼品的 locked 改成 true（只在码的方式没变时改得动），
+ *     改码的方式只在 locked 不是 true 时改得动。两边谁先到谁算，不会出现加了码却改成「所有人同一个码」。
+ *
+ * 领取不能和订阅消息挂钩：运营规范 2.5.21 不允许「订阅后可获得奖励（优惠券、代金券…）」，也不能「订阅后才能继续下一步」。
+ * 以后要加的领取方式（所有会员都能领、用积分换、报名送、现场互动送）在 claim 上加一种，发放记录的格式不用变。
+ */
+const GIFT_TITLE_MAX = 20;
+const GIFT_NOTE_MAX = 300;
+const GIFT_CODE_LEN = 64;
+const GIFT_CODES_MAX = 500;
+const GIFT_CODE_MODES = ['unique', 'shared'];
+const giftCodeId = (giftId, code) => 'c_' + sha(giftId + ':' + code);
+/**
+ * 码上记的「谁领了」：发放记录的 _id 加上它自己的随机 key 再取摘要。注销的人重新加入、又被发了同一份礼品时，
+ * 发放记录的 _id 一样但 key 不一样，对不上注销前领过的码，不会把用过的码再给他
+ */
+const giftHolder = (grant) => sha('grant:' + grant._id + ':' + (grant.key || '')).slice(0, 32);
+/** 领取的锁多久没放算失效（请求中断了） */
+const GIFT_LOCK_MS = 30 * 1000;
+/** 一个人最多读多少条发放记录（「我的礼品」和「我的」上的待领份数用同一批） */
+const GIFT_GRANTS_MAX = 200;
+const sleep = (n) => new Promise((resolve) => setTimeout(resolve, n));
+
+/** 一个兑换码：去掉首尾空格，中间不能有空白，最多 GIFT_CODE_LEN 个字。空的返回 '' */
+function giftCode(v) {
+  const s = cleanText(v, GIFT_CODE_LEN + 1);
+  if (!s) return '';
+  if (Array.from(s).length > GIFT_CODE_LEN || /\s/.test(s)) throw fail('bad_gift_code');
+  return s;
+}
+
+/** 后台交来的礼品，检查后变成要存的字段 */
+function giftData(g) {
+  const v = g || {};
+  const title = cleanText(v.title, GIFT_TITLE_MAX);
+  if (!title) throw fail('missing_title');
+  const note = cleanText(v.note, GIFT_NOTE_MAX, true);
+  if (!note) throw fail('missing_note');
+  const codeMode = GIFT_CODE_MODES.indexOf(v.codeMode) >= 0 ? v.codeMode : '';
+  if (!codeMode) throw fail('bad_code_mode');
+  const sharedCode = codeMode === 'shared' ? giftCode(v.sharedCode) : '';
+  if (codeMode === 'shared' && !sharedCode) throw fail('missing_shared_code');
+  let endAt = null;
+  if (v.endAt != null && v.endAt !== '') {
+    const t = Number(v.endAt);
+    if (!Number.isFinite(t) || t <= 0) throw fail('bad_end');
+    endAt = new Date(t);
+  }
+  return { title: title, note: note, codeMode: codeMode, sharedCode: sharedCode, endAt: endAt, claim: 'assigned' };
+}
+
+const giftEnded = (g) => !!ms(g.endAt) && ms(g.endAt) < Date.now();
+
+/** 给会员看的一份礼品：没领的不带码 */
+function giftView(g, grant) {
+  const end = ms(g.endAt);
+  return {
+    id: g._id, title: g.title || '', note: g.note || '', endAt: end,
+    claimed: grant.claimed === true, code: grant.claimed === true ? grant.code || '' : '',
+    claimedAt: ms(grant.claimedAt), expired: grant.claimed !== true && !!end && end < Date.now()
+  };
+}
+
+/** 后台看到的一份礼品，带上发了几人、领了几人、码一共几个、还剩几个 */
+async function adminGiftView(g) {
+  const count = async (name, cond) => {
+    try { return (await db.collection(name).where(cond).count()).total; } catch (e) { if (privacy.missingCollection(e)) return 0; throw e; }
+  };
+  const unique = g.codeMode === 'unique';
+  const [granted, claimed, codes, free] = await Promise.all([
+    count('gift_grants', { giftId: g._id }), count('gift_grants', { giftId: g._id, claimed: true }),
+    unique ? count('gift_codes', { giftId: g._id }) : 0, unique ? count('gift_codes', { giftId: g._id, takenBy: '' }) : 0
+  ]);
+  return {
+    id: g._id, title: g.title || '', note: g.note || '', codeMode: g.codeMode, sharedCode: g.sharedCode || '', endAt: ms(g.endAt),
+    claim: g.claim || 'assigned', version: g.version || 1, updatedAt: ms(g.updatedAt), locked: g.locked === true,
+    granted: granted, claimed: claimed, codes: codes, codesFree: free
+  };
+}
+
+/**
+ * 加码、第一次领取之前锁住码的方式：只在礼品的码的方式还是读到时的样子时把 locked 改成 true。
+ * 返回改完以后的礼品。码的方式刚被改了的，返回的是新的样子（locked 还是 false），调用的地方按新的样子再锁一次
+ */
+async function lockGiftMode(g) {
+  if (g.locked === true) return g;
+  await db.collection('gifts').where({ _id: g._id, codeMode: g.codeMode }).update({ data: { locked: true } });
+  const now = await findById('gifts', g._id);
+  if (!now) throw fail('not_found');
+  return now;
+}
+/** 锁到为止（码的方式连着被改几次的极少见，三次还没锁上报 busy） */
+async function lockedGift(g) {
+  let now = g;
+  for (let i = 0; i < 3; i++) {
+    now = await lockGiftMode(now);
+    if (now.locked === true) return now;
+  }
+  throw fail('busy');
+}
+
+/** 一个人的发放记录，新的在前，最多 GIFT_GRANTS_MAX 条。cond 里可以再加条件 */
+async function grantsOf(openid, cond) {
+  const all = [];
+  try {
+    for (let page = 0; page * 100 < GIFT_GRANTS_MAX; page++) {
+      const res = await db.collection('gift_grants').where(Object.assign({ openid: openid }, cond)).orderBy('createdAt', 'desc').skip(page * 100).limit(100).get();
+      all.push(...res.data);
+      if (res.data.length < 100) break;
+    }
+  } catch (e) {
+    if (!privacy.missingCollection(e)) throw e;
+  }
+  return all;
+}
+/** 这些发放记录对应的礼品：{ 礼品id: 礼品 } */
+async function giftsFor(grants) {
+  const ids = grants.map((g) => g.giftId).filter((id, i, a) => a.indexOf(id) === i);
+  const byId = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    (await db.collection('gifts').where({ _id: _.in(ids.slice(i, i + 100)) }).limit(100).get()).data.forEach((g) => { byId[g._id] = g; });
+  }
+  return byId;
+}
+
+/** unique 的礼品：给这条发放记录占一个空闲的码。返回码，没有空闲的（包括一个码都还没加过）返回 '' */
+async function takeGiftCode(giftId, grant) {
+  const holder = giftHolder(grant);
+  const read = async (cond, n) => {
+    try { return (await db.collection('gift_codes').where(cond).limit(n).get()).data; } catch (e) {
+      // 还没加过码，集合还没建：当作没有码
+      if (privacy.missingCollection(e)) return [];
+      throw e;
+    }
+  };
+  // 上次占了码、还没写进发放记录就中断了：接着用那个
+  const mine = (await read({ giftId: giftId, takenBy: holder }, 1))[0];
+  if (mine) return mine.code;
+  for (let round = 0; round < 5; round++) {
+    const free = await read({ giftId: giftId, takenBy: '' }, 10);
+    if (!free.length) return '';
+    // 打乱顺序：同时来领的人不都去抢第一个
+    free.sort(() => Math.random() - 0.5);
+    for (const c of free) {
+      const r = await db.collection('gift_codes').where({ _id: c._id, takenBy: '' }).update({ data: { takenBy: holder, takenAt: db.serverDate() } });
+      if (r.stats.updated) return c.code;
+    }
+  }
+  throw fail('busy');
+}
+
+/**
+ * 领好了的发放记录：同一个记号下还占着别的码（领到一半中断留下的），放回去留给别人。
+ * 这些码没给他看过，放回去不会把用过的码再发出去
+ */
+async function releaseExtraCodes(giftId, grant) {
+  let held = [];
+  try {
+    held = (await db.collection('gift_codes').where({ giftId: giftId, takenBy: giftHolder(grant) }).limit(10).get()).data;
+  } catch (e) {
+    if (privacy.missingCollection(e)) return;
+    throw e;
+  }
+  for (const c of held) {
+    if (c.code !== grant.code) await db.collection('gift_codes').where({ _id: c._id, takenBy: giftHolder(grant) }).update({ data: { takenBy: '' } });
+  }
+}
+
+/** 这个人还没领、也还没过截止时间的礼品有几份。和「我的礼品」读的是同一批（最近 GIFT_GRANTS_MAX 条），两边对得上 */
+async function giftsWaiting(openid) {
+  const grants = (await grantsOf(openid)).filter((gr) => gr.claimed !== true);
+  if (!grants.length) return 0;
+  const byId = await giftsFor(grants);
+  return grants.filter((gr) => byId[gr.giftId] && !giftEnded(byId[gr.giftId])).length;
+}
+
+/**
+ * 拿「正在领」的锁：发放记录上的 claimLock 还是读到时的样子（空的，或者过期了）时才改得动。
+ * 拿到返回 true；别的请求正拿着、还没过期，返回 false
+ */
+async function takeClaimLock(grant, token) {
+  const held = grant.claimLock && ms(grant.claimLockAt) > Date.now() - GIFT_LOCK_MS;
+  if (held) return false;
+  const cond = { _id: grant._id, claimed: false, claimLock: grant.claimLock === undefined ? _.exists(false) : grant.claimLock };
+  const r = await db.collection('gift_grants').where(cond).update({ data: { claimLock: token, claimLockAt: db.serverDate() } });
+  return r.stats.updated > 0;
 }
 
 /** 运营后台查到的会员：手机号打码，不带 openid（之后用会员编号指人） */
@@ -999,10 +1302,13 @@ const actions = {
     let inbox = [];
     try {
       const res = await db.collection('inbox').where({ openid: openid, read: false }).orderBy('createdAt', 'asc').limit(10).get();
-      inbox = res.data.map((m) => ({ id: m._id, title: m.title || '', content: m.content || '' }));
+      inbox = res.data.map((m) => Object.assign({ id: m._id, title: m.title || '', content: m.content || '' },
+        INBOX_LINKS.indexOf(m.link) >= 0 ? { link: m.link } : {}));
     } catch (e) { /* 集合还没建：没有消息 */ }
     const notice = await readNotice();
     return {
+      // 还没领、也还没过截止时间的礼品有几份：「我的」菜单上显示
+      gifts: await giftsWaiting(openid),
       inbox: inbox,
       member: memberView(member),
       // 订阅了新活动通知、还没收到：活动页上的按钮显示「已订阅」。收到一条之后要再点一次才有下一条
@@ -1052,6 +1358,64 @@ const actions = {
       try { await db.collection('inbox').where({ _id: id, openid: openid }).update({ data: { read: true } }); } catch (e) { /* 集合还没建 */ }
     }
     return {};
+  },
+
+  /** 「我的礼品」：发给他的礼品，新的在前，最近 GIFT_GRANTS_MAX 份。没领的不带码 */
+  async gifts(event, openid) {
+    const grants = await grantsOf(openid);
+    if (!grants.length) return { gifts: [] };
+    const byId = await giftsFor(grants);
+    return { gifts: grants.filter((gr) => byId[gr.giftId]).map((gr) => giftView(byId[gr.giftId], gr)) };
+  },
+
+  /**
+   * 领一份礼品：要是发给了他、还没过领取截止时间。领过的再点一次，返回同一个码。
+   * unique 的分一个还没人领的码，分完了报 no_codes；shared 的给大家同一个码。
+   */
+  async claimGift(event, openid) {
+    const id = typeof event.id === 'string' ? event.id : '';
+    const grantId = id + '_' + openid;
+    const grant = id ? await findById('gift_grants', grantId) : null;
+    const g = grant ? await findById('gifts', id) : null;
+    if (!grant || !g) throw fail('not_found');
+    if (grant.claimed === true) {
+      // 领过的再点一次：顺手把中断时多占的码放回去
+      if (g.codeMode !== 'shared') await releaseExtraCodes(id, grant);
+      return { gift: giftView(g, grant) };
+    }
+    if (giftEnded(g)) throw fail('ended');
+    // 同一个人同时点了两次（两台手机、网络重试）：只让拿到锁的那个去占码，另一个等它领完把结果读回来
+    const token = randomId();
+    if (!(await takeClaimLock(grant, token))) {
+      for (let i = 0; i < 5; i++) {
+        await sleep(200);
+        const now = await findById('gift_grants', grantId);
+        if (now && now.claimed === true) return { gift: giftView(g, now) };
+      }
+      throw fail('busy');
+    }
+    let code = '';
+    let mode = g.codeMode;
+    try {
+      // 第一次领取：锁住码的方式，之后不能再改（见 lockGiftMode）
+      const locked = await lockedGift(g);
+      mode = locked.codeMode;
+      code = mode === 'shared' ? locked.sharedCode : await takeGiftCode(id, grant);
+      if (!code) throw fail('no_codes');
+      await db.collection('gift_grants').where({ _id: grantId, claimed: false, claimLock: token })
+        .update({ data: { claimed: true, code: code, claimedAt: db.serverDate(), claimLock: '' } });
+    } catch (e) {
+      // 没领成：把锁放了，下次点可以马上再领
+      await db.collection('gift_grants').where({ _id: grantId, claimLock: token }).update({ data: { claimLock: '' } });
+      throw e;
+    }
+    const now = await findById('gift_grants', grantId);
+    if (!now || now.claimed !== true) throw fail('server_error');
+    // 这个请求太慢、锁被接手了，别人已经替他领好：自己占的码放回去，留给别人
+    if (mode !== 'shared' && now.code !== code) {
+      await db.collection('gift_codes').where({ _id: giftCodeId(id, code), takenBy: giftHolder(now) }).update({ data: { takenBy: '' } });
+    }
+    return { gift: giftView(g, now) };
   },
 
   /** 积分页：当前积分和最近 50 条积分记录（新的在前） */
@@ -1728,53 +2092,28 @@ const actions = {
   },
 
   /**
-   * 按会员编号发站内消息（说明见「按会员编号发站内消息」一节）。
-   * memberNos 一次最多 INBOX_BATCH_MAX 个；check 为真时只数一数有几位是会员，什么都不写。
-   * 返回 total（去掉重复后几个编号）、found（其中几位是会员）、missing（没找到的编号）；
+   * 按会员编号或手机号发站内消息（说明见「按会员编号或手机号发站内消息」一节）。
+   * memberNos 是会员编号，phones 是手机号，可以只给一样，加起来一次最多 INBOX_BATCH_MAX 个；
+   * check 为真时只数一数有几位是会员，什么都不写。
+   * 返回 total（去掉重复后几个编号和手机号）、found（对上了几位会员，同一个人编号和手机号都给了只算一位）、
+   * missing（没找到的会员编号）、missingPhones（对不上会员的手机号）；
    * 发送时另有 sent（这次新留了消息的人数）和 already（这次发送之前已经给他留过的人数，没有再留）。
    */
   async adminSendInbox(event, openid) {
     await requireAdmin(openid);
-    const nos = memberNoList(event.memberNos, INBOX_BATCH_MAX);
+    const who = await recipientsOf(event);
     const check = event.check === true;
     // 检查时还不用写好消息
     const title = cleanText(event.title, INBOX_TITLE_MAX);
     const content = cleanText(event.content, INBOX_CONTENT_MAX, true);
     if (!check && (!title || !content)) throw fail('missing_message');
     const op = check ? '' : operationId(event.operationId);
-    const list = await membersByNo(nos);
-    const found = {};
-    list.forEach((m) => { found[m.memberNo] = true; });
-    const missing = nos.filter((no) => !found[no]);
-    const result = { total: nos.length, found: list.length, missing: missing };
-    if (check || !list.length) return Object.assign(result, check ? {} : { sent: 0, already: 0 });
-
-    const sendId = 'send_' + sha(openid + ':' + op);
-    const signature = sha(JSON.stringify([title, content]));
-    await ensureCollection('inbox_sends');
-    await ensureCollection('inbox');
-    let record = await findById('inbox_sends', sendId);
-    if (!record) {
-      try {
-        await db.collection('inbox_sends').add({ data: { _id: sendId, title: title, content: content, signature: signature, operationId: op, by: openid, createdAt: db.serverDate() } });
-        record = { signature: signature };
-      } catch (e) {
-        // 同一个编号的另一批刚建好这条记录
-        record = await findById('inbox_sends', sendId);
-        if (!record) throw e;
-      }
-    }
-    if (record.signature !== signature) throw fail('operation_conflict');
-    let sent = 0;
-    let already = 0;
-    for (let i = 0; i < list.length; i += 20) {
-      const done = await Promise.all(list.slice(i, i + 20).map((m) => deliverInbox(sendId, m._id, title, content)));
-      done.forEach((fresh) => { if (fresh) sent += 1; else already += 1; });
-    }
-    return Object.assign(result, { sent: sent, already: already });
+    const result = { total: who.total, found: who.list.length, missing: who.missing, missingPhones: who.missingPhones };
+    if (check || !who.list.length) return Object.assign(result, check ? {} : { sent: 0, already: 0 });
+    return Object.assign(result, await sendInbox(openid, op, title, content, who.list.map((m) => m._id)));
   },
 
-  /** 按会员编号发站内消息的记录，新的在前，最近 20 次：标题、内容、时间、发给了几人、几人看过 */
+  /** 站内消息的发送记录，新的在前，最近 20 次：标题、内容、时间、发给了几人、几人看过 */
   async adminInboxSends(event, openid) {
     await requireAdmin(openid);
     let list = [];
@@ -1789,6 +2128,173 @@ const actions = {
       return { title: d.title || '', content: d.content || '', at: ms(d.createdAt), total: total, read: read };
     }));
     return { list: rows };
+  },
+
+  /** 礼品列表（说明见「礼品」一节），新建的在前，最近 50 份，带发了几人、领了几人、码还剩几个 */
+  async adminGifts(event, openid) {
+    await requireAdmin(openid);
+    let list = [];
+    try {
+      list = (await db.collection('gifts').orderBy('createdAt', 'desc').limit(50).get()).data;
+    } catch (e) {
+      if (!privacy.missingCollection(e)) throw e;
+    }
+    return { gifts: await Promise.all(list.map(adminGiftView)) };
+  },
+
+  /**
+   * 新建或修改礼品。带 id 是修改，要带上读到时的 version，对不上报 conflict（和活动一样）。
+   * 已经有人领了、或者已经加了码以后，不能再改「每人一个码 / 所有人同一个码」（mode_locked）
+   */
+  async adminSaveGift(event, openid) {
+    await requireAdmin(openid);
+    const data = giftData(event.gift);
+    await ensureCollection('gifts');
+    if (!event.id) {
+      const id = 'g' + crypto.randomBytes(5).toString('hex');
+      await db.collection('gifts').add({ data: Object.assign({ _id: id }, data, { locked: false, version: 1, createdAt: db.serverDate(), updatedAt: db.serverDate(), updatedBy: openid }) });
+      return { gift: await adminGiftView(await findById('gifts', id)) };
+    }
+    const id = String(event.id);
+    const before = await findById('gifts', id);
+    if (!before) throw fail('not_found');
+    const version = before.version || 1;
+    if (version !== Number(event.version)) throw fail('conflict');
+    // 一条条件更新：版本对得上才改；要改码的方式时还要 locked 不是 true（加码、第一次领取会先锁上，见 lockGiftMode）
+    const cond = { _id: id, version: version };
+    if (before.codeMode !== data.codeMode) {
+      if (before.locked === true) throw fail('mode_locked');
+      cond.locked = before.locked === undefined ? _.exists(false) : before.locked;
+    }
+    const res = await db.collection('gifts').where(cond).update({ data: Object.assign({}, data, { version: version + 1, updatedAt: db.serverDate(), updatedBy: openid }) });
+    if (!res.stats.updated) {
+      const now = await findById('gifts', id);
+      if (!now) throw fail('not_found');
+      throw fail((now.version || 1) !== version ? 'conflict' : 'mode_locked');
+    }
+    return { gift: await adminGiftView(await findById('gifts', id)) };
+  },
+
+  /**
+   * 给「每人一个码」的礼品加兑换码：codes 一次最多 GIFT_CODES_MAX 个，去掉重复；已经加过的码不会再加一遍（返回 existed）。
+   * 有一个码格式不对（中间有空白、太长）整批不加
+   */
+  async adminAddGiftCodes(event, openid) {
+    await requireAdmin(openid);
+    const found = await findById('gifts', String(event.id || ''));
+    if (!found) throw fail('not_found');
+    if (found.codeMode !== 'unique') throw fail('shared_code');
+    if (!Array.isArray(event.codes) || !event.codes.length) throw fail('missing_codes');
+    const codes = [];
+    for (const v of event.codes) {
+      const c = giftCode(typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+      if (!c) throw fail('bad_gift_code');
+      if (codes.indexOf(c) < 0) codes.push(c);
+    }
+    if (codes.length > GIFT_CODES_MAX) throw fail('too_many');
+    // 加码之前锁住码的方式：这时另一位管理员刚好把它改成了「所有人同一个码」的，就不加
+    const g = await lockedGift(found);
+    if (g.codeMode !== 'unique') throw fail('shared_code');
+    await ensureCollection('gift_codes');
+    let added = 0;
+    let existed = 0;
+    for (let i = 0; i < codes.length; i += 20) {
+      const done = await Promise.all(codes.slice(i, i + 20).map(async (code) => {
+        const _id = giftCodeId(g._id, code);
+        try {
+          await db.collection('gift_codes').add({ data: { _id: _id, giftId: g._id, code: code, takenBy: '', createdAt: db.serverDate() } });
+          return true;
+        } catch (e) {
+          if (await findById('gift_codes', _id)) return false;
+          throw e;
+        }
+      }));
+      done.forEach((fresh) => { if (fresh) added += 1; else existed += 1; });
+    }
+    return { added: added, existed: existed, gift: await adminGiftView(g) };
+  },
+
+  /**
+   * 把礼品发给指定的会员：memberNos、phones 和站内消息一样（recipientsOf），加起来一次最多 INBOX_BATCH_MAX 个。
+   * 每人一条发放记录，已经发过这份的不再发（already）。check 为真时只数一数，什么都不写。
+   * message（{ title, content }）不为空时，给这次发到的人留一条站内消息，弹窗上「去看看」去「我的礼品」。
+   * 带操作编号，同一个编号重试不会多发，也不会少发消息。返回 total、found、missing、missingPhones，发的时候另有 granted、already、notified
+   */
+  async adminIssueGift(event, openid) {
+    await requireAdmin(openid);
+    const g = await findById('gifts', String(event.id || ''));
+    if (!g) throw fail('not_found');
+    if (giftEnded(g)) throw fail('ended');
+    const who = await recipientsOf(event);
+    const check = event.check === true;
+    let message = null;
+    if (!check && event.message) {
+      message = { title: cleanText(event.message.title, INBOX_TITLE_MAX), content: cleanText(event.message.content, INBOX_CONTENT_MAX, true) };
+      if (!message.title || !message.content) throw fail('missing_message');
+    }
+    const result = { total: who.total, found: who.list.length, missing: who.missing, missingPhones: who.missingPhones };
+    const grantIds = who.list.map((m) => g._id + '_' + m._id);
+    if (check) {
+      let already = 0;
+      try { if (grantIds.length) already = (await db.collection('gift_grants').where({ _id: _.in(grantIds) }).count()).total; } catch (e) { if (!privacy.missingCollection(e)) throw e; }
+      return Object.assign(result, { already: already });
+    }
+    const op = operationId(event.operationId);
+    await ensureCollection('gift_grants');
+    let granted = 0;
+    let already = 0;
+    const notify = [];
+    for (let i = 0; i < who.list.length; i += 20) {
+      await Promise.all(who.list.slice(i, i + 20).map(async (m) => {
+        const _id = g._id + '_' + m._id;
+        try {
+          await db.collection('gift_grants').add({ data: { _id: _id, giftId: g._id, openid: m._id, claimed: false, code: '', claimLock: '', key: randomId(), operationId: op, by: openid, createdAt: db.serverDate() } });
+          granted += 1;
+          notify.push(m._id);
+        } catch (e) {
+          const gr = await findById('gift_grants', _id);
+          if (!gr) throw e;
+          // 这一次发送（同一个编号）先前已经写进去的，是重试：算这次发的，消息也要补上
+          if (gr.operationId === op) { granted += 1; notify.push(m._id); } else already += 1;
+        }
+      }));
+    }
+    let notified = 0;
+    if (message && notify.length) {
+      const r = await sendInbox(openid, op, message.title, message.content, notify, 'gifts');
+      notified = r.sent + r.already;
+    }
+    return Object.assign(result, { granted: granted, already: already, notified: notified });
+  },
+
+  /** 一份礼品发给了谁、领了没有、领到哪个码，用来导出名单核对。最多 2000 人，more 表示后面还有 */
+  async adminGiftGrants(event, openid) {
+    await requireAdmin(openid);
+    const g = await findById('gifts', String(event.id || ''));
+    if (!g) throw fail('not_found');
+    const all = [];
+    try {
+      for (let page = 0; page < 20; page++) {
+        const res = await db.collection('gift_grants').where({ giftId: g._id }).orderBy('createdAt', 'asc').skip(page * 100).limit(100).get();
+        all.push(...res.data);
+        if (res.data.length < 100) break;
+      }
+    } catch (e) {
+      if (!privacy.missingCollection(e)) throw e;
+    }
+    const members = {};
+    for (let i = 0; i < all.length; i += 100) {
+      const res = await db.collection('members').where({ _id: _.in(all.slice(i, i + 100).map((x) => x.openid)) }).limit(100).get();
+      res.data.forEach((m) => { members[m._id] = adminMemberView(m); });
+    }
+    const more = all.length >= 2000 && (await db.collection('gift_grants').where({ giftId: g._id }).count()).total > all.length;
+    return {
+      grants: all.map((x) => {
+        const m = members[x.openid] || {};
+        return { memberNo: m.memberNo || '', nickname: m.nickname || '', phoneMasked: m.phoneMasked || '', claimed: x.claimed === true, code: x.claimed === true ? x.code || '' : '', claimedAt: ms(x.claimedAt), createdAt: ms(x.createdAt) };
+      }),
+      more: more
+    };
   },
 
   /** 小程序里取电脑端后台的登录码：12 位数字，5 分钟内有效，只能用一次 */

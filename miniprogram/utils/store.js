@@ -107,6 +107,7 @@ function sync(retries) {
     write(KEY.news, d.news ? true : null, revision);
     notice = d.notice || null;
     inbox = d.inbox || [];
+    giftsWaiting = typeof d.gifts === 'number' ? d.gifts : 0;
     emit();
     return true;
   }).catch(() => false); // 取不到时先用上次的缓存
@@ -134,6 +135,30 @@ function takeInbox() {
 function readInbox(ids) {
   if (!cloud.enabled() || !ids || !ids.length) return Promise.resolve();
   return cloud.call('readInbox', { ids: ids }).catch(() => {});
+}
+
+/** 还没领的礼品有几份（「我的」菜单上显示）。进入小程序时由 bootstrap 给，读「我的礼品」和领取后跟着更新 */
+let giftsWaiting = 0;
+function getGiftsWaiting() { return giftsWaiting; }
+
+/** 「我的礼品」：[{ id, title, note, endAt, claimed, code, claimedAt, expired }]，新的在前。没配云环境时是空的 */
+function fetchGifts() {
+  if (!cloud.enabled()) return Promise.resolve([]);
+  return cloud.call('gifts').then((d) => {
+    const list = (d && d.gifts) || [];
+    giftsWaiting = list.filter((g) => !g.claimed && !g.expired).length;
+    emit();
+    return list;
+  });
+}
+
+/** 领一份礼品，resolve 领到的礼品（带码）。失败时 reject 的 Error 带 code：no_codes、ended、not_found、busy、network */
+function claimGift(id) {
+  if (!cloud.enabled()) return Promise.reject(Object.assign(new Error('network'), { code: 'network' }));
+  return tracked('claimGift', { id: id }, (d) => {
+    giftsWaiting = Math.max(0, giftsWaiting - 1);
+    return d.gift;
+  });
 }
 
 /** 会员：未注册返回 null。云开发下是 { nickname, phoneMasked, memberNo, points, createdAt } */
@@ -271,7 +296,7 @@ function clearPendingPlan() { write(KEY.pending, null); }
 
 module.exports = {
   sync, onChange, unseenNotice, markNoticeSeen, takeInbox, readInbox,
-  getMember, isMember, register, setNickname, fetchPoints,
+  getMember, isMember, register, setNickname, fetchPoints, getGiftsWaiting, fetchGifts, claimGift,
   getReminders, hasReminder, addReminder, hasNews, subscribeNews,
   getSignups, hasSignup, signup, saveAnswers,
   getPlan, savePlan, setPendingPlan, getPendingPlan, clearPendingPlan

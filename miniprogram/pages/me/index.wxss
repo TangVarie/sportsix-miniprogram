@@ -145,6 +145,8 @@
 .me-menu__icon { flex-shrink: 0; display: block; width: 42rpx; height: 42rpx; }
 .me-menu__text { flex: 1; }
 .me-menu__arrow { flex-shrink: 0; display: block; width: 31rpx; height: 31rpx; }
+/* 「我的礼品」有没领的：右边一个黄绿色的小标签 */
+.me-menu__badge { flex-shrink: 0; padding: 0 15rpx; border-radius: 19rpx; background: #C2E541; color: #010439; font-size: 23rpx; line-height: 38rpx; font-weight: 700; }
 
 /* 改昵称的弹层（设计稿里没有，后加的）。面板靠上放，键盘弹起时不会被挡住 */
 .me-name-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 200; background: rgba(1, 4, 57, .6); }

@@ -533,7 +533,68 @@ async function adminToolsFlow() {
   dw.onUnload();
 }
 
+/** 我的礼品：菜单上写几份待领，消息弹窗上「去看看」去礼品页，领取后显示码、可以复制，领完了有提示 */
+async function giftsFlow() {
+  const day = 24 * HOUR;
+  const s = session({ member: { nickname: '会员', points: 500, memberNo: '100001' } });
+  s.handlers.bootstrap = () => ({ member: s.options.member, plan: null, reminders: [], signups: [], news: false, notice: null, gifts: 1,
+    inbox: [{ id: 'm1', title: '你有一份礼品', content: '换购券已经放进「我的礼品」', link: 'gifts' }] });
+  // 启动时的那一次同步取到这条消息（云函数替身按调用时的 handlers 应答）。弹窗上替用户点「去看看」
+  const modals = [];
+  s.env.wx.showModal = (m) => { modals.push(m); m.success({ confirm: true, cancel: false }); };
+  await tick(); await tick();
+  eq(modals.length, 1, '弹一次');
+  const modal = modals[0];
+  eq([modal.title, modal.showCancel, modal.confirmText, modal.cancelText], ['你有一份礼品', true, '去看看', '知道了'], '带去处的消息多一个「去看看」');
+  eq(s.env.wx.__calls.filter((c) => c.api === 'navigateTo').pop().args.url, '/pages/gifts/index', '点「去看看」去我的礼品');
+  ok(s.calls.some((c) => c.action === 'readInbox'), '看过的消息告诉云端');
+  delete s.env.wx.showModal;
+  s.env.wx.showModal = (m) => { s.env.wx.__calls.push({ api: 'showModal', args: m }); if (m.success) m.success({}); };
+
+  const me = s.env.openPage('pages/me/index');
+  await tick();
+  eq([me.data.menu[0].icon, me.data.menu[0].text, me.data.menu[0].badge], ['ticket', '我的礼品', '1 份待领取'], '菜单最上面是我的礼品，写着几份待领');
+
+  const now = Date.now();
+  s.handlers.gifts = () => ({ gifts: [
+    { id: 'g1', title: '换购券', note: '下单时把兑换码发给客服', endAt: now + 3 * day, claimed: false, code: '', claimedAt: null, expired: false },
+    { id: 'g2', title: '老券', note: '已领的', endAt: null, claimed: true, code: 'OLD-1', claimedAt: now - day, expired: false },
+    { id: 'g3', title: '过期券', note: '没领的', endAt: now - day, claimed: false, code: '', claimedAt: null, expired: true }
+  ] });
+  const page = s.env.openPage('pages/gifts/index');
+  await tick();
+  eq(page.data.gifts.map((g) => [g.id, g.claimed, g.expired, !!g.meta]), [['g1', false, false, true], ['g2', true, false, true], ['g3', false, true, true]], '三种状态都列出来，最下面一行写截止、领取时间或已过期');
+  eq(page.data.waiting, '1', '头部写一份待领');
+  let html = s.env.renderHtml();
+  ok(html.includes('OLD-1') && html.includes('领取') && html.includes('已过领取时间'), '领了的显示码，没领的有领取按钮，过期的写已过领取时间');
+  ok(!/\[[^\]]*\]/.test(page.data.gifts.map((g) => g.meta).join('')), '没有露出方括号占位');
+
+  s.handlers.claimGift = () => { const e = new Error('no_codes'); e.business = 'no_codes'; throw e; };
+  page.onClaim({ currentTarget: { dataset: { id: 'g1' } } });
+  await tick();
+  eq(s.env.wx.__calls.filter((c) => c.api === 'showToast').pop().args.title, '这份礼品暂时领完了，请稍后再来', '领完了有提示');
+  ok(!page.data.gifts[0].claiming && !page.data.gifts[0].claimed, '按钮恢复，可以再点');
+  s.handlers.claimGift = (d) => ({ gift: { id: d.id, title: '换购券', note: '下单时把兑换码发给客服', endAt: now + 3 * day, claimed: true, code: 'SX-001', claimedAt: now, expired: false } });
+  page.onClaim({ currentTarget: { dataset: { id: 'g1' } } });
+  await tick();
+  eq([page.data.gifts[0].code, page.data.waiting], ['SX-001', '0'], '领到了：显示码，待领变成 0');
+  ok(s.env.wx.__calls.some((c) => c.api === 'vibrateShort'), '领到时轻震一下');
+  eq(me.data.menu[0].badge, '', '「我的」菜单上的待领也没了');
+  page.onCopy({ currentTarget: { dataset: { code: 'SX-001' } } });
+  eq(s.env.wx.__calls.filter((c) => c.api === 'setClipboardData').pop().args.data, 'SX-001', '复制兑换码');
+  page.onUnload();
+
+  s.handlers.gifts = () => { throw new Error('offline'); };
+  const failed = s.env.openPage('pages/gifts/index');
+  await tick();
+  html = s.env.renderHtml();
+  ok(failed.data.loadError && html.includes('暂时没能加载') && !html.includes('还没有礼品'), '读不到时显示重试，不说没有礼品');
+  failed.onUnload();
+  me.onUnload();
+}
+
 (async () => {
+  await giftsFlow();
   await calendarFlow();
   await adminToolsFlow();
   await signupFormFlow();

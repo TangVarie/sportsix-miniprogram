@@ -1,5 +1,7 @@
 const member = require('../../content/member.js');
 const shopCopy = require('../../content/shop.js');
+const giftsCopy = require('../../content/gifts.js');
+const format = require('../../utils/format.js');
 const home = require('../../content/home.js');
 const store = require('../../utils/store.js');
 const cloud = require('../../utils/cloud.js');
@@ -128,12 +130,18 @@ function profile() {
   };
 }
 
+/** 菜单最上面一行「我的礼品」，有没领的礼品时右边写几份待领取 */
+function giftRow() {
+  const n = store.getGiftsWaiting();
+  return { icon: 'ticket', text: giftsCopy.menu, badge: n > 0 ? format.fill(giftsCopy.waiting, { n: n }) : '' };
+}
+
 /** 会随别的页面变化的部分：注册状态、补给计划、我的活动 */
 function readState() {
   const registered = store.isMember();
   return {
     registered: registered,
-    menu: (store.getMember() || {}).admin ? MENU.concat([ADMIN_ROW]) : MENU,
+    menu: [giftRow()].concat((store.getMember() || {}).admin ? MENU.concat([ADMIN_ROW]) : MENU),
     profile: profile(),
     plan: registered ? planCard() : null,
     myEvents: registered ? myEvents() : [],
@@ -406,6 +414,7 @@ Page({
     const key = e.currentTarget.dataset.key;
     if (key === 'doc') { go('doc', { type: 'privacy' }); return; }
     if (key === 'shield') { go('admin'); return; }
+    if (key === 'ticket') { go('gifts'); return; }
     if (key === 'gift') { const entry = this.selectComponent('#shop'); if (entry) entry.open(); return; }
     if (key === 'chat') {
       const item = member.me.menu.find((m) => m.icon === 'chat');

@@ -83,6 +83,7 @@
       <view wx:for="{{menu}}" wx:key="icon" class="me-menu__row {{index < menu.length - 1 ? 'me-menu__row--line' : ''}}" data-key="{{item.icon}}" bindtap="onMenu" aria-role="button">
         <image class="me-menu__icon" src="/assets/icons/{{item.icon}}-blue.svg" />
         <text class="me-menu__text">{{item.text}}</text>
+        <text wx:if="{{item.badge}}" class="me-menu__badge">{{item.badge}}</text>
         <image class="me-menu__arrow" src="/assets/icons/chevron-grey.svg" />
       </view>
     </view>

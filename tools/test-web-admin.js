@@ -984,11 +984,11 @@ function makeXlsx(files) {
     await page.fill('#ib-content', prize);
     eq([await page.textContent('#ib-pv-title'), await page.textContent('#ib-pv-content')], ['中奖通知', prize], '右边实时预览，换行保留');
     // 手填：去掉重复，手机号单独说出来
-    await page.fill('#ib-nos', '100002\n13900005678\n100002，999999');
-    eq(await page.textContent('#ib-count'), '认出 2 个会员编号，1 个不像会员编号，不会发：13900005678', '挑出会员编号，手机号不算');
+    await page.fill('#ib-nos', '100002\n13900005678\n100002，999999\n1390000567');
+    eq(await page.textContent('#ib-count'), '认出 2 个会员编号、1 个手机号，1 个认不出来，不会发：1390000567', '会员编号和手机号都认，去掉重复，位数不对的单独说');
     await page.click('#ib-check');
-    await resultHas('位是会员');
-    eq(await page.textContent('#ib-result'), '2 个编号里有 1 位是会员，这 1 个没找到：999999。', '检查的结果');
+    await resultHas('位会员');
+    eq(await page.textContent('#ib-result'), '2 个会员编号和 1 个手机号里对上 1 位会员。没找到的会员编号 1 个：999999。', '检查的结果：编号和手机号是同一个人只算一位');
     ok(!cloud.col('inbox').some((m) => m.title === '中奖通知'), '检查不发');
 
     // 导入 CSV：中文 Windows 上 Excel 存的是 GBK
@@ -997,7 +997,7 @@ function makeXlsx(files) {
     await page.setInputFiles('#ib-file', { name: '名单.csv', mimeType: 'text/csv', buffer: gbkCsv });
     await noteHas('名单.csv');
     eq(await page.textContent('#ib-file-note'), '从「名单.csv」的「会员编号」列读到 2 个会员编号，其中 1 个上面已经有了', 'GBK 的 CSV 也认得出表头');
-    eq(await page.textContent('#ib-count'), '认出 3 个会员编号，1 个不像会员编号，不会发：13900005678', '导入的接在后面，重复的不再加');
+    eq(await page.textContent('#ib-count'), '认出 3 个会员编号、1 个手机号，1 个认不出来，不会发：1390000567', '导入的接在后面，重复的不再加');
 
     // 导入 .xlsx：表头是富文本，编号有数字、共享文字、行内文字三种存法；有「会员编号」列时别的列和别的表里的数字都不算
     const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
@@ -1017,12 +1017,12 @@ function makeXlsx(files) {
     ]);
     await page.setInputFiles('#ib-file', { name: '中奖名单.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx });
     await noteHas('中奖名单.xlsx');
-    eq(await page.textContent('#ib-file-note'), '从「中奖名单.xlsx」的「会员编号」列读到 3 个会员编号，其中 2 个上面已经有了', 'Excel 表格按「会员编号」那一列读');
-    eq(await page.textContent('#ib-count'), '认出 4 个会员编号，1 个不像会员编号，不会发：13900005678', '多了一个 400001，第一张表里的 123456 不算');
+    eq(await page.textContent('#ib-file-note'), '从「中奖名单.xlsx」的「联系电话」「会员编号」列读到 3 个会员编号和 2 个手机号，其中 3 个上面已经有了', 'Excel 表格按「联系电话」「会员编号」两列读');
+    eq(await page.textContent('#ib-count'), '认出 4 个会员编号、2 个手机号，1 个认不出来，不会发：1390000567', '多了 400001 和 13800001234，第一张表里的 123456 不算');
     // 没有「会员编号」列：所有 6 位数字都算，并提醒核对
     await page.setInputFiles('#ib-file', { name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('100001 13900005678 100002\n') });
     await noteHas('list.txt');
-    eq(await page.textContent('#ib-file-note'), '从「list.txt」读到 2 个会员编号，其中 2 个上面已经有了。表里没有「会员编号」这一列，是把所有 6 位数字当成编号读的，发之前请核对', '没有表头时说清楚是怎么读的');
+    eq(await page.textContent('#ib-file-note'), '从「list.txt」读到 2 个会员编号和 1 个手机号，其中 3 个上面已经有了。表里没有「会员编号」或手机号这样的列，是把所有 6 位编号和 11 位手机号认出来的，发之前请核对', '没有表头时说清楚是怎么读的');
     ok((await page.getAttribute('#ib-file-note', 'class')).includes('hint--bad'), '这种情况用醒目的颜色');
     await page.setInputFiles('#ib-file', { name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('d0cf11e0a1b11ae1', 'hex') });
     await noteHas('老版');
@@ -1042,8 +1042,8 @@ function makeXlsx(files) {
     page.once('dialog', (d) => { sendAsk = d.message(); d.accept(); });
     await page.click('#ib-send');
     await expectToast('已发送', '发完有提示');
-    eq(sendAsk, '给这 4 个会员编号发站内消息？他们下次打开小程序时会弹出来。\n另有 1 个不像会员编号的不会发。', '发之前要确认');
-    eq(await page.textContent('#ib-result'), '发好了。4 个编号里 3 位会员会收到，这 1 个没找到，没有发：999999。', '发送的结果');
+    eq(sendAsk, '给这 4 个会员编号和 2 个手机号发站内消息？对上的会员下次打开小程序时会弹出来。\n另有 1 个认不出来的不会发。', '发之前要确认');
+    eq(await page.textContent('#ib-result'), '发好了。4 个会员编号和 2 个手机号里对上 3 位会员，都会收到。没找到的会员编号 1 个：999999。这些没有发。', '发送的结果');
     eq(['user-a', 'user-b', P1].map((id) => mailOf(id, prize).length), [1, 1, 1], '三位会员各收到一条');
     await page.waitForFunction(() => document.querySelectorAll('#ib-rows tr').length === 1);
     eq(await page.$$eval('#ib-rows tr td', (tds) => tds.slice(1).map((td) => td.textContent)), ['中奖通知', prize, '3 人', '0 人'], '发送记录多了一条');
@@ -1054,7 +1054,7 @@ function makeXlsx(files) {
     page.once('dialog', (d) => d.accept());
     await page.click('#ib-send');
     await resultHas('之前已经发过');
-    eq(await page.textContent('#ib-result'), '发好了。4 个编号里 3 位会员会收到（其中 3 位之前已经发过这条，没有再发），这 1 个没找到，没有发：999999。', '重发的结果说清楚');
+    eq(await page.textContent('#ib-result'), '发好了。4 个会员编号和 2 个手机号里对上 3 位会员，都会收到（其中 3 位之前已经发过这条，没有再发）。没找到的会员编号 1 个：999999。这些没有发。', '重发的结果说清楚');
     eq(mailOf('user-b', prize).length, 1, '还是只有一条');
 
     // 改了内容是另一条消息；写进去了但响应丢了，再点一次用的是同一个编号，不会收到两条
@@ -1078,11 +1078,106 @@ function makeXlsx(files) {
     const callsBefore = sendCalls();
     await page.fill('#ib-nos', Array.from({ length: 250 }, (v, i) => String(500001 + i)).join('\n'));
     await page.click('#ib-check');
-    await resultHas('位是会员');
+    await resultHas('位会员');
     eq(sendCalls() - callsBefore, 2, '250 个分两批查');
     const big = await page.textContent('#ib-result');
-    ok(big.startsWith('250 个编号里有 0 位是会员，这 250 个没找到：500001、') && big.endsWith(' 等 250 个。'), '没找到的太多时只列前 20 个');
+    ok(big.startsWith('250 个会员编号里对上 0 位会员。没找到的会员编号 250 个：500001、') && big.endsWith(' 等 250 个。'), '没找到的太多时只列前 20 个');
+    // 只有手机号的中奖名单：一格里两个电话、分段写的、带 +86 的都认
     await page.fill('#ib-nos', '');
+    await page.setInputFiles('#ib-file', { name: '电话.csv', mimeType: 'text/csv', buffer: Buffer.from('姓名,联系电话,收货地址\n张,13900005678 / 181 0000 0000,上海市某路 100 号\n李,+86 138-0000-1234,\n') });
+    await noteHas('电话.csv');
+    eq(await page.textContent('#ib-file-note'), '从「电话.csv」的「联系电话」列读到 3 个手机号', '按「联系电话」那一列读，地址里的数字不算');
+    eq(await page.inputValue('#ib-nos'), '13900005678\n18100000000\n13800001234', '手机号统一写成 11 位');
+    await page.click('#ib-check');
+    await resultHas('位会员');
+    eq(await page.textContent('#ib-result'), '3 个手机号里对上 2 位会员。对不上会员的手机号 1 个：18100000000。', '对不上会员的手机号列出来');
+    await page.fill('#ib-nos', '');
+
+    // ----- 礼品：建礼品、加码、发给会员、会员领取、导出名单、改名 -----
+    await page.click('[data-tab="gifts"]');
+    await page.waitForSelector('#gf-empty:not([hidden])');
+    await page.click('#gf-new');
+    await page.fill('#gf-title', '能量胶PRO 换购券');
+    await page.click('#gf-save');
+    await expectToast('请写怎么用', '没写怎么用不让存');
+    await page.fill('#gf-note', '在店铺下单时把兑换码发给客服，换购能量胶PRO 一支。');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelectorAll('#gf-rows tr').length === 1);
+    ok(await page.isHidden('#gf-form'), '存完收起表单');
+    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 0 个，剩 0 个', '不限', '0 人', '0 人'], '列表里多了一行');
+    await page.click('#gf-rows [data-op="manage"]');
+    await page.waitForSelector('#gf-manage:not([hidden])');
+    ok(await page.isVisible('#gf-codes-panel'), '每人不同码的礼品可以加码');
+    await page.fill('#gf-codes', 'PRO-001\nPRO-002\nPRO-002');
+    eq(await page.textContent('#gf-codes-count'), '认出 2 个码', '去掉重复的码');
+    await page.setInputFiles('#gf-codes-file', { name: '兑换码.csv', mimeType: 'text/csv', buffer: Buffer.from('序号,兑换码,备注\n1,PRO-003,第三个\n2,PRO-002,\n') });
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('兑换码.csv') >= 0);
+    eq(await page.textContent('#gf-codes-count'), '认出 3 个码', '表格按「兑换码」那一列读，上面已经有的不再加');
+    await page.click('#gf-codes-add');
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('加了') === 0);
+    eq(await page.textContent('#gf-codes-result'), '加了 3 个码。', '加码的结果');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr td + td').textContent.indexOf('共 3 个') >= 0);
+    ok(true, '列表里的码数跟着更新');
+    // 码原样保留：123.0 和 123 是两个码，开头的单引号、中间的逗号都是码的一部分
+    await page.fill('#gf-codes', "123.0\n123\n'A1,B");
+    eq(await page.textContent('#gf-codes-count'), '认出 3 个码', '码不像会员编号那样被整理');
+    await page.click('#gf-codes-add');
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('加了 3') === 0);
+    eq(cloud.col('gift_codes').map((c) => c.code).filter((c) => !/^PRO/.test(c)).sort(), ["'A1,B", '123', '123.0'], '加进去的码和填的一模一样');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr td + td').textContent.indexOf('共 6 个') >= 0);
+    // 发给会员：检查再发，同时留站内消息
+    await page.fill('#gf-to', '100002\n13800001234\n999999');
+    eq(await page.textContent('#gf-to-count'), '认出 2 个会员编号、1 个手机号', '认会员编号和手机号');
+    await page.click('#gf-check');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('位会员') >= 0);
+    eq(await page.textContent('#gf-result'), '2 个会员编号和 1 个手机号里对上 2 位会员。没找到的会员编号 1 个：999999。', '检查的结果');
+    ok(!cloud.state.data.gift_grants || !cloud.col('gift_grants').length, '检查不发');
+    let giftAsk = '';
+    page.once('dialog', (d) => { giftAsk = d.message(); d.accept(); });
+    await page.click('#gf-send');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('发好了') === 0);
+    eq(giftAsk, '把「能量胶PRO 换购券」发给这 2 个会员编号和 1 个手机号？\n同时给发到的人留一条站内消息。', '发之前确认');
+    eq(await page.textContent('#gf-result'), '发好了。2 个会员编号和 1 个手机号里对上 2 位会员，这次发了 2 位，给 2 位留了站内消息。没找到的会员编号 1 个：999999。这些没有发。', '发放的结果');
+    const giftId = cloud.col('gifts')[0]._id;
+    const giftBoot = await as('user-b', 'bootstrap');
+    eq([giftBoot.data.gifts, giftBoot.data.inbox.filter((m) => m.link === 'gifts').length], [1, 1], '会员打开小程序：一份待领，一条带「去看看」的消息');
+    const claimedGift = (await as('user-b', 'claimGift', { id: giftId })).data.gift;
+    ok(['PRO-001', 'PRO-002', 'PRO-003', '123.0', '123', "'A1,B"].includes(claimedGift.code), '会员领到一个码');
+    // 换一条消息再发给同样的人：已经有的不再发
+    await page.fill('#gf-msg-title', '礼品提醒');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#gf-send');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('之前已经有这份礼品') >= 0);
+    eq(cloud.col('gift_grants').length, 2, '没有多发');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr').textContent.indexOf('1 人') >= 0);
+    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 6 个，剩 5 个', '不限', '2 人', '1 人'], '列表：发了 2 人，领了 1 人，码剩 5 个');
+    // 导出名单
+    const giftDownload = page.waitForEvent('download');
+    await page.click('#gf-rows [data-op="export"]');
+    const giftCsv = fs.readFileSync(await (await giftDownload).path(), 'utf8');
+    ok(giftCsv.includes('会员编号') && giftCsv.includes('100002') && giftCsv.includes(claimedGift.code) && giftCsv.includes('已领') && giftCsv.includes('没领'), '导出的名单里有谁领了、领到哪个码');
+    // 改名；有人领了以后不能改码的方式
+    await page.click('#gf-rows [data-op="edit"]');
+    ok(await page.isDisabled('#gf-mode [data-mode="shared"]'), '有人领了以后不能改码的方式');
+    await page.fill('#gf-title', '能量胶PRO 换购券 12 月');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr .cell-title__name').textContent === '能量胶PRO 换购券 12 月');
+    eq(await page.textContent('#gf-issue-name'), '能量胶PRO 换购券 12 月', '下面的发放面板跟着改名');
+    // 所有人同一个码的礼品：不用加码（隔一分钟建，列表里排在前面）
+    cloud.state.now += 60 * 1000;
+    await page.click('#gf-new');
+    await page.fill('#gf-title', '通用券');
+    await page.fill('#gf-note', '下单时填写兑换码。');
+    await page.click('#gf-mode [data-mode="shared"]');
+    await page.click('#gf-save');
+    await expectToast('请填大家共用的码', '没填共用的码不让存');
+    await page.fill('#gf-shared', 'SPORTSIX2026');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelectorAll('#gf-rows tr').length === 2);
+    await page.click('#gf-rows tr:first-child [data-op="manage"]');
+    await page.waitForFunction(() => document.getElementById('gf-issue-name').textContent === '通用券');
+    ok(await page.isHidden('#gf-codes-panel'), '同一个码的礼品没有加码那一块');
+    await shot('gifts');
 
     // ----- 退出登录 -----
     await page.click('#logout');

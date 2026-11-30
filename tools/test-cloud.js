@@ -51,7 +51,7 @@ async function functionTests() {
   eq(await call('nope'), { ok: false, code: 'unknown_action' }, '未知接口');
 
   let r = await call('bootstrap');
-  eq(r.data, { inbox: [], member: null, news: false, notice: null, plan: null, reminders: [], signups: [] }, '新用户');
+  eq(r.data, { gifts: 0, inbox: [], member: null, news: false, notice: null, plan: null, reminders: [], signups: [] }, '新用户');
 
   eq((await call('savePlan', { input: input })).code, 'not_member', '未注册不能保存计划');
   eq((await call('points')).code, 'not_member', '未注册不能看积分');
@@ -2396,10 +2396,13 @@ async function privacyTests() {
   await as(B, 'adminRedeem', { id: ix + '_' + C + '_1' });
   eq((await as(B, 'adminNotifyEvent', { id: 'race' })).ok, true, 'B 发过新活动通知');
   eq((await as(B, 'adminSendInbox', { memberNos: [member(C).memberNo], title: '领奖通知', content: '请到服务台领奖', operationId: 'op-b-inbox-01' })).data.sent, 1, 'B 给 C 发过站内消息');
+  const bGift = (await as(B, 'adminSaveGift', { gift: { title: '换购券', note: '下单时填兑换码', codeMode: 'shared', sharedCode: 'SX2026' } })).data.gift.id;
+  eq((await as(B, 'adminIssueGift', { id: bGift, memberNos: [member(C).memberNo, member(B).memberNo], operationId: 'op-b-gift-01' })).data.granted, 2, 'B 建过礼品，发给了 C 和自己');
   member(B).admin = false;
   ok(cloud.col('admin_web').some((d) => d.openid === B), 'B 取过登录码');
-  const traces = ['settings', 'interactions', 'events', 'draws', 'inbox_sends'].filter((name) => JSON.stringify(cloud.col(name)).includes(B));
-  eq(traces, ['settings', 'interactions', 'events', 'draws', 'inbox_sends'], '公告、互动、活动、别人的抽奖记录、站内消息的发送记录上都记着 B 操作过');
+  const traces = ['settings', 'interactions', 'events', 'draws', 'inbox_sends', 'gifts'].filter((name) => JSON.stringify(cloud.col(name)).includes(B));
+  eq(traces, ['settings', 'interactions', 'events', 'draws', 'inbox_sends', 'gifts'], '公告、互动、活动、别人的抽奖记录、站内消息的发送记录、礼品上都记着 B 操作过');
+  ok(JSON.stringify(cloud.col('gift_grants').filter((d) => d.openid === C)).includes(B), '发给 C 的礼品上记着是 B 发的');
 
   // 输入检查
   eq((await revoke({ scope: 'avatar', openids: [C] })).code, 'bad_scope', '只认三种');
@@ -2443,9 +2446,10 @@ async function privacyTests() {
   r = await revoke({ scope: 'cancel', openids: [B, D, NOBODY] });
   eq([r.data.total, r.data.found], [3, 2], '有记录被删的是 B 和只点过提醒的 D');
   ok(!member(B), '会员记录删了');
-  for (const name of ['signups', 'reminders', 'news_subs', 'subscription_batches', 'plans', 'inbox', 'point_logs', 'admin_web', 'draws', 'draw_users']) {
+  for (const name of ['signups', 'reminders', 'news_subs', 'subscription_batches', 'plans', 'inbox', 'point_logs', 'admin_web', 'draws', 'draw_users', 'gift_grants']) {
     eq(mine(name, B).length, 0, '注销后 ' + name + ' 里没有他的记录');
   }
+  ok(mine('gift_grants', C).length === 1 && !('by' in mine('gift_grants', C)[0]) && !('updatedBy' in cloud.col('gifts')[0]), '发给 C 的礼品还在，只是不再记着是 B 发的');
   eq(mine('reminders', D).length, 0, '没加入会员的人点过的提醒也删了');
   ok(cloud.col('draw_codes').length === 1 && !cloud.col('draw_codes').some((d) => d.drawId.includes(B)), '他的领奖码删了，别人的还在');
   eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 1, '报名人数减一，名额让出来');
@@ -2664,7 +2668,7 @@ async function inboxTests() {
   // 输入检查
   eq((await send(['100002'], 'inbox-op-0001', { title: '' })).code, 'missing_message', '要有标题');
   eq((await send(['100002'], 'inbox-op-0001', { content: '  ' })).code, 'missing_message', '要有内容');
-  eq((await send([], 'inbox-op-0001')).code, 'missing_member_nos', '要有会员编号');
+  eq((await send([], 'inbox-op-0001')).code, 'missing_recipients', '要有会员编号或手机号');
   eq((await send(['100002', '13900005678'], 'inbox-op-0001')).code, 'bad_member_no', '手机号不是会员编号，整批不发');
   eq((await send(Array.from({ length: 201 }, (v, i) => String(100001 + i)), 'inbox-op-0001')).code, 'too_many', '一次最多 200 个');
   eq((await send(['100002'], 'bad op')).code, 'bad_input', '操作编号格式不对');
@@ -2672,17 +2676,17 @@ async function inboxTests() {
 
   // 检查：只数，不写
   let r = await admin('adminSendInbox', { memberNos: ['100002', ' 100003 ', 100002, '199999'], check: true });
-  eq(r.data, { total: 3, found: 2, missing: ['199999'] }, '检查：还没写消息也能查，重复的只算一个，数字也认，没找到的列出来');
+  eq(r.data, { total: 3, found: 2, missing: ['199999'], missingPhones: [] }, '检查：还没写消息也能查，重复的只算一个，数字也认，没找到的列出来');
   ok(cloud.state.absent.inbox && cloud.state.absent.inbox_sends, '检查不写消息，也不记发送记录');
 
   // 一个都不是会员：不发，也不留发送记录
   r = await send(['199999'], 'inbox-op-none');
-  eq(r.data, { total: 1, found: 0, missing: ['199999'], sent: 0, already: 0 }, '没有会员可发');
+  eq(r.data, { total: 1, found: 0, missing: ['199999'], missingPhones: [], sent: 0, already: 0 }, '没有会员可发');
   ok(cloud.state.absent.inbox_sends, '没发给任何人时不记发送记录');
 
   // 发送
   r = await send(['100002', '100003', '199999'], 'inbox-op-0001');
-  eq(r.data, { total: 3, found: 2, missing: ['199999'], sent: 2, already: 0 }, '两位会员收到，没找到的列出来');
+  eq(r.data, { total: 3, found: 2, missing: ['199999'], missingPhones: [], sent: 2, already: 0 }, '两位会员收到，没找到的列出来');
   eq([inboxOf(B).length, inboxOf(C).length, inboxOf(A).length], [1, 1, 0], '每人一条，没选的人没有');
   r = await as(B, 'bootstrap');
   eq(r.data.inbox.map((m) => [m.title, m.content]), [[msg.title, msg.content]], '他下次打开小程序时弹出来，换行保留');
@@ -2723,10 +2727,281 @@ async function inboxTests() {
   eq([r.data.sent, cloud.col('inbox_sends').find((d) => d.operationId === 'inbox-op-web1').by], [1, A], '网页上发的记在这位管理员名下');
   eq((await as('', 'adminInboxSends', { webToken: token })).data.list.length, 3, '网页上能看发送记录');
   eq((await as('', 'adminSendInbox', Object.assign({ memberNos: ['100002'], operationId: 'inbox-op-web2' }, msg))).code, 'web_expired', '没登录调不了');
+
+  // 按手机号发：中奖名单常常只有手机号，在云端对上会员
+  const byPhone = (data, op) => admin('adminSendInbox', Object.assign({ operationId: op }, msg, data));
+  eq((await byPhone({ phones: ['1390000567'] }, 'inbox-op-ph01')).code, 'bad_phone', '手机号位数不对，整批不发');
+  eq((await byPhone({ phones: ['13900005678', '张三'] }, 'inbox-op-ph01')).code, 'bad_phone', '有一个不像手机号就整批不发');
+  eq((await byPhone({ memberNos: ['100002'], phones: Array.from({ length: 200 }, (v, i) => String(13000000000 + i)) }, 'inbox-op-ph01')).code, 'too_many', '编号和手机号加起来一次最多 200 个');
+  r = await admin('adminSendInbox', { phones: ['+86 139-0000-5678', '13900005678', '8613600000000'], memberNos: ['100002'], check: true });
+  eq(r.data, { total: 3, found: 1, missing: [], missingPhones: ['13600000000'] }, '检查：去掉 +86 和短横，重复的只算一个；编号和手机号是同一个人只算一位；对不上的手机号列出来');
+  // 同一个手机号有两个会员账号（同一个人用两个微信号加入）：都收到
+  cloud.col('members').push({ _id: 'user-b2', openid: 'user-b2', phone: '13900005678', countryCode: '86', memberNo: '100009', points: 500, createdAt: new Date(cloud.state.now) });
+  const had = [inboxOf(B).length, inboxOf('user-b2').length];
+  cloud.state.now += 1000;
+  r = await byPhone({ memberNos: ['100002'], phones: ['13900005678', '13600000000'] }, 'inbox-op-ph02');
+  eq([r.data.total, r.data.found, r.data.sent, r.data.already, r.data.missing, r.data.missingPhones], [3, 2, 2, 0, [], ['13600000000']], '对上两个账号，各留一条');
+  eq([inboxOf(B).length - had[0], inboxOf('user-b2').length - had[1]], [1, 1], '编号和手机号都指向 B，他也只多一条');
+  r = await byPhone({ phones: ['13900005678'] }, 'inbox-op-ph02');
+  eq([r.data.sent, r.data.already], [0, 2], '按手机号重试也不会多一条');
+  // 撤回了手机号的会员按手机号对不上，要用会员编号
+  delete cloud.col('members').find((m) => m._id === A).phone;
+  r = await admin('adminSendInbox', { phones: ['13800001234'], memberNos: ['100001'], check: true });
+  eq([r.data.found, r.data.missingPhones], [1, ['13800001234']], '没有手机号的会员按编号还能对上');
+}
+
+/** 礼品：运营建礼品、加兑换码、发给指定的会员；会员在「我的礼品」里领，每人分到不同的码，重试和同时领都不会多占码 */
+async function giftTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  cloud.state.phones = { 'code-a': '13800001234', 'code-b': '13900005678', 'code-c': '13700002222', 'code-d': '13600003333' };
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const A = 'user-a';
+  const B = 'user-b';
+  const C = 'user-c';
+  const D = 'user-d';
+  const admin = (action, data) => as(A, action, data);
+  const ADMIN_ACTIONS = ['adminGifts', 'adminSaveGift', 'adminAddGiftCodes', 'adminIssueGift', 'adminGiftGrants'];
+  const pro = { title: '能量胶PRO 换购券', note: '在店铺下单时把兑换码发给客服，换购能量胶PRO 一支。', codeMode: 'unique' };
+
+  for (const action of ADMIN_ACTIONS) eq((await admin(action, {})).code, 'forbidden', '没加入的人不能用 ' + action);
+  for (const [id, code] of [[A, 'code-a'], [B, 'code-b'], [C, 'code-c'], [D, 'code-d']]) await as(id, 'register', { code: code });
+  for (const action of ADMIN_ACTIONS) eq((await as(B, action, { gift: pro })).code, 'forbidden', '普通会员不能用 ' + action);
+  cloud.col('members').find((m) => m._id === A).admin = true;
+  eq([(await as(B, 'gifts')).data.gifts, (await as(B, 'bootstrap')).data.gifts], [[], 0], '还没有礼品时列表是空的');
+
+  // 建礼品：检查
+  const save = (gift, extra) => admin('adminSaveGift', Object.assign({ gift: Object.assign({}, pro, gift) }, extra));
+  eq((await save({ title: ' ' })).code, 'missing_title', '要有名称');
+  eq((await save({ note: '' })).code, 'missing_note', '要写怎么用');
+  eq((await save({ codeMode: 'x' })).code, 'bad_code_mode', '码的方式只有两种');
+  eq((await save({ codeMode: 'shared', sharedCode: '' })).code, 'missing_shared_code', '所有人同一个码时要填码');
+  eq((await save({ codeMode: 'shared', sharedCode: 'SX 2026' })).code, 'bad_gift_code', '码中间不能有空格');
+  eq((await save({ endAt: 'abc' })).code, 'bad_end', '截止时间要是时间');
+  let r = await save({});
+  const gid = r.data.gift.id;
+  eq([r.data.gift.title, r.data.gift.codeMode, r.data.gift.granted, r.data.gift.codes, r.data.gift.version], [pro.title, 'unique', 0, 0, 1], '建好了');
+
+  // 加兑换码
+  const addCodes = (codes, id) => admin('adminAddGiftCodes', { id: id || gid, codes: codes });
+  eq((await addCodes([])).code, 'missing_codes', '要有码');
+  eq((await addCodes(['A1', 'A 2'])).code, 'bad_gift_code', '有一个码不对整批不加');
+  eq((await addCodes(Array.from({ length: 501 }, (v, i) => 'X' + i))).code, 'too_many', '一次最多 500 个');
+  ok(cloud.state.absent.gift_codes, '没加成的什么都没写');
+  r = await addCodes(['A1', 'A2', 'A2', ' A3 ']);
+  eq([r.data.added, r.data.existed, r.data.gift.codes, r.data.gift.codesFree], [3, 0, 3, 3], '加了三个，重复的只算一个');
+  r = await addCodes(['A3', 'A4']);
+  eq([r.data.added, r.data.existed, r.data.gift.codes], [1, 1, 4], '已经加过的码不再加');
+
+  // 发给会员
+  const issue = (data, op) => admin('adminIssueGift', Object.assign({ id: gid, operationId: op }, data));
+  const message = { title: '你有一份礼品', content: '能量胶PRO 换购券已经放进「我的礼品」，打开小程序领取。' };
+  eq((await issue({})).code, 'missing_recipients', '要有收件人');
+  eq((await issue({ memberNos: ['100002'], message: { title: '', content: 'x' } }, 'gift-op-0001')).code, 'missing_message', '要发消息就要写标题和内容');
+  r = await issue({ memberNos: ['100002', '199999'], phones: ['13700002222', '13900005678'], check: true });
+  eq(r.data, { total: 4, found: 2, missing: ['199999'], missingPhones: [], already: 0 }, '检查：编号和手机号都认，同一个人只算一位');
+  ok(cloud.state.absent.gift_grants, '检查不发');
+  r = await issue({ memberNos: ['100002', '199999'], phones: ['13700002222'], message: message }, 'gift-op-0001');
+  eq([r.data.found, r.data.granted, r.data.already, r.data.notified, r.data.missing], [2, 2, 0, 2, ['199999']], 'B 和 C 各一份，都留了消息');
+  r = await issue({ memberNos: ['100002', '100003'], message: message }, 'gift-op-0001');
+  eq([r.data.granted, r.data.already, r.data.notified], [2, 0, 2], '同一个编号重试：还算这一次发的');
+  eq([cloud.col('gift_grants').length, cloud.col('inbox').filter((m) => m.openid === B).length], [2, 1], '重试不会多一份，消息也不会多一条');
+  r = await issue({ memberNos: ['100002'], message: message }, 'gift-op-0002');
+  eq([r.data.granted, r.data.already, r.data.notified], [0, 1, 0], '另一次发给已经有这份的人：不再发，也不再留消息');
+  eq((await issue({ memberNos: ['100002'] }, 'gift-op-0002')).data.already, 1, '不带消息也行');
+  r = await as(B, 'bootstrap');
+  eq([r.data.gifts, r.data.inbox.map((m) => [m.title, m.link])], [1, [['你有一份礼品', 'gifts']]], '他打开小程序：有一份待领，消息上带着「去看看」');
+
+  // 会员领取
+  r = await as(B, 'gifts');
+  eq(r.data.gifts.map((g) => [g.title, g.note, g.claimed, g.code, g.expired]), [[pro.title, pro.note, false, '', false]], '我的礼品：没领的不带码');
+  eq((await as(A, 'claimGift', { id: gid })).code, 'not_found', '没发给他的领不了');
+  eq((await as(B, 'claimGift', { id: 'nope' })).code, 'not_found', '没有这份礼品');
+  r = await as(B, 'claimGift', { id: gid });
+  const codeB = r.data.gift.code;
+  ok(['A1', 'A2', 'A3', 'A4'].includes(codeB) && r.data.gift.claimed, 'B 领到一个码');
+  eq((await as(B, 'claimGift', { id: gid })).data.gift.code, codeB, '再点一次还是同一个码');
+  eq([(await as(B, 'gifts')).data.gifts[0].code, (await as(B, 'bootstrap')).data.gifts], [codeB, 0], '列表里有码了，待领变成 0');
+  // C 的两个请求同时到：只占一个码
+  const both = await Promise.all([as(C, 'claimGift', { id: gid }), as(C, 'claimGift', { id: gid })]);
+  const codeC = both[0].data.gift.code;
+  ok(codeC && both[1].data.gift.code === codeC && codeC !== codeB, '同时点两次：拿到同一个码，和 B 的不一样');
+  r = await admin('adminGifts');
+  eq([r.data.gifts[0].granted, r.data.gifts[0].claimed, r.data.gifts[0].codes, r.data.gifts[0].codesFree], [2, 2, 4, 2], '后台：发了 2 人，领了 2 人，码还剩 2 个');
+
+  // 码不够：领完了，补上码以后能领
+  const one = (await save({ title: '小礼品' })).data.gift.id;
+  await addCodes(['ONLY1'], one);
+  await admin('adminIssueGift', { id: one, memberNos: ['100002', '100003', '100004'], operationId: 'gift-op-0003' });
+  const race = await Promise.all([as(B, 'claimGift', { id: one }), as(C, 'claimGift', { id: one })]);
+  eq(race.map((x) => x.ok ? x.data.gift.code : x.code).sort(), ['ONLY1', 'no_codes'], '只剩一个码时两人同时领：一人领到，另一人提示领完了');
+  await addCodes(['ONLY2'], one);
+  const late = race[0].ok ? C : B;
+  eq((await as(late, 'claimGift', { id: one })).data.gift.code, 'ONLY2', '补上码以后能领');
+  // 占了码还没写进记录就中断：下次接着用那个码，不再占一个
+  await addCodes(['ONLY3', 'ONLY4'], one);
+  const dGrant = cloud.col('gift_grants').find((g) => g._id === one + '_' + D);
+  const holder = require('crypto').createHash('sha256').update('grant:' + dGrant._id + ':' + dGrant.key).digest('hex').slice(0, 32);
+  cloud.col('gift_codes').find((c) => c.code === 'ONLY4').takenBy = holder;
+  eq((await as(D, 'claimGift', { id: one })).data.gift.code, 'ONLY4', '中断后再领，用的是上次占的码');
+  eq(cloud.col('gift_codes').filter((c) => c.giftId === one && c.takenBy === '').map((c) => c.code), ['ONLY3'], '没有多占');
+
+  // 所有人同一个码；领过的人保留领到时的码
+  const shared = (await save({ title: '通用券', codeMode: 'shared', sharedCode: 'SPORTSIX2026' })).data.gift;
+  eq((await addCodes(['X1'], shared.id)).code, 'shared_code', '同一个码的礼品不用加码');
+  await admin('adminIssueGift', { id: shared.id, memberNos: ['100002', '100003'], operationId: 'gift-op-0004' });
+  eq((await as(B, 'claimGift', { id: shared.id })).data.gift.code, 'SPORTSIX2026', '领到大家同一个码');
+  r = await save({ title: '通用券', codeMode: 'shared', sharedCode: 'NEW2026' }, { id: shared.id, version: 1 });
+  eq(r.data.gift.version, 2, '改了码');
+  eq((await save({ title: '通用券', codeMode: 'shared', sharedCode: 'X' }, { id: shared.id, version: 1 })).code, 'conflict', '拿旧版本改：冲突');
+  eq([(await as(B, 'claimGift', { id: shared.id })).data.gift.code, (await as(C, 'claimGift', { id: shared.id })).data.gift.code], ['SPORTSIX2026', 'NEW2026'], '领过的人还是原来的码，后领的拿新码');
+  eq((await save({ codeMode: 'shared', sharedCode: 'Y' }, { id: gid, version: 1 })).code, 'mode_locked', '有人领了以后不能改码的方式');
+
+  // 过了领取截止时间：领不了，不再算待领，也不能再发
+  const old = (await save({ title: '过期券', codeMode: 'shared', sharedCode: 'OLD', endAt: cloud.state.now + 1000 })).data.gift.id;
+  await admin('adminIssueGift', { id: old, memberNos: ['100002'], operationId: 'gift-op-0005' });
+  eq((await as(B, 'bootstrap')).data.gifts, 1, '截止前算待领');
+  cloud.state.now += 2000;
+  eq((await as(B, 'claimGift', { id: old })).code, 'ended', '过了截止时间领不了');
+  ok((await as(B, 'gifts')).data.gifts.find((g) => g.id === old).expired, '列表里标着过期');
+  eq((await as(B, 'bootstrap')).data.gifts, 0, '过期的不算待领');
+  eq((await admin('adminIssueGift', { id: old, memberNos: ['100003'], operationId: 'gift-op-0006' })).code, 'ended', '过期的礼品不能再发');
+
+  // 名单
+  r = await admin('adminGiftGrants', { id: gid });
+  eq(r.data.grants.map((x) => [x.memberNo, x.claimed, x.code]).sort(), [['100002', true, codeB], ['100003', true, codeC]], '名单：谁领了、领到哪个码');
+  ok(r.data.grants.every((x) => /\*/.test(x.phoneMasked)), '名单上的手机号打码');
+  ok(!JSON.stringify(cloud.col('gift_codes')).includes(B), '码上不直接记 openid');
+
+  // 电脑端后台能用
+  const code = (await admin('adminWebCode')).data.code;
+  const token = (await as('', 'webLogin', { code: code })).data.token;
+  r = await as('', 'adminIssueGift', { webToken: token, id: gid, memberNos: ['100001'], operationId: 'gift-op-web1' });
+  eq(r.data.granted, 1, '网页上能发礼品');
+  eq((await as('', 'adminGifts', { webToken: token })).data.gifts.length, 4, '网页上能看礼品列表');
+  eq((await as('', 'claimGift', { webToken: token, id: gid })).code, 'no_openid', '网页不能替会员领礼品');
+}
+
+/**
+ * 礼品的几种边角情况（Codex 第一轮提的四处）：还没加码时领取提示领完了；过期没领的再多也挤不掉新的待领份数；
+ * 加码和改码的方式同时到只有一个成；同一个人同时领只占一个码，锁没放时等不到提示稍后再试、过期了下一个请求接手
+ */
+async function giftEdgeTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const A = 'user-a';
+  const B = 'user-b';
+  await as(A, 'register', { code: 'code-a' });
+  await as(B, 'register', { code: 'code-b' });
+  cloud.col('members').find((m) => m._id === A).admin = true;
+  const admin = (action, data) => as(A, action, data);
+  const save = (gift, extra) => admin('adminSaveGift', Object.assign({ gift: Object.assign({ title: '换购券', note: '下单时填兑换码', codeMode: 'unique' }, gift) }, extra));
+  const give = (id, op) => admin('adminIssueGift', { id: id, memberNos: ['100002'], operationId: op });
+  const grantOf = (id) => cloud.col('gift_grants').find((g) => g.giftId === id);
+
+  // 还没加过码（码的集合都还没建）就领：提示领完了，不是网络异常；没领成把锁放了
+  const empty = (await save({})).data.gift.id;
+  await give(empty, 'edge-op-0001');
+  ok(cloud.state.absent.gift_codes, '还一个码都没加过');
+  eq((await as(B, 'claimGift', { id: empty })).code, 'no_codes', '还没加码时领：提示领完了');
+  eq(grantOf(empty).claimLock, '', '没领成，锁放了');
+
+  // 过期没领的再多，也挤不掉新发的：待领份数和「我的礼品」对得上
+  const old = (await save({ title: '旧券', codeMode: 'shared', sharedCode: 'OLD', endAt: cloud.state.now + 1000 })).data.gift.id;
+  for (let i = 0; i < 25; i++) {
+    cloud.col('gift_grants').push({ _id: old + '_old' + i, giftId: old, openid: B, claimed: false, code: '', claimLock: '', createdAt: new Date(cloud.state.now - (i + 1) * 1000) });
+  }
+  cloud.state.now += 2000;
+  const fresh = (await save({ title: '新券', codeMode: 'shared', sharedCode: 'NEW' })).data.gift.id;
+  await give(fresh, 'edge-op-0002');
+  const list = (await as(B, 'gifts')).data.gifts;
+  eq([(await as(B, 'bootstrap')).data.gifts, list.filter((g) => !g.claimed && !g.expired).length, list.length], [2, 2, 27], '25 份过期的不挤掉新发的，待领 2 份，两边一样');
+
+  // 加码和改码的方式同时到：要么改成了同一个码、码没加进去，要么码加进去了、方式没改
+  const race = (await save({ title: '竞速券' })).data.gift;
+  const [modeRes, addRes] = await Promise.all([
+    save({ title: '竞速券', codeMode: 'shared', sharedCode: 'SAME' }, { id: race.id, version: race.version }),
+    admin('adminAddGiftCodes', { id: race.id, codes: ['R1', 'R2'] })
+  ]);
+  const raced = cloud.col('gifts').find((g) => g._id === race.id);
+  const codesIn = cloud.state.absent.gift_codes ? 0 : cloud.col('gift_codes').filter((c) => c.giftId === race.id).length;
+  ok((modeRes.ok && addRes.code === 'shared_code' && raced.codeMode === 'shared' && codesIn === 0) ||
+    (addRes.ok && modeRes.code === 'mode_locked' && raced.codeMode === 'unique' && codesIn === 2), '加码和改方式只有一个成');
+  // 先读到礼品、再有人加了码、再拿读到的版本去改方式：改不了
+  const late = (await save({ title: '晚到券' })).data.gift;
+  await admin('adminAddGiftCodes', { id: late.id, codes: ['L1'] });
+  eq((await save({ title: '晚到券', codeMode: 'shared', sharedCode: 'X' }, { id: late.id, version: late.version })).code, 'mode_locked', '加了码以后改不了方式（加码不改版本号，靠 locked 拦住）');
+  eq((await save({ title: '晚到券改名' }, { id: late.id, version: late.version })).data.gift.title, '晚到券改名', '不改方式只改名照样能存');
+  // 「所有人同一个码」的有人领了以后，没加过码也不能改成每人一个
+  const sh = (await save({ title: '共用券', codeMode: 'shared', sharedCode: 'S0' })).data.gift;
+  await give(sh.id, 'edge-op-0003');
+  await as(B, 'claimGift', { id: sh.id });
+  eq((await save({ title: '共用券' }, { id: sh.id, version: sh.version })).code, 'mode_locked', '有人领了共用码以后不能改成每人一个');
+  // 还没加码、没人领的可以随便改方式
+  const free = (await save({ title: '随便改' })).data.gift;
+  eq((await save({ title: '随便改', codeMode: 'shared', sharedCode: 'Y' }, { id: free.id, version: free.version })).data.gift.codeMode, 'shared', '没锁住的可以改方式');
+
+  // 同一个人同时领三次：只有一个请求去占码，三个都拿到同一个码
+  const dup = (await save({ title: '并发券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: dup, codes: ['D1', 'D2', 'D3'] });
+  await give(dup, 'edge-op-0004');
+  const three = await Promise.all([as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup })]);
+  ok(three.every((r) => r.ok && r.data.gift.code === three[0].data.gift.code), '三个请求拿到同一个码');
+  eq(cloud.col('gift_codes').filter((c) => c.giftId === dup && c.takenBy).length, 1, '只占了一个码，没有多占');
+  // 万一同一个记号下多占了一个码（领到一半中断留下的）：领过的再点一次，多占的放回去，领到的那个不动
+  const mark = cloud.col('gift_codes').find((c) => c.giftId === dup && c.takenBy).takenBy;
+  cloud.col('gift_codes').find((c) => c.giftId === dup && !c.takenBy).takenBy = mark;
+  eq((await as(B, 'claimGift', { id: dup })).data.gift.code, three[0].data.gift.code, '再点一次还是原来的码');
+  eq(cloud.col('gift_codes').filter((c) => c.giftId === dup && c.takenBy).map((c) => c.code), [three[0].data.gift.code], '多占的码放回去了');
+
+  // 注销后用同一个微信重新加入，又被发了同一份：领到没用过的码，不会拿到注销前领过的那个
+  cloud.state.phones['code-e'] = '13500005555';
+  const E = 'oGiftEdgeUser00000000000000';
+  const noE = () => cloud.col('members').find((m) => m._id === E).memberNo;
+  await as(E, 'register', { code: 'code-e' });
+  const again = (await save({ title: '重来券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: again, codes: ['E1', 'E2'] });
+  await admin('adminIssueGift', { id: again, memberNos: [noE()], operationId: 'edge-op-0006' });
+  const before = (await as(E, 'claimGift', { id: again })).data.gift.code;
+  eq((await admin('adminRevokeAuth', { scope: 'cancel', openids: [E] })).data.found, 1, '他注销了，发放记录删了');
+  await as(E, 'register', { code: 'code-e' });
+  await admin('adminIssueGift', { id: again, memberNos: [noE()], operationId: 'edge-op-0007' });
+  const after = (await as(E, 'claimGift', { id: again })).data.gift.code;
+  ok(after && after !== before, '重新加入后领到的是另一个码');
+  ok(!JSON.stringify(cloud.col('gift_codes')).includes(E), '码上不记 openid');
+
+  // 一批 50 个手机号对上的会员账号超过 100 个（有人用好几个微信号加入）：一个不落
+  for (let i = 0; i < 101; i++) {
+    const id = 'oManyPhone' + String(i).padStart(18, '0');
+    cloud.col('members').push({ _id: id, openid: id, phone: String(13300000000 + (i % 50)), countryCode: '86', memberNo: String(300000 + i), points: 0, createdAt: new Date(cloud.state.now) });
+  }
+  const wide = await admin('adminSendInbox', { phones: Array.from({ length: 50 }, (v, i) => String(13300000000 + i)), check: true });
+  eq([wide.data.found, wide.data.missingPhones], [101, []], '50 个手机号对上 101 个账号，都算上');
+
+  // 锁没放（请求中断了）：没过期时等一会儿还没领好，提示稍后再试；过期了，下一个请求接手领到
+  const stuck = (await save({ title: '中断券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: stuck, codes: ['K1'] });
+  await give(stuck, 'edge-op-0005');
+  Object.assign(grantOf(stuck), { claimLock: 'other-request', claimLockAt: new Date(cloud.state.now) });
+  eq((await as(B, 'claimGift', { id: stuck })).code, 'busy', '别的请求正在领、等不到：提示稍后再试');
+  Object.assign(grantOf(stuck), { claimLockAt: new Date(cloud.state.now - 60 * 1000) });
+  eq((await as(B, 'claimGift', { id: stuck })).data.gift.code, 'K1', '锁过期了：接手领到');
+  eq(grantOf(stuck).claimLock, '', '领完把锁放了');
 }
 
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests, giftTests, giftEdgeTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;
