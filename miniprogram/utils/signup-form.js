@@ -78,7 +78,8 @@ function view(fields, values, errors) {
       const picked = f.kind === 'multi' ? (Array.isArray(v) ? v : []) : [v];
       item.options = f.options.map((o) => ({ text: o, on: picked.indexOf(o) >= 0 }));
     }
-    if (f.kind === 'date') item.end = end;
+    // 出生日期最晚选到今天；别的日期题（到达日期这类）可以选将来，最晚到云端认的 2100 年
+    if (f.kind === 'date') item.end = /出生|生日/.test(f.label) ? end : '2100-12-31';
     return item;
   });
 }

@@ -288,6 +288,9 @@ function getDetail(event) {
   return d;
 }
 
+/** 订阅弹窗的结果：accept 和 acceptWithAudio、acceptWithAlert（选了语音、强提醒）都是同意了 */
+const accepted = (v) => typeof v === 'string' && v.indexOf('accept') === 0;
+
 /**
  * 「提醒我」：一次性订阅消息，用户每点一次授权换一条通知，所以必须由点击直接触发。
  * 模板 ID 没填时只在本机记录，不会真的发消息。
@@ -316,7 +319,7 @@ function subscribe(kind, eventId) {
       wx.requestSubscribeMessage({
         tmplIds: [tmpl],
         success: (res) => {
-          if (res[tmpl] !== 'accept') { declined(); return; }
+          if (!accepted(res[tmpl])) { declined(); return; }
           const batch = { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), templateId: tmpl };
           pendingBatches[key] = batch;
           persist(batch).then(resolve);
@@ -343,7 +346,7 @@ function askSubscribe() {
   return new Promise((resolve) => {
     wx.requestSubscribeMessage({
       tmplIds: [tmpl],
-      success: (res) => resolve(res[tmpl] === 'accept' ? tmpl : ''),
+      success: (res) => resolve(accepted(res[tmpl]) ? tmpl : ''),
       fail: () => resolve('')
     });
   });

@@ -24,6 +24,7 @@ function eventRow(e) {
   const state = e.cancelled ? 'cancelled' : (published ? (ended ? 'ended' : 'published') : 'draft');
   return {
     id: e.id,
+    version: e.version,
     title: e.title,
     published: published,
     state: state,
@@ -36,7 +37,9 @@ function eventRow(e) {
     // 办完的赛事可以加到往期（往期只放赛事）
     canPast: e.type === '赛事' && ended && !e.cancelled,
     raw: { title: e.title, date: e.date, city: e.city, venue: e.venue, cover: e.cover },
-    canNotify: state === 'published' && !e.notify && e.date > Date.now(),
+    // 报名截止了、名额满了的不通知：通知了也报不了名（和云端 adminNotifyEvent 的规则一样）
+    canNotify: state === 'published' && !e.notify && e.date > Date.now() && Date.now() < Math.min(e.signupEnd || Infinity, e.date) &&
+      !(typeof e.quota === 'number' && (e.signupCount || 0) >= e.quota),
     notifyText: notifyText(e.notify)
   };
 }
@@ -404,15 +407,20 @@ Page({
   onStatus(e) {
     if (this.data.busy) return;
     const { id, status } = e.currentTarget.dataset;
+    const row = this.data.events.find((x) => x.id === id);
     this.setData({ busy: true });
-    admin.setEventStatus(id, status)
+    admin.setEventStatus(id, status, row ? row.version : undefined)
       .then(() => {
         toast(status === 'published' ? copy.events.published : copy.events.unpublished);
         // 小程序里的活动列表也跟着更新
         events.refresh(true);
         return this.loadEvents();
       })
-      .catch((err) => toast(admin.errorText(err)))
+      .catch((err) => {
+        toast(admin.errorText(err));
+        // 别人刚改过这场：重新读一次，按最新的状态再决定
+        if (err && err.code === 'conflict') this.loadEvents();
+      })
       .then(() => this.setData({ busy: false }));
   },
 

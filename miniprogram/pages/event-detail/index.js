@@ -155,7 +155,9 @@ Page({
   },
 
   onRemind() {
-    if (!this.data.event || this.data.reminded || this.reminding) return;
+    if (!this.data.event || this.reminding) return;
+    // 已经设了提醒：点了说一句什么时候提醒，不能没反应
+    if (this.data.reminded) { wx.showToast({ title: this.data.detail.reminderHint, icon: 'none' }); return; }
     const state = eventState(this.data.event, { signed: this.data.signed, reminded: this.data.reminded });
     if (!state.canRemind) { wx.showToast({ title: state.reminderLabel, icon: 'none' }); return; }
     this.reminding = true;
@@ -163,7 +165,9 @@ Page({
   },
 
   onSignup() {
-    if (!this.data.event || this.data.signed || this.signing) return;
+    if (!this.data.event || this.signing) return;
+    // 已经报了名：点了说清楚不能自己取消、要调整找谁，不能没反应
+    if (this.data.signed) { wx.showToast({ title: this.data.detail.signupNote.noCancel, icon: 'none' }); return; }
     const state = eventState(this.data.event, { signed: this.data.signed });
     if (!state.canSignup) { this.render(); wx.showToast({ title: state.signupLabel, icon: 'none' }); return; }
     // 登录完成后回到原活动，由用户再次确认，避免自动扣积分。
@@ -211,6 +215,8 @@ Page({
         if (e.code === 'cost_changed') this.onRetry();
         // 运营刚给这场加了报名表：取一次最新的活动，再点报名时先填表
         if (e.code === 'form_incomplete' || e.code === 'form_changed') { this.onRetry(); wx.showToast({ title: formCopy.errors[e.code], icon: 'none' }); return; }
+        // 名额刚满、报名刚截止、还没开放、活动下线了：取一次最新的活动，按钮跟着变，不再停在「立即报名」
+        if (['full', 'closed', 'not_open', 'not_found'].indexOf(e.code) >= 0) this.onRetry();
         wx.showToast({ title: SIGNUP_TOAST[e.code] || SIGNUP_TOAST.network, icon: 'none' });
       })
       .then(() => { this.signing = false; });

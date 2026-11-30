@@ -134,6 +134,7 @@ tools/
 - 积分的每一次增减都和它的积分记录在同一个事务里写。后台调积分带操作编号（`operationId`），同一个编号重试只算一次；页面上重试时要用同一个编号。
 - 活动的保存、上下架、取消带 `version`：页面把读到时的 `version` 交回去，云端对不上返回 `conflict`，页面保留填好的内容并提示重新读取。新加会改活动的接口照做。
 - 报名时间的规则写在两处，改一处要改另一处：云端 `api/index.js` 的 `eventData`（保存时检查）和 `signupClosesAt`（没填结束时间的到活动时间截止），页面 `utils/event-state.js` 的 `eventState`（按钮上显示什么）。`remind/index.js` 里也用同样的截止时间。
+- 活动没有结束时间：开始后 24 小时内显示「活动已开始」（不能报名），过了才算「活动已结束」，和「即将开始」列表留一天余量一致（`utils/event-state.js`）。上架着被整场取消的活动（`cancelledPublic`）谁都能看详情，显示「活动已取消」；草稿时取消的不公开。
 - 活动详情按 ID 读（`events.fetchEvent`），我的活动走 `events.fetchMyEvents`，不要从「即将开始」的列表里找。列表、详情、积分记录都要分清「正在读、没有、读失败、显示的是旧内容」四种情况，文字在 `reference/content/client-state.json`。
 - 没登录时点报名：`pendingAction.setSignup(活动id)` 记下来再去加入页，加入完回到这场活动，由用户再点一次确认，不自动报名扣积分。
 - 补给计划保存的是完整结果加公式版本（`fuel-plan.js` 的 `snapshot` 和 `VERSION`）。改了公式要改 `VERSION`；已保存的计划照原样显示，用户改了输入才按新公式重算。

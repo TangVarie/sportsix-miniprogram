@@ -1,6 +1,7 @@
 const products = require('../../content/products.js');
 const { baseData, watchReveal, navTone, measureDarkZones, go, imgLoaded, shareCard } = require('../../utils/page.js');
 const { assetUrl, withAssets } = require('../../utils/assets.js');
+const pendingAction = require('../../utils/pending-action.js');
 
 const PRODUCTS = { 'energy-gel': products.energyGel, 'energy-gel-pro': products.energyGelPro };
 
@@ -151,6 +152,8 @@ Page({
   },
 
   onJoin() {
+    // 从这里去加入是为了这一页的事：清掉之前没走完的「报名、互动」意图，免得加入后被带去那场活动
+    pendingAction.clear();
     go('join');
   }
 });

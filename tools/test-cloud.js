@@ -575,7 +575,10 @@ async function interactTests() {
   eq([r.data.interaction.appId, r.data.interaction.path], ['wx0123456789abcdef', 'pages/index?x=1'], '或者 AppID 加路径');
   eq((await as('user-b', 'events')).data.live.length, 2, '两个开着的互动都有入口');
 
-  // 删除：关掉、不再列出，记录还在
+  // 删除：还有中了奖没领的不让删（删了中奖的人找不到领奖码），都领了以后关掉、不再列出，记录还在
+  eq((await call('adminDeleteInteraction', { id: id })).code, 'has_unredeemed', '还有没领的奖不让删');
+  ok(cloud.col('interactions').find((x) => x._id === id).deleted !== true, '没删');
+  for (const d of cloud.col('draws').filter((x) => x.interactionId === id && x.win && !x.redeemed)) await call('adminRedeem', { id: d._id });
   await call('adminDeleteInteraction', { id: id });
   eq((await call('adminInteractions')).data.interactions.some((x) => x.id === id), false, '删掉的不再列出');
   eq((await as('user-b', 'interaction', { id: id })).code, 'not_found', '删掉的扫码也进不来');
@@ -1234,6 +1237,14 @@ async function newsTests() {
   eq((await call('adminNotifyEvent', { id: 'nope' })).code, 'not_found', '活动不存在');
   eq((await call('adminNotifyEvent', { id: 'draft' })).code, 'not_published', '没上架的活动不能通知');
   eq((await call('adminNotifyEvent', { id: 'old' })).code, 'event_ended', '已经结束的活动不能通知');
+  const trialEv = cloud.col('events').find((e) => e._id === 'trial');
+  const trialEnd = trialEv.signupEnd;
+  trialEv.signupEnd = new Date(cloud.state.now - 1000);
+  eq((await call('adminNotifyEvent', { id: 'trial' })).code, 'signup_closed', '报名截止了的活动不通知（通知了也报不了名）');
+  trialEv.signupEnd = trialEnd;
+  trialEv.quota = 1; trialEv.signupCount = 1;
+  eq((await call('adminNotifyEvent', { id: 'trial' })).code, 'full', '名额满了的活动不通知');
+  delete trialEv.quota; trialEv.signupCount = 0;
   let r = await call('adminEvents');
   eq([r.data.newsWaiting, r.data.events.find((e) => e.id === 'race').notify], [2, null], '后台看到有 2 人订阅，活动还没通知过');
 
@@ -1501,6 +1512,12 @@ async function remindTests() {
   ok(bare.thing8.value === '详见活动详情' && bare.time3.value === bare.time7.value, '没填地点、截止时间时用兜底值，字段不为空');
   eq(cloud.col('reminders').filter((r) => r.status === 'sent').length, 2, '发完记成 sent');
   ok(cloud.col('reminders').find((r) => r._id === 'u1_old5').sent === false, '活动日期已过的不发');
+
+  // 有人点了「提醒我」之后，运营把开放时间清空了（改成上架即开放）：照发，不然这些人永远收不到
+  cloud.col('events').push({ _id: 'noopen', type: '赛事', title: '清空了开放时间', status: 'published', date: new Date(now + 3 * DAY) });
+  cloud.col('reminders').push({ _id: 'u3_noopen', openid: 'u3', eventId: 'noopen', templateId: 'tmpl', sent: false });
+  await cloud.run(() => remind.main());
+  eq(cloud.col('reminders').find((r) => r._id === 'u3_noopen').status, 'sent', '没有开放时间的已上架活动按已开放发提醒');
 }
 
 async function clientTests() {
@@ -1801,6 +1818,9 @@ async function clientTests() {
   e3.tap('onMenu', { key: 'shield' });
   eq(callsOf(e3, 'navigateTo').slice(-1)[0].args.url, '/pages/admin/index', '点入口进后台');
 
+  // 「春季路跑」只有 1 个名额、前面已经报满了：名额满了的不能通知，这里放宽名额来测通知
+  const raceEv = cloud.col('events').find((x) => x._id === 'race');
+  raceEv.quota = 10;
   p = e3.openPage('pages/admin/index', {});
   await tick();
   ok(p.data.events.length >= 4 && !p.data.loading, '后台列出全部活动');

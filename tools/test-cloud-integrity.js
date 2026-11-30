@@ -122,6 +122,13 @@ async function eventTests() {
   eq((await call('adminSignups', { id: 'e' }, 'user-b')).code, 'forbidden');
   await call('adminCancelEvent', { id: 'e' });
   eq((await call('event', { id: 'e' })).code, 'not_found'); // 报名已撤销，非公开详情不再可读
+  // 上架着被整场取消的活动：报过名的人点「活动已取消」的通知进来要看得到，别人转发的也一样
+  c.col('events').push({ _id: 'public-cancel', status: 'published', title: '上架后取消', date: new Date(c.state.now + DAY), signupCount: 0 });
+  await call('adminCancelEvent', { id: 'public-cancel' });
+  const cancelled = await call('event', { id: 'public-cancel' }, 'user-b');
+  eq([cancelled.ok, cancelled.data.event.title, cancelled.data.readOnly], [true, '上架后取消', true]);
+  // 另一位管理员的旧页面（读到的还是取消前的版本）点「上架」：报冲突，不把刚取消的活动又上架
+  eq((await call('adminSetEventStatus', { id: 'public-cancel', status: 'published', version: 0 })).code, 'conflict');
   eq((await call('adminSaveEvent', { id: 'e', version: 2, event: form })).code, 'conflict');
   // 用提醒保留本人历史入口，不改变取消/退款行为。
   c.col('reminders').push({ _id: 'user-a_e', openid: 'user-a', eventId: 'e', sent: true });

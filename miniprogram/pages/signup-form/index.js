@@ -193,8 +193,8 @@ Page({
     if (code === 'insufficient_points') { toast(SIGNUP_TOAST.insufficient_points.replace('[积分]', cost)); return; }
     // 报名表或要用的积分刚改过：重新读取，已经填的保留，用户检查后再提交
     if (code === 'form_changed' || code === 'form_incomplete' || code === 'cost_changed') this.load();
-    // 活动开始了：变成只能看
-    if (code === 'form_closed') this.load();
+    // 活动开始了：变成只能看。名额刚满、报名刚截止、还没开放：重新读取，页面跟着变（填的内容留着）
+    if (code === 'form_closed' || code === 'full' || code === 'closed' || code === 'not_open') this.load();
     // 格式不对：多半是填表时运营改了选项（选过的那项没了）。重新读取，选项换成新的，
     // 选过但已经没有的标出来；真是格式问题的照常提示
     if (code === 'bad_answer') {

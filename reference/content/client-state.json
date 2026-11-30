@@ -17,6 +17,7 @@
       "not_open": "报名未开放",
       "closed": "报名已截止",
       "full": "名额已满",
+      "started": "活动已开始",
       "ended": "活动已结束",
       "unavailable": "活动已下架",
       "cancelled": "活动已取消"

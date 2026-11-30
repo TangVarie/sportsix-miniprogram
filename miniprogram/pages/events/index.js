@@ -85,7 +85,9 @@ Page({
 
   /** 订阅新活动通知。已经订阅着的时候不再弹授权 */
   onNews() {
-    if (this.data.newsOn || this.subscribing) return;
+    if (this.subscribing) return;
+    // 已经订阅着：点了说一句会怎么通知，不能没反应
+    if (this.data.newsOn) { wx.showToast({ title: this.data.news.body, icon: 'none' }); return; }
     this.subscribing = true;
     return events.subscribeNews().then(() => {
       this.subscribing = false;
@@ -109,7 +111,9 @@ Page({
   onRemind(e) {
     const id = e.currentTarget.dataset.id;
     const event = this.data.upcoming.find((x) => x.id === id);
-    if (!event || event.reminded || this.reminding === id) return;
+    if (!event || this.reminding === id) return;
+    // 已经设了提醒：点了说一句什么时候提醒，不能没反应
+    if (event.reminded) { wx.showToast({ title: events.getDetail().reminderHint, icon: 'none' }); return; }
     const state = eventState(event, { reminded: event.reminded, signed: events.hasSignup(id) });
     if (!state.canRemind) { wx.showToast({ title: state.reminderLabel, icon: 'none' }); return; }
     this.reminding = id;

@@ -595,7 +595,13 @@ const SDK_STUB = `window.cloud = { Cloud: function (o) {
     eq(await page.locator('#ix-rows tr', { hasText: '现场答题' }).getByText('中奖名单').count(), 0, '网页互动没有中奖名单');
     eq(cloud.col('interactions').find((x) => x.title === '现场答题').url, 'https://h5.example.com/quiz', '网页地址存上');
 
-    // 删除：问一句，列表里没了，抽奖记录还在
+    // 删除：还有中了奖没领的不让删（删了中奖的人找不到领奖码），说清楚可以先关掉
+    page.once('dialog', (d) => d.accept());
+    await ixRow().getByText('删除').click();
+    await expectToast('还有人中了奖没领取，删掉后他们就找不到领奖码了。可以先关掉这个互动', '有没领的奖时不让删');
+    ok(ixDoc().deleted !== true, '没删');
+    // 都领了以后：问一句，列表里没了，抽奖记录还在
+    cloud.col('draws').filter((d) => d.interactionId === wheelId && d.win).forEach((d) => { d.redeemed = true; });
     let delAsk = '';
     page.once('dialog', (d) => { delAsk = d.message(); d.accept(); });
     await ixRow().getByText('删除').click();

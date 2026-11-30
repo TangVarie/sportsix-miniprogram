@@ -93,7 +93,12 @@ async function directDetailAndLoginReturn() {
 }
 
 async function historyAndReadOnly() {
-  const ended = record('past', { date: Date.now() - HOUR });
+  // 活动没有结束时间：开始后 24 小时内是「活动已开始」，过了才是「活动已结束」
+  const { eventState } = require(path.join(ROOT, 'utils/event-state.js'));
+  const now = Date.now();
+  eq([eventState({ status: 'published', date: now - HOUR }, {}, now).label, eventState({ status: 'published', date: now - HOUR }, {}, now).readOnly], ['活动已开始', true], '开始一小时显示活动已开始，不能报名');
+  eq(eventState({ status: 'published', date: now - 25 * HOUR }, {}, now).label, '活动已结束', '开始超过一天才算结束');
+  const ended = record('past', { date: Date.now() - 48 * HOUR });
   const s = session({ member: { nickname: '会员', points: 500 }, history: [{ id: ended.id, event: ended, state: 'signed' }] });
   let failing = true;
   s.handlers.myEvents = () => { if (failing) throw new Error('offline'); return { records: s.options.history, nextCursor: null }; };
@@ -179,7 +184,13 @@ async function snapshotsAndBoundaries() {
   eq(eventState(record('full', { quota: 1, signupCount: 1 }), {}, now).key, 'full', '满额状态可见');
   eq(eventState(record('closed', { signupEnd: now - 1 }), {}, now).key, 'closed', '截止状态可见');
   eq(eventState({ raw: record('closed', { signupEnd: now - 1 }), readOnly: true }, {}, now).key, 'closed', '已发布活动只读标志不会把截止误标为下架');
-  eq(eventState(record('ended', { date: now }), {}, now).key, 'ended', '活动日期即缺省截止边界');
+  // 时间范围写「到」，只有一头时说清楚是开始还是截止
+  const format = require(path.join(ROOT, 'utils/format.js'));
+  const t1 = Date.UTC(2026, 2, 1, 2, 0);
+  const t2 = Date.UTC(2026, 2, 5, 10, 0);
+  eq([format.range(t1, t2), format.range(t1, null), format.range(null, t2)], ['3月1日 10:00 到 3月5日 18:00', '3月1日 10:00 起', '3月5日 18:00 截止'], '报名时间范围的写法');
+  const atStart = eventState(record('ended', { date: now }), {}, now);
+  eq([atStart.key, atStart.readOnly, atStart.canSignup], ['started', true, false], '活动日期即缺省截止边界：开始那一刻起报不了名，显示活动已开始');
   eq(eventState(record('cancelled', { cancelled: true }), {}, now).key, 'cancelled', '取消状态可见');
   me.onUnload();
 }
@@ -398,6 +409,9 @@ async function adminToolsFlow() {
   ok(editor.data.hasIdno, '有证件号码时提醒是敏感信息');
   editor.onInput({ currentTarget: { dataset: { field: 'title' } }, detail: { value: '新活动' } });
   editor.onTime({ currentTarget: { dataset: { field: 'date', part: 'date' } }, detail: { value: '2030-01-01' } });
+  editor.onSave();
+  eq(s.env.wx.__calls.filter((c) => c.api === 'showToast').pop().args.title, '活动时间要选到几点几分', '活动时间只选了日期不保存（会按 0 点存）');
+  editor.onTime({ currentTarget: { dataset: { field: 'date', part: 'time' } }, detail: { value: '08:00' } });
   editor.onSave();
   eq(s.calls.filter((c) => c.action === 'adminSaveEvent').length, 0, '单选题没写标题和选项时不保存');
   editor.onFieldInput({ currentTarget: { dataset: { index: 2, field: 'label' } }, detail: { value: '参加过几次' } });

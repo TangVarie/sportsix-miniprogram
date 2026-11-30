@@ -1036,7 +1036,10 @@ const actions = {
     if (!e) throw fail('not_found');
     const signed = await findById('signups', openid + '_' + id);
     const mine = signed && signed.openid === openid ? signed : null;
-    if (e.status !== 'published') {
+    // 下架的活动只给报过名、设过提醒的人看。上架着被整场取消的活动谁都能看（显示「活动已取消」）：
+    // 取消时报名记录已经删了，报过名的人点「活动已取消」的通知进来，也要看得到是哪一场。
+    // 还是草稿时取消的不公开，本来就没人看过
+    if (e.status !== 'published' && !(e.cancelled === true && e.cancelledPublic === true)) {
       const own = mine || await findById('reminders', openid + '_' + id);
       if (!own || own.openid !== openid) throw fail('not_found');
     }
@@ -1279,9 +1282,10 @@ const actions = {
     await db.runTransaction(async (t) => {
       const current = await transactionDoc(t, 'events', id);
       if (!current) throw fail('not_found');
-      if (!current.cancelled || current.status !== 'draft') await t.collection('events').doc(id).update({ data: {
+      // cancelledPublic：取消时是上架着的，取消后详情照样给所有人看（见 event 接口）
+      if (!current.cancelled || current.status !== 'draft') await t.collection('events').doc(id).update({ data: Object.assign({
         status: 'draft', cancelled: true, version: (current.version || 0) + 1, cancelledAt: db.serverDate(), updatedAt: db.serverDate()
-      } });
+      }, current.status === 'published' ? { cancelledPublic: true } : {}) });
     });
     const batch = await db.collection('signups').where({ eventId: id }).limit(40).get();
     for (const s of batch.data) {
@@ -1409,6 +1413,9 @@ const actions = {
     await requireAdmin(openid);
     const id = String(event.id || '');
     await ensureCollection('interactions');
+    // 还有中了奖没领的：删掉以后中奖的人扫码找不到领奖码，后台也核销不了，先不让删（可以先关掉）
+    await ensureCollection('draws');
+    if ((await db.collection('draws').where({ interactionId: id, win: true, redeemed: false }).count()).total) throw fail('has_unredeemed');
     const res = await db.collection('interactions').where({ _id: id, deleted: _.exists(false) })
       .update({ data: { deleted: true, status: 'off', deletedAt: db.serverDate(), updatedAt: db.serverDate(), updatedBy: openid } });
     if (!res.stats.updated) throw fail('not_found');
@@ -1534,6 +1541,9 @@ const actions = {
     if (!e) throw fail('not_found');
     if (e.status !== 'published') throw fail('not_published');
     if (ms(e.date) && ms(e.date) < Date.now()) throw fail('event_ended');
+    // 报名截止了、名额满了：通知了也报不了名，订阅的人每人只有一条额度，不浪费在这上面
+    if (Date.now() >= signupClosesAt(e)) throw fail('signup_closed');
+    if (typeof e.quota === 'number' && (e.signupCount || 0) >= e.quota) throw fail('full');
     if (e.notifyStatus) throw fail('notified');
     if (!(await newsWaiting())) throw fail('no_subscribers');
     const job = crypto.randomBytes(8).toString('hex');
