@@ -159,6 +159,7 @@ tools/
 - 调用手机号验证的页面上不能出现「微信」字样和微信的图标。
 - 有 `web-view` 的页面自定义导航不生效，`pages/webview` 用微信自带的导航栏；web-view 要配业务域名，个人主体不能用。
 - 跳到其他小程序（`navigateToMiniProgram`）必须由点击直接触发，微信会先弹确认；用户点取消时不提示。
+- 加到日历（`wx.addPhoneCalendar`，基础库 2.15.0 起）同样只能在点击里直接调，第一次要用户同意日历权限（`scope.addPhoneCalendar`），隐私保护指引里要声明「日历（仅写入）」。按钮在活动详情底栏，报了名、活动还没开始时出现（`utils/events.js` 的 `calendarReady`）；用户点取消不提示，没给权限时说去哪里打开。
 - 页面顶部右侧留给微信的胶囊按钮，内容不要伸到那里；有个人信息的页面不让转发。
 - 发新版本后靠 `app.js` 的 `watchUpdate` 提示重启；页面路径改了，旧的转发卡片由 `onPageNotFound` 兜到首页。
 
