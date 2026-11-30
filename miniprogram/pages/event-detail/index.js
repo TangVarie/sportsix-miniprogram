@@ -217,7 +217,7 @@ Page({
   /** 报名的后半段：等订阅的结果（templateId，没同意是空的）→ 要用积分的确认一次 → 报名 */
   finishSignup(event, cost, asked) {
     asked
-      .then((templateId) => this.confirmCost(cost).then((go_) => (go_ ? store.signup(event.id, templateId, cost).then(() => true) : false)))
+      .then((templateId) => this.confirmSignup(cost).then((go_) => (go_ ? store.signup(event.id, templateId, cost).then(() => true) : false)))
       .then((done) => {
         if (!done) return;
         this.setData({ signed: true });
@@ -245,14 +245,13 @@ Page({
     wx.showToast({ title: SIGNUP_TOAST.insufficient_points.replace('[积分]', cost), icon: 'none' });
   },
 
-  /** 要用积分的活动，报名前确认一次：用多少积分、报名后不能自行取消。不用积分的直接报。resolve 是否继续 */
-  confirmCost(cost) {
-    if (!cost) return Promise.resolve(true);
+  /** 报名前确认一次（不用积分的也确认，防止误点占名额）：用多少积分、报名后不能自行取消。resolve 是否继续 */
+  confirmSignup(cost) {
     const copy = this.data.detail.signupNote;
     return new Promise((resolve) => {
       wx.showModal({
         title: copy.confirmTitle,
-        content: copy.confirm.replace('[积分]', cost),
+        content: cost ? copy.confirm.replace('[积分]', cost) : copy.confirmFree,
         success: (res) => resolve(!!res.confirm),
         fail: () => resolve(false)
       });
