@@ -706,7 +706,8 @@ async function sendInbox(by, op, title, content, openids, link) {
  *                endAt 领取截止（没有就一直能领）、claim 怎么领（现在只有 assigned：运营按会员编号或手机号发给指定的人）
  *   gift_codes   unique 的码，一个码一条。_id 由「礼品 + 码」算出来，同一个码加两次只有一条；
  *                takenBy 是领到它的那条发放记录的摘要（空的是还没人领），不直接存 openid
- *   gift_grants  发给谁了，一人一份一条（_id 是「礼品id_openid」）：claimed、code（领了以后才有）、claimedAt、by（发的管理员）、operationId
+ *   gift_grants  发给谁了，一人一份一条（_id 是「礼品id_openid」）：claimed、code（领了以后才有）、claimedAt、by（发的管理员）、operationId、
+ *                key（随机串，和 _id 一起算出码上记的 takenBy，见 giftHolder）
  *
  * 码在会员点「领取」时才分（没来领的人不占码）。分码不用事务，靠几条条件更新（每条只有一个请求改得动）：
  *   - 同一个人领同一份：先在他的发放记录上拿「正在领」的锁（claimLock），只有拿到锁的请求去占码，别的请求等它领完再读结果，
@@ -724,7 +725,11 @@ const GIFT_CODE_LEN = 64;
 const GIFT_CODES_MAX = 500;
 const GIFT_CODE_MODES = ['unique', 'shared'];
 const giftCodeId = (giftId, code) => 'c_' + sha(giftId + ':' + code);
-const giftHolder = (grantId) => sha('grant:' + grantId).slice(0, 32);
+/**
+ * 码上记的「谁领了」：发放记录的 _id 加上它自己的随机 key 再取摘要。注销的人重新加入、又被发了同一份礼品时，
+ * 发放记录的 _id 一样但 key 不一样，对不上注销前领过的码，不会把用过的码再给他
+ */
+const giftHolder = (grant) => sha('grant:' + grant._id + ':' + (grant.key || '')).slice(0, 32);
 /** 领取的锁多久没放算失效（请求中断了） */
 const GIFT_LOCK_MS = 30 * 1000;
 /** 一个人最多读多少条发放记录（「我的礼品」和「我的」上的待领份数用同一批） */
@@ -834,8 +839,8 @@ async function giftsFor(grants) {
 }
 
 /** unique 的礼品：给这条发放记录占一个空闲的码。返回码，没有空闲的（包括一个码都还没加过）返回 '' */
-async function takeGiftCode(giftId, grantId) {
-  const holder = giftHolder(grantId);
+async function takeGiftCode(giftId, grant) {
+  const holder = giftHolder(grant);
   const read = async (cond, n) => {
     try { return (await db.collection('gift_codes').where(cond).limit(n).get()).data; } catch (e) {
       // 还没加过码，集合还没建：当作没有码
@@ -857,6 +862,23 @@ async function takeGiftCode(giftId, grantId) {
     }
   }
   throw fail('busy');
+}
+
+/**
+ * 领好了的发放记录：同一个记号下还占着别的码（领到一半中断留下的），放回去留给别人。
+ * 这些码没给他看过，放回去不会把用过的码再发出去
+ */
+async function releaseExtraCodes(giftId, grant) {
+  let held = [];
+  try {
+    held = (await db.collection('gift_codes').where({ giftId: giftId, takenBy: giftHolder(grant) }).limit(10).get()).data;
+  } catch (e) {
+    if (privacy.missingCollection(e)) return;
+    throw e;
+  }
+  for (const c of held) {
+    if (c.code !== grant.code) await db.collection('gift_codes').where({ _id: c._id, takenBy: giftHolder(grant) }).update({ data: { takenBy: '' } });
+  }
 }
 
 /** 这个人还没领、也还没过截止时间的礼品有几份。和「我的礼品」读的是同一批（最近 GIFT_GRANTS_MAX 条），两边对得上 */
@@ -1350,7 +1372,11 @@ const actions = {
     const grant = id ? await findById('gift_grants', grantId) : null;
     const g = grant ? await findById('gifts', id) : null;
     if (!grant || !g) throw fail('not_found');
-    if (grant.claimed === true) return { gift: giftView(g, grant) };
+    if (grant.claimed === true) {
+      // 领过的再点一次：顺手把中断时多占的码放回去
+      if (g.codeMode !== 'shared') await releaseExtraCodes(id, grant);
+      return { gift: giftView(g, grant) };
+    }
     if (giftEnded(g)) throw fail('ended');
     // 同一个人同时点了两次（两台手机、网络重试）：只让拿到锁的那个去占码，另一个等它领完把结果读回来
     const token = randomId();
@@ -1368,7 +1394,7 @@ const actions = {
       // 第一次领取：锁住码的方式，之后不能再改（见 lockGiftMode）
       const locked = await lockedGift(g);
       mode = locked.codeMode;
-      code = mode === 'shared' ? locked.sharedCode : await takeGiftCode(id, grantId);
+      code = mode === 'shared' ? locked.sharedCode : await takeGiftCode(id, grant);
       if (!code) throw fail('no_codes');
       await db.collection('gift_grants').where({ _id: grantId, claimed: false, claimLock: token })
         .update({ data: { claimed: true, code: code, claimedAt: db.serverDate(), claimLock: '' } });
@@ -1381,7 +1407,7 @@ const actions = {
     if (!now || now.claimed !== true) throw fail('server_error');
     // 这个请求太慢、锁被接手了，别人已经替他领好：自己占的码放回去，留给别人
     if (mode !== 'shared' && now.code !== code) {
-      await db.collection('gift_codes').where({ _id: giftCodeId(id, code), takenBy: giftHolder(grantId) }).update({ data: { takenBy: '' } });
+      await db.collection('gift_codes').where({ _id: giftCodeId(id, code), takenBy: giftHolder(now) }).update({ data: { takenBy: '' } });
     }
     return { gift: giftView(g, now) };
   },
@@ -2216,7 +2242,7 @@ const actions = {
       await Promise.all(who.list.slice(i, i + 20).map(async (m) => {
         const _id = g._id + '_' + m._id;
         try {
-          await db.collection('gift_grants').add({ data: { _id: _id, giftId: g._id, openid: m._id, claimed: false, code: '', claimLock: '', operationId: op, by: openid, createdAt: db.serverDate() } });
+          await db.collection('gift_grants').add({ data: { _id: _id, giftId: g._id, openid: m._id, claimed: false, code: '', claimLock: '', key: randomId(), operationId: op, by: openid, createdAt: db.serverDate() } });
           granted += 1;
           notify.push(m._id);
         } catch (e) {

@@ -2845,7 +2845,8 @@ async function giftTests() {
   eq((await as(late, 'claimGift', { id: one })).data.gift.code, 'ONLY2', '补上码以后能领');
   // 占了码还没写进记录就中断：下次接着用那个码，不再占一个
   await addCodes(['ONLY3', 'ONLY4'], one);
-  const holder = require('crypto').createHash('sha256').update('grant:' + one + '_' + D).digest('hex').slice(0, 32);
+  const dGrant = cloud.col('gift_grants').find((g) => g._id === one + '_' + D);
+  const holder = require('crypto').createHash('sha256').update('grant:' + dGrant._id + ':' + dGrant.key).digest('hex').slice(0, 32);
   cloud.col('gift_codes').find((c) => c.code === 'ONLY4').takenBy = holder;
   eq((await as(D, 'claimGift', { id: one })).data.gift.code, 'ONLY4', '中断后再领，用的是上次占的码');
   eq(cloud.col('gift_codes').filter((c) => c.giftId === one && c.takenBy === '').map((c) => c.code), ['ONLY3'], '没有多占');
@@ -2958,6 +2959,27 @@ async function giftEdgeTests() {
   const three = await Promise.all([as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup })]);
   ok(three.every((r) => r.ok && r.data.gift.code === three[0].data.gift.code), '三个请求拿到同一个码');
   eq(cloud.col('gift_codes').filter((c) => c.giftId === dup && c.takenBy).length, 1, '只占了一个码，没有多占');
+  // 万一同一个记号下多占了一个码（领到一半中断留下的）：领过的再点一次，多占的放回去，领到的那个不动
+  const mark = cloud.col('gift_codes').find((c) => c.giftId === dup && c.takenBy).takenBy;
+  cloud.col('gift_codes').find((c) => c.giftId === dup && !c.takenBy).takenBy = mark;
+  eq((await as(B, 'claimGift', { id: dup })).data.gift.code, three[0].data.gift.code, '再点一次还是原来的码');
+  eq(cloud.col('gift_codes').filter((c) => c.giftId === dup && c.takenBy).map((c) => c.code), [three[0].data.gift.code], '多占的码放回去了');
+
+  // 注销后用同一个微信重新加入，又被发了同一份：领到没用过的码，不会拿到注销前领过的那个
+  cloud.state.phones['code-e'] = '13500005555';
+  const E = 'oGiftEdgeUser00000000000000';
+  const noE = () => cloud.col('members').find((m) => m._id === E).memberNo;
+  await as(E, 'register', { code: 'code-e' });
+  const again = (await save({ title: '重来券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: again, codes: ['E1', 'E2'] });
+  await admin('adminIssueGift', { id: again, memberNos: [noE()], operationId: 'edge-op-0006' });
+  const before = (await as(E, 'claimGift', { id: again })).data.gift.code;
+  eq((await admin('adminRevokeAuth', { scope: 'cancel', openids: [E] })).data.found, 1, '他注销了，发放记录删了');
+  await as(E, 'register', { code: 'code-e' });
+  await admin('adminIssueGift', { id: again, memberNos: [noE()], operationId: 'edge-op-0007' });
+  const after = (await as(E, 'claimGift', { id: again })).data.gift.code;
+  ok(after && after !== before, '重新加入后领到的是另一个码');
+  ok(!JSON.stringify(cloud.col('gift_codes')).includes(E), '码上不记 openid');
 
   // 锁没放（请求中断了）：没过期时等一会儿还没领好，提示稍后再试；过期了，下一个请求接手领到
   const stuck = (await save({ title: '中断券' })).data.gift.id;
