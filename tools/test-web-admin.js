@@ -31,6 +31,36 @@ const SDK_STUB = `window.cloud = { Cloud: function (o) {
   };
 } };`;
 
+/**
+ * 测试用的 .xlsx：一个最小的 zip，只放读会员编号要用的几个文件。files 是 [文件名, 内容, 存法]，存法 8 是 deflate，0 是不压缩。
+ */
+function makeXlsx(files) {
+  const zlib = require('zlib');
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, text, method] of files) {
+    const raw = Buffer.from(text, 'utf8');
+    const data = method === 8 ? zlib.deflateRawSync(raw) : raw;
+    const nameBuf = Buffer.from(name, 'utf8');
+    const crc = zlib.crc32 ? zlib.crc32(raw) : 0;
+    const h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(method, 8);
+    h.writeUInt32LE(crc, 14); h.writeUInt32LE(data.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(nameBuf.length, 26);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(method, 10);
+    c.writeUInt32LE(crc, 16); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nameBuf.length, 28); c.writeUInt32LE(offset, 42);
+    local.push(h, nameBuf, data);
+    central.push(c, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat(local.concat([dir, end]));
+}
+
 (async () => {
   const cloud = createCloud();
   const now = cloud.state.now;
@@ -906,6 +936,118 @@ const SDK_STUB = `window.cloud = { Cloud: function (o) {
     ok(await page.isEnabled('#pv-run'), '失败后可以再点');
     broken.adminRevokeAuth = false;
     await page.fill('#pv-ids', '');
+
+    // ----- 站内消息：按会员编号发，可以从表格导入；同一条重发、断网重试都不会让人收到两条 -----
+    const mailOf = (id, text) => cloud.col('inbox').filter((m) => m.openid === id && m.content === text);
+    const prize = '恭喜你抽中能量胶PRO 一盒。\n请在 12 月 10 日前到门店领取。';
+    const resultHas = (text) => page.waitForFunction((t) => document.getElementById('ib-result').textContent.indexOf(t) >= 0, text);
+    const noteHas = (text) => page.waitForFunction((t) => document.getElementById('ib-file-note').textContent.indexOf(t) >= 0, text);
+    await page.click('[data-tab="inbox"]');
+    await page.waitForSelector('#ib-empty:not([hidden])');
+    ok(true, '还没发过时发送记录是空的');
+    await page.fill('#ib-title', '中奖通知');
+    await page.fill('#ib-content', prize);
+    eq([await page.textContent('#ib-pv-title'), await page.textContent('#ib-pv-content')], ['中奖通知', prize], '右边实时预览，换行保留');
+    // 手填：去掉重复，手机号单独说出来
+    await page.fill('#ib-nos', '100002\n13900005678\n100002，999999');
+    eq(await page.textContent('#ib-count'), '认出 2 个会员编号，1 个不像会员编号，不会发：13900005678', '挑出会员编号，手机号不算');
+    await page.click('#ib-check');
+    await resultHas('位是会员');
+    eq(await page.textContent('#ib-result'), '2 个编号里有 1 位是会员，这 1 个没找到：999999。', '检查的结果');
+    ok(!cloud.col('inbox').some((m) => m.title === '中奖通知'), '检查不发');
+
+    // 导入 CSV：中文 Windows 上 Excel 存的是 GBK
+    const gbkCsv = Buffer.concat([Buffer.from('No,'), Buffer.from('D0D5C3FB', 'hex'), Buffer.from(','), Buffer.from('BBE1D4B1B1E0BAC5', 'hex'),
+      Buffer.from('\r\n1,a,100001\r\n2,b,\r\n3,c,100002\r\n')]);
+    await page.setInputFiles('#ib-file', { name: '名单.csv', mimeType: 'text/csv', buffer: gbkCsv });
+    await noteHas('名单.csv');
+    eq(await page.textContent('#ib-file-note'), '从「名单.csv」的「会员编号」列读到 2 个会员编号，其中 1 个上面已经有了', 'GBK 的 CSV 也认得出表头');
+    eq(await page.textContent('#ib-count'), '认出 3 个会员编号，1 个不像会员编号，不会发：13900005678', '导入的接在后面，重复的不再加');
+
+    // 导入 .xlsx：表头是富文本，编号有数字、共享文字、行内文字三种存法；有「会员编号」列时别的列和别的表里的数字都不算
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const xlsx = makeXlsx([
+      ['[Content_Types].xml', '<?xml version="1.0"?><Types/>', 0],
+      ['xl/sharedStrings.xml', '<?xml version="1.0" encoding="UTF-8"?><sst ' + ns + '><si><t>中奖名单</t></si><si><t>序号</t></si><si><t>联系电话</t></si>' +
+        '<si><r><t>会员</t></r><r><t>编号</t></r></si><si><t>13800001234</t></si><si><t>100001</t></si><si><t>—</t></si></sst>', 8],
+      ['xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8"?><worksheet ' + ns + '><sheetData><row r="1"><c r="A1"><v>123456</v></c></row></sheetData></worksheet>', 8],
+      ['xl/worksheets/sheet2.xml', '<?xml version="1.0" encoding="UTF-8"?><worksheet ' + ns + '><sheetData>' +
+        '<row r="1"><c r="A1" t="s"><v>0</v></c></row>' +
+        '<row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3" t="s"><v>2</v></c><c r="D3" t="s"><v>3</v></c></row>' +
+        '<row r="4"><c r="A4"><v>1</v></c><c r="B4"><v>13900005678</v></c><c r="D4"><v>100002</v></c></row>' +
+        '<row r="5"><c r="A5"><v>2</v></c><c r="B5" t="s"><v>4</v></c><c r="D5" t="inlineStr"><is><t>400001</t></is></c></row>' +
+        '<row r="6"><c r="A6"><v>3</v></c><c r="D6" t="s"><v>5</v></c></row>' +
+        '<row r="7"><c r="A7"><v>4</v></c><c r="D7" t="s"><v>6</v></c></row>' +
+        '</sheetData></worksheet>', 0]
+    ]);
+    await page.setInputFiles('#ib-file', { name: '中奖名单.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx });
+    await noteHas('中奖名单.xlsx');
+    eq(await page.textContent('#ib-file-note'), '从「中奖名单.xlsx」的「会员编号」列读到 3 个会员编号，其中 2 个上面已经有了', 'Excel 表格按「会员编号」那一列读');
+    eq(await page.textContent('#ib-count'), '认出 4 个会员编号，1 个不像会员编号，不会发：13900005678', '多了一个 400001，第一张表里的 123456 不算');
+    // 没有「会员编号」列：所有 6 位数字都算，并提醒核对
+    await page.setInputFiles('#ib-file', { name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('100001 13900005678 100002\n') });
+    await noteHas('list.txt');
+    eq(await page.textContent('#ib-file-note'), '从「list.txt」读到 2 个会员编号，其中 2 个上面已经有了。表里没有「会员编号」这一列，是把所有 6 位数字当成编号读的，发之前请核对', '没有表头时说清楚是怎么读的');
+    ok((await page.getAttribute('#ib-file-note', 'class')).includes('hint--bad'), '这种情况用醒目的颜色');
+    await page.setInputFiles('#ib-file', { name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('d0cf11e0a1b11ae1', 'hex') });
+    await noteHas('老版');
+    ok(true, '老版 .xls 读不了，说清楚要另存');
+
+    // 发送：没写标题不让发
+    await page.fill('#ib-title', '');
+    let dialogs = 0;
+    const countDialog = () => { dialogs += 1; };
+    page.on('dialog', countDialog);
+    await page.click('#ib-send');
+    await expectToast('请填写标题和内容', '没写标题有提示');
+    page.off('dialog', countDialog);
+    eq(dialogs, 0, '没写标题时不弹确认');
+    await page.fill('#ib-title', '中奖通知');
+    let sendAsk = '';
+    page.once('dialog', (d) => { sendAsk = d.message(); d.accept(); });
+    await page.click('#ib-send');
+    await expectToast('已发送', '发完有提示');
+    eq(sendAsk, '给这 4 个会员编号发站内消息？他们下次打开小程序时会弹出来。\n另有 1 个不像会员编号的不会发。', '发之前要确认');
+    eq(await page.textContent('#ib-result'), '发好了。4 个编号里 3 位会员会收到，这 1 个没找到，没有发：999999。', '发送的结果');
+    eq(['user-a', 'user-b', P1].map((id) => mailOf(id, prize).length), [1, 1, 1], '三位会员各收到一条');
+    await page.waitForFunction(() => document.querySelectorAll('#ib-rows tr').length === 1);
+    eq(await page.$$eval('#ib-rows tr td', (tds) => tds.slice(1).map((td) => td.textContent)), ['中奖通知', prize, '3 人', '0 人'], '发送记录多了一条');
+    await shot('inbox');
+    ok((await as('user-b', 'bootstrap')).data.inbox.some((m) => m.title === '中奖通知' && m.content === prize), '会员下次打开小程序时弹出来');
+
+    // 同一条再点一次发送：谁都不会收到第二条
+    page.once('dialog', (d) => d.accept());
+    await page.click('#ib-send');
+    await resultHas('之前已经发过');
+    eq(await page.textContent('#ib-result'), '发好了。4 个编号里 3 位会员会收到（其中 3 位之前已经发过这条，没有再发），这 1 个没找到，没有发：999999。', '重发的结果说清楚');
+    eq(mailOf('user-b', prize).length, 1, '还是只有一条');
+
+    // 改了内容是另一条消息；写进去了但响应丢了，再点一次用的是同一个编号，不会收到两条
+    const moved = '领奖地点改到二楼服务台。';
+    cloud.state.now += 60 * 1000; // 隔一分钟再发，发送记录才分得出先后
+    await page.fill('#ib-content', moved);
+    lostResponse.adminSendInbox = 1;
+    page.once('dialog', (d) => d.accept());
+    await page.click('#ib-send');
+    await expectToast('网络异常，请稍后再试', '响应丢了有提示');
+    ok(await page.isEnabled('#ib-send'), '失败后可以再点');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#ib-send');
+    await resultHas('之前已经发过');
+    eq(['user-a', 'user-b', P1].map((id) => mailOf(id, moved).length), [1, 1, 1], '断网重试后每人还是一条');
+    await page.waitForFunction(() => document.querySelectorAll('#ib-rows tr').length === 2);
+    eq(await page.$$eval('#ib-rows tr:first-child td', (tds) => tds.slice(2).map((td) => td.textContent)), [moved, '3 人', '0 人'], '新的一条排在前面');
+
+    // 超过 200 个分批交
+    const sendCalls = () => requests.filter((p) => p.action === 'adminSendInbox').length;
+    const callsBefore = sendCalls();
+    await page.fill('#ib-nos', Array.from({ length: 250 }, (v, i) => String(500001 + i)).join('\n'));
+    await page.click('#ib-check');
+    await resultHas('位是会员');
+    eq(sendCalls() - callsBefore, 2, '250 个分两批查');
+    const big = await page.textContent('#ib-result');
+    ok(big.startsWith('250 个编号里有 0 位是会员，这 250 个没找到：500001、') && big.endsWith(' 等 250 个。'), '没找到的太多时只列前 20 个');
+    await page.fill('#ib-nos', '');
 
     // ----- 退出登录 -----
     await page.click('#logout');

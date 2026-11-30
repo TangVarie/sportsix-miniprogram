@@ -14,7 +14,8 @@
  *   settings   设置      目前只有一条 _id 为 notice 的记录（公告）；第一次用到时云函数自己建这个集合
  *
  *   admin_web  电脑端后台的登录码、登录凭证；第一次用到时云函数自己建这个集合
- *   inbox      给某位用户的站内消息（报名被取消、活动取消）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
+ *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
+ *   inbox_sends 运营按会员编号发站内消息的发送记录  每次发送一条（标题、内容、谁发的），不记发给了谁；第一次用到时云函数自己建
  *   past_events 往期的赞助赛事  活动页「往期」里的照片卡；第一次用到时云函数自己建这个集合，并放进 PAST_SEED 里的几场
  *   news_subs  新活动通知的订阅  _id 用 openid，每人一条；第一次用到时云函数自己建这个集合
  *
@@ -179,7 +180,7 @@ const WEB_SESSION_TTL = 12 * 3600 * 1000;
 const WEB_ACTIONS = ['webMe', 'webLogout', 'adminEvents', 'adminSaveEvent', 'adminSetEventStatus', 'adminNotifyEvent', 'adminSignups', 'adminCancelSignup', 'adminCancelEvent', 'adminPastEvents', 'adminSavePast', 'adminDeletePast', 'adminNotice', 'adminSaveNotice',
   'adminFindMember', 'adminAdjustPoints', 'adminMemberStats', 'adminMembers', 'adminUploadCover', 'adminFileUrls',
   'adminInteractions', 'adminSaveInteraction', 'adminSetInteractionStatus', 'adminDeleteInteraction', 'adminDraws', 'adminRedeem', 'adminInteractionCode',
-  'adminRevokeAuth', 'adminPrivacyLog'];
+  'adminRevokeAuth', 'adminPrivacyLog', 'adminSendInbox', 'adminInboxSends'];
 
 /** admin_web 集合里的一条记录。集合还没建时当作没有 */
 async function webDoc(id) {
@@ -529,6 +530,57 @@ async function readNotice() {
 function noticeView(n) {
   if (!n || !n.enabled || !(n.title || n.content)) return null;
   return { version: ms(n.updatedAt) || 0, title: n.title || '', content: n.content || '' };
+}
+
+/* ---------- 按会员编号发站内消息 ---------- */
+
+/**
+ * 运营在电脑端后台按会员编号给指定的人发一条站内消息（比如告诉中奖的人怎么领奖），
+ * 写进 inbox，对方下次打开小程序时弹出来（app.js 的 showInbox），点「知道了」算看过。
+ * 不用订阅消息发：一次授权只有一条额度，大家订阅的是「新活动通知」，拿来发别的会占掉下一次新活动的额度，内容也和订阅时的预期不符。
+ *
+ * 一次发送由页面生成一个操作编号（operationId），标题和内容跟着编号固定；收件人可以分几批交（页面一批 INBOX_BATCH_MAX 个），
+ * 后来补上的人也用同一个编号交。每位收件人的那条消息 _id 由「这次发送 + 收件人」算出来，
+ * 所以同一个编号重试、同一个人交了两次，他都只有一条，不会弹两遍。同一个编号换了标题或内容不认（operation_conflict）。
+ * 发送记录 inbox_sends 每次发送一条：标题、内容、谁发的、什么时候，不记发给了谁；发给了几人、几人看过，从 inbox 里按 sendId 数。
+ */
+const INBOX_TITLE_MAX = 20;
+const INBOX_CONTENT_MAX = 200;
+const INBOX_BATCH_MAX = 200;
+
+/** 交上来的会员编号：去掉重复的，有一个格式不对就整批不发（不会只发一部分） */
+function inboxMemberNos(list) {
+  if (!Array.isArray(list) || !list.length) throw fail('missing_member_nos');
+  const nos = [];
+  for (const v of list) {
+    const s = typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+    if (!/^\d{6,9}$/.test(s)) throw fail('bad_member_no');
+    if (nos.indexOf(s) < 0) nos.push(s);
+  }
+  if (nos.length > INBOX_BATCH_MAX) throw fail('too_many');
+  return nos;
+}
+
+/** 按会员编号找会员 */
+async function membersByNo(nos) {
+  const found = [];
+  for (let i = 0; i < nos.length; i += 100) {
+    const res = await db.collection('members').where({ memberNo: _.in(nos.slice(i, i + 100)) }).limit(100).get();
+    found.push(...res.data);
+  }
+  return found;
+}
+
+/** 给一个人留这次发送的消息。已经有了（同一次发送重试）返回 false，不再写一遍：他看过的不会又变成没看过 */
+async function deliverInbox(sendId, to, title, content) {
+  const id = 'msg_' + sha(sendId + ':' + to);
+  try {
+    await db.collection('inbox').add({ data: { _id: id, openid: to, title: title, content: content, read: false, sendId: sendId, createdAt: db.serverDate() } });
+    return true;
+  } catch (e) {
+    if (await findById('inbox', id)) return false;
+    throw e;
+  }
 }
 
 /** 运营后台查到的会员：手机号打码，不带 openid（之后用会员编号指人） */
@@ -1627,6 +1679,70 @@ const actions = {
       await db.collection('settings').doc('notice').set({ data: data });
     }
     return { notice: { title: data.title, content: data.content, enabled: data.enabled } };
+  },
+
+  /**
+   * 按会员编号发站内消息（说明见「按会员编号发站内消息」一节）。
+   * memberNos 一次最多 INBOX_BATCH_MAX 个；check 为真时只数一数有几位是会员，什么都不写。
+   * 返回 total（去掉重复后几个编号）、found（其中几位是会员）、missing（没找到的编号）；
+   * 发送时另有 sent（这次新留了消息的人数）和 already（这次发送之前已经给他留过的人数，没有再留）。
+   */
+  async adminSendInbox(event, openid) {
+    await requireAdmin(openid);
+    const nos = inboxMemberNos(event.memberNos);
+    const check = event.check === true;
+    // 检查时还不用写好消息
+    const title = cleanText(event.title, INBOX_TITLE_MAX);
+    const content = cleanText(event.content, INBOX_CONTENT_MAX, true);
+    if (!check && (!title || !content)) throw fail('missing_message');
+    const op = check ? '' : operationId(event.operationId);
+    const list = await membersByNo(nos);
+    const found = {};
+    list.forEach((m) => { found[m.memberNo] = true; });
+    const missing = nos.filter((no) => !found[no]);
+    const result = { total: nos.length, found: list.length, missing: missing };
+    if (check || !list.length) return Object.assign(result, check ? {} : { sent: 0, already: 0 });
+
+    const sendId = 'send_' + sha(openid + ':' + op);
+    const signature = sha(JSON.stringify([title, content]));
+    await ensureCollection('inbox_sends');
+    await ensureCollection('inbox');
+    let record = await findById('inbox_sends', sendId);
+    if (!record) {
+      try {
+        await db.collection('inbox_sends').add({ data: { _id: sendId, title: title, content: content, signature: signature, operationId: op, by: openid, createdAt: db.serverDate() } });
+        record = { signature: signature };
+      } catch (e) {
+        // 同一个编号的另一批刚建好这条记录
+        record = await findById('inbox_sends', sendId);
+        if (!record) throw e;
+      }
+    }
+    if (record.signature !== signature) throw fail('operation_conflict');
+    let sent = 0;
+    let already = 0;
+    for (let i = 0; i < list.length; i += 20) {
+      const done = await Promise.all(list.slice(i, i + 20).map((m) => deliverInbox(sendId, m._id, title, content)));
+      done.forEach((fresh) => { if (fresh) sent += 1; else already += 1; });
+    }
+    return Object.assign(result, { sent: sent, already: already });
+  },
+
+  /** 按会员编号发站内消息的记录，新的在前，最近 20 次：标题、内容、时间、发给了几人、几人看过 */
+  async adminInboxSends(event, openid) {
+    await requireAdmin(openid);
+    let list = [];
+    try {
+      list = (await db.collection('inbox_sends').orderBy('createdAt', 'desc').limit(20).get()).data;
+    } catch (e) {
+      if (!privacy.missingCollection(e)) throw e;
+    }
+    const count = async (cond) => (await db.collection('inbox').where(cond).count()).total;
+    const rows = await Promise.all(list.map(async (d) => {
+      const [total, read] = await Promise.all([count({ sendId: d._id }), count({ sendId: d._id, read: true })]);
+      return { title: d.title || '', content: d.content || '', at: ms(d.createdAt), total: total, read: read };
+    }));
+    return { list: rows };
   },
 
   /** 小程序里取电脑端后台的登录码：12 位数字，5 分钟内有效，只能用一次 */

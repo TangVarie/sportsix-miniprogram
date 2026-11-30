@@ -101,7 +101,7 @@ cloudfunctions/
 | `members` 会员 | openid | `openid`、`phone`、`countryCode`、`nickname`、`admin`（管理员，手动加）、`memberNo`、`points`、`numbered`（已发编号）、`welcomeBonus`（已送过注册积分）、`createdAt`。`ledgerVersion`（是 1 表示注册积分和它的积分记录已经核对过，由云函数写） |
 | `events` 活动 | 自动 | 见下 |
 | `signups` 报名 | `openid_活动id` | `openid`、`eventId`、`token`（写入时的请求标记）、`cost`（报名时扣了多少积分）、`templateId`（报名时同意了订阅消息才有）、`answers`（报名表上填的 `[{ id, label, value }]`，`label` 是交上来时的标题；没有报名表是空数组）、`answeredAt`、`createdAt`。取消报名是把这条记录删掉，填的报名表跟着删掉 |
-| `inbox` 站内消息 | 自动 | `openid`、`title`、`content`、`read`、`createdAt`。报名被取消、活动被取消时写一条，会员下次进小程序时弹出来。云函数自动建 |
+| `inbox` 站内消息 | 自动 | `openid`、`title`、`content`、`read`、`createdAt`。报名被取消、活动被取消时写一条，运营在电脑端后台按会员编号发的也在这里，会员下次进小程序时弹出来。运营发的那种 `_id` 是 `msg_` 开头，多一个 `sendId`（对应 `inbox_sends` 的哪一次发送）。云函数自动建 |
 | `reminders` 提醒 | `openid_活动id` | `openid`、`eventId`、`templateId`、`sent`、`status`（`sending` / `sent` / `failed`）、`claimedAt`、`sentAt`、`error`、`createdAt`。`batchId`、`batches`（这条提醒用的是哪一次订阅授权、用过哪些：同一次授权重复登记不会让发过的提醒再发一遍），`status` 多了一个 `waiting`（登记了还没发） |
 | `news_subs` 新活动通知的订阅 | openid | `openid`、`templateId`、`sent`（`false` 表示订阅着、还没收到）、`status`（`waiting` / `sending` / `sent` / `failed`）、`subscribedAt`、`eventId`（划给了哪场活动）和 `job`（划给了哪一次登记，对应活动上的 `notifyId`），空的是还没划、`claimedAt`、`sentAt`、`error`。云函数自动建。`batchId`（这次订阅用的是哪一次授权） |
 | `past_events` 往期的赞助赛事 | 自动 | `year`、`name`、`nameEn`、`image`（云存储的 fileID；包里原有的几场是 `assets/` 开头的路径）、`order`（同一年里的先后，小的在前）、`home`（放不放在首页，没有这个字段算放）、`deleted`（在后台删掉的赛事不抹记录，只标上这个）。云函数自动建，建的时候放进包里原有的几场 |
@@ -114,6 +114,7 @@ cloudfunctions/
 | `subscription_batches` 用过的订阅授权 | 摘要 | `openid`、`batchId`、`createdAt`。记下新活动通知的每一次订阅授权，同一次授权重复提交不会重新登记。云函数自动建，也可以提前建，权限同样设成所有用户不可读写 |
 | `admin_web` 电脑端登录 | 摘要 | 登录码（`c_` 开头）、登录凭证（`s_` 开头）。云函数自动建 |
 | `privacy_log` 撤回授权的处理记录 | 自动 | `scope`（`phone` 手机号 / `nickname` 昵称 / `cancel` 注销）、`total`（几个 OpenID）、`found`（找到几个）、`source`（`push` 微信推送自动处理 / `admin` 后台手动处理）、`by`（手动处理的管理员）、`createdAt`。不记是哪些人。云函数自动建 |
+| `inbox_sends` 站内消息的发送记录 | `send_` 开头 | `title`、`content`、`signature`、`operationId`（页面上这一次发送的编号，重试时靠它认出来）、`by`（发的管理员）、`createdAt`。不记发给了谁，发给了几人、几人看过从 `inbox` 里按 `sendId` 数。云函数自动建 |
 | `settings` 设置 | `notice` | 公告：`title`、`content`、`enabled`、`updatedAt`、`updatedBy`。云函数自动建 |
 | `counters` 计数 | `memberNo` | `next`（下一个会员编号）。云函数自动建，不要手动改 |
 
@@ -150,7 +151,7 @@ cloudfunctions/
 
 ## 电脑端后台
 
-`web-admin/index.html` 是运营后台的网页版，功能和小程序里的一样（活动、公告、积分），在电脑浏览器里用，活动是表格，头图直接从电脑选。
+`web-admin/index.html` 是运营后台的网页版，功能和小程序里的一样（活动、公告、积分），在电脑浏览器里用，活动是表格，头图直接从电脑选。按会员编号发站内消息（见下面「站内消息」）和撤回授权只在电脑端有。
 
 ### 第一次部署
 
@@ -312,6 +313,19 @@ npm run test:web
 - 名单上的「调积分」直接带着这位会员去「积分」那一栏。
 
 要重新上传 `api`。
+
+## 站内消息
+
+电脑端后台的「站内消息」：按会员编号给指定的会员发一条消息，比如告诉中奖的人怎么领奖。对方下次打开小程序时弹出来（和报名被取消的消息是同一个弹窗），点「知道了」算看过。
+
+- **为什么不用订阅消息**：订阅消息一次授权只有一条额度，大家订阅的是「新活动通知」，拿来发别的会占掉下一次新活动的额度，内容也和订阅时的预期不符。站内消息不占额度，代价是要等对方打开小程序才看得到，微信的服务通知里不会有。
+- **发给谁**：在输入框里填会员编号，或者点「从表格导入」选一个 Excel（.xlsx）或 CSV。表里有一列标题叫「会员编号」就只读那一列；没有的话把表里所有 6 位数字都当成编号，页面上会提醒核对。手机号不认，要先换成会员编号。老版的 .xls 读不了，要另存为 .xlsx。表格在浏览器里读，不上传。
+- **先检查再发**：「检查」看这些编号里有几位是会员、哪些没找到，不发。「发送」前会再确认一次。
+- **不会重复**：同一条消息（标题和内容没改）再点一次发送、断网后重试、后来补上几个人，已经收到的人都不会再收到一条。改了标题或内容就是一条新消息。刷新网页以后再发同样的内容，算新的一条。
+- **发送记录**：页面下方列出最近 20 次，每次发给了几人、几人已经看过。不记是发给了谁。
+- 一次交给云函数 200 个编号，多的页面自己分批。标题最多 20 个字，内容最多 200 个字。
+
+要重新上传 `api`（新加了 `adminSendInbox`、`adminInboxSends`），再传电脑端网页。小程序不用发新版。
 
 ## 测试
 
