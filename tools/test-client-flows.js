@@ -43,6 +43,13 @@ function session(options) {
     } }
   });
   Object.assign(require(path.join(ROOT, 'config.js')), { cloudEnv: 'test-env', sampleEvents: false, subscribeTemplateId: 'tmpl' });
+  // 点报名先弹「确认报名」（不用积分的也弹）：这里替用户点「确定」。别的弹窗照旧只记下来
+  const plainModal = env.wx.showModal;
+  env.wx.showModal = (m) => {
+    if (m.title !== '确认报名') return plainModal(m);
+    env.wx.__calls.push({ api: 'showModal', args: m });
+    m.success({ confirm: true });
+  };
   env.launch();
   return { env, calls, handlers, options: o };
 }

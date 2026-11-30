@@ -53,7 +53,7 @@
     "toPastNoCover": "这场活动没有头图，请在下面选一张照片",
     "announce": "发公告",
     "announceConfirmTitle": "发成公告",
-    "announceConfirm": "用户下次打开小程序时会弹出这条公告。现在的公告会被它换掉。",
+    "announceConfirm": "用户下次打开小程序时会弹出这条公告，活动结束后自动不再弹。现在的公告会被它换掉。",
     "announceTitle": "新活动",
     "announceContent": "「[名称]」上线了，[时间][地点]。到活动页查看和报名。",
     "announced": "公告已发出",
@@ -313,13 +313,16 @@
     "labels": {
       "title": "标题",
       "content": "内容",
-      "enabled": "打开小程序时弹出"
+      "enabled": "打开小程序时弹出",
+      "follow": "活动结束后不再弹"
     },
     "placeholders": {
       "title": "最多 20 个字，可以不填",
       "content": "最多 200 个字"
     },
     "hint": "保存后，每位用户下次打开小程序时弹一次。改了再保存，会再弹一次。",
+    "follow": "这条公告跟着「[名称]」，活动结束、取消或下架后自动不再弹。关掉这项就一直弹。",
+    "followOver": "「[名称]」已经结束，这条公告现在不弹了。",
     "save": "保存",
     "saved": "公告已保存",
     "defaultTitle": "公告",

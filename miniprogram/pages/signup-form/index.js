@@ -163,7 +163,7 @@ Page({
     this.setData({ busy: true });
     // 订阅消息要由这一次点击直接触发：同意了的，报名被取消或活动取消时能收到通知；不同意也照样报
     events.askSubscribe()
-      .then((templateId) => this.confirmCost(cost).then((goOn) => (goOn ? store.signup(this.eventId, templateId, cost, checked.answers).then(() => true) : false)))
+      .then((templateId) => this.confirmSignup(cost).then((goOn) => (goOn ? store.signup(this.eventId, templateId, cost, checked.answers).then(() => true) : false)))
       .then((done) => {
         if (!done) return;
         events.setSignupForm(this.eventId, { answers: checked.answers, complete: true });
@@ -204,14 +204,13 @@ Page({
     toast(errorText(e));
   },
 
-  /** 要用积分的活动，提交前确认一次：用多少积分、报名后不能自行取消 */
-  confirmCost(cost) {
-    if (!cost) return Promise.resolve(true);
+  /** 提交前确认一次（不用积分的也确认，防止误点占名额）：用多少积分、报名后不能自行取消 */
+  confirmSignup(cost) {
     const note = events.getDetail(this.event).signupNote;
     return new Promise((resolve) => {
       wx.showModal({
         title: note.confirmTitle,
-        content: note.confirm.replace('[积分]', cost),
+        content: cost ? note.confirm.replace('[积分]', cost) : note.confirmFree,
         success: (res) => resolve(!!res.confirm),
         fail: () => resolve(false)
       });

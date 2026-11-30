@@ -363,6 +363,11 @@
           <label class="field"><span class="field__label">内容</span>
             <textarea id="notice-content" class="textarea" maxlength="200" placeholder="最多 200 个字"></textarea></label>
           <label class="switch"><input id="notice-enabled" type="checkbox"><span class="switch__track"></span><span>打开小程序时弹出</span></label>
+          <!-- 从活动「发公告」发出的：跟着活动，结束、取消或下架后不再弹 -->
+          <div id="notice-follow-row" hidden>
+            <label class="switch" style="margin-top: 12px"><input id="notice-follow" type="checkbox"><span class="switch__track"></span><span>活动结束后不再弹</span></label>
+            <p id="notice-follow-hint" class="hint"></p>
+          </div>
           <p class="hint">保存后，每位用户下次打开小程序时弹一次。改了再保存，会再弹一次。关掉开关再保存，就不再弹。</p>
           <button id="notice-save" class="btn" type="submit" style="margin-top: 18px">保存</button>
           <p id="notice-hint" class="hint" style="margin-top: 10px" hidden></p>
@@ -505,6 +510,10 @@
         <label class="field"><span class="field__label">OpenID</span>
           <textarea id="pv-ids" class="textarea" placeholder="把附件里 OpenID 那一列整列复制进来，一行一个"></textarea>
           <span id="pv-count" class="hint" style="display: block"></span></label>
+        <!-- 注销微信才有：找客服要求注销的会员，运营只知道会员编号 -->
+        <label id="pv-nos-field" class="field" hidden><span class="field__label">会员编号</span>
+          <textarea id="pv-nos" class="textarea" placeholder="找客服要求注销的会员，填会员编号，一行一个。没有 OpenID 时上面空着就行"></textarea>
+          <span id="pv-nos-count" class="hint" style="display: block"></span></label>
         <div class="pv-btns">
           <button id="pv-check" class="btn btn--navy" type="button">检查</button>
           <button id="pv-run" class="btn" type="submit">处理</button>
@@ -1174,17 +1183,15 @@
         announce.addEventListener('click', function () {
           var where = [e.city, e.venue].filter(Boolean).join(' ');
           var content = '「' + e.title + '」上线了，' + moment(e.date) + (where ? '，' + where : '') + '。到活动页查看和报名。';
-          if (!window.confirm(content + '\n\n用户下次打开小程序时会弹出这条公告。现在的公告会被它换掉。')) return;
+          if (!window.confirm(content + '\n\n用户下次打开小程序时会弹出这条公告，活动结束后自动不再弹。现在的公告会被它换掉。')) return;
           announce.disabled = true;
-          call('adminSaveNotice', { notice: { title: '新活动', content: content, enabled: true } }).then(function (d) {
+          // 带上活动：活动结束、取消或下架后公告就不再弹
+          call('adminSaveNotice', { notice: { title: '新活动', content: content, enabled: true, eventId: e.id } }).then(function (d) {
             toast('公告已发出');
             noticeSeq += 1;
             notice.loading = false; notice.ready = true; notice.failed = false;
-            $('notice-title').value = d.notice.title;
-            $('notice-content').value = d.notice.content;
-            $('notice-enabled').checked = d.notice.enabled;
+            fillNotice(d.notice);
             noticeBaseline = noticeSnapshot();
-            previewNotice();
             syncNotice();
           }).catch(function (err) { if (err.code !== 'web_expired') toast(errorText(err), true); })
             .then(function () { announce.disabled = false; });
@@ -1262,7 +1269,7 @@
     return !$('drawer').hidden && (uploading || drawerBaseline !== drawerSnapshot());
   }
   function hasUnsaved() {
-    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() || privacyBusy || !!$('pv-ids').value.trim() ||
+    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() || privacyBusy || !!$('pv-ids').value.trim() || !!$('pv-nos').value.trim() ||
       (!$('adjust-form').hidden && !!($('adj-amount').value || $('adj-reason').value));
   }
   window.addEventListener('beforeunload', function (e) {
@@ -2604,8 +2611,24 @@
   var notice = { ready: false, loading: false, failed: false, saving: false };
   var noticeBaseline = '';
   var noticeSeq = 0;
+  // 从活动「发公告」发出的公告跟着的那场活动（id 空的就是一直弹的公告）
+  var noticeEvent = '';
   function noticeSnapshot() {
-    return JSON.stringify([$('notice-title').value, $('notice-content').value, $('notice-enabled').checked]);
+    return JSON.stringify([$('notice-title').value, $('notice-content').value, $('notice-enabled').checked, $('notice-follow').checked]);
+  }
+  /** 把云端给的公告填进表单 */
+  function fillNotice(n) {
+    $('notice-title').value = n.title;
+    $('notice-content').value = n.content;
+    $('notice-enabled').checked = n.enabled;
+    noticeEvent = n.eventId || '';
+    $('notice-follow').checked = !!noticeEvent;
+    $('notice-follow-row').hidden = !noticeEvent;
+    var name = '「' + (n.eventTitle || '—') + '」';
+    $('notice-follow-hint').textContent = !noticeEvent ? '' : n.eventOver
+      ? name + '已经结束，这条公告现在不弹了。'
+      : '这条公告跟着' + name + '，活动结束、取消或下架后自动不再弹。关掉这项就一直弹。';
+    previewNotice();
   }
   function noticeDirty() {
     return notice.ready && noticeBaseline !== noticeSnapshot();
@@ -2615,6 +2638,7 @@
     $('notice-title').disabled = off;
     $('notice-content').disabled = off;
     $('notice-enabled').disabled = off;
+    $('notice-follow').disabled = off;
     $('notice-save').disabled = off || notice.saving;
     var hint = $('notice-hint');
     hint.hidden = notice.ready;
@@ -2630,10 +2654,7 @@
     syncNotice();
     call('adminNotice').then(function (d) {
       if (mine !== noticeSeq) return;
-      $('notice-title').value = d.notice.title;
-      $('notice-content').value = d.notice.content;
-      $('notice-enabled').checked = d.notice.enabled;
-      previewNotice();
+      fillNotice(d.notice);
       notice.ready = true;
       noticeBaseline = noticeSnapshot();
     }).catch(function (e) {
@@ -2649,10 +2670,10 @@
     e.preventDefault();
     if (!notice.ready || notice.saving) return;
     notice.saving = true;
-    var snapshot = noticeSnapshot();
     syncNotice();
-    call('adminSaveNotice', { notice: { title: $('notice-title').value, content: $('notice-content').value, enabled: $('notice-enabled').checked } })
-      .then(function () { noticeBaseline = snapshot; toast('公告已保存'); })
+    var eventId = $('notice-follow').checked ? noticeEvent : '';
+    call('adminSaveNotice', { notice: { title: $('notice-title').value, content: $('notice-content').value, enabled: $('notice-enabled').checked, eventId: eventId } })
+      .then(function (d) { fillNotice(d.notice); noticeBaseline = noticeSnapshot(); toast('公告已保存'); })
       .catch(function (err) { if (err.code !== 'web_expired') toast(errorText(err), true); })
       .then(function () { notice.saving = false; syncNotice(); });
   });
@@ -2895,10 +2916,12 @@
     return String(v == null ? '' : v).trim().replace(/^'/, '').replace(/^(\d+)\.0+$/, '$1');
   }
   /** 输入框里的会员编号，去掉重复。bad 是带数字但不像会员编号的（比如手机号），表头这类文字不算 */
-  function inboxNos() {
+  function inboxNos() { return memberNosIn('ib-nos'); }
+  /** 输入框里的会员编号：nos 是认出来的（去掉重复），bad 是带数字但不像会员编号的 */
+  function memberNosIn(id) {
     var nos = [];
     var bad = [];
-    $('ib-nos').value.split(/[\s,，、;；]+/).forEach(function (s) {
+    $(id).value.split(/[\s,，、;；]+/).forEach(function (s) {
       s = cellText(s);
       if (!s) return;
       if (MEMBER_NO.test(s)) { if (nos.indexOf(s) < 0) nos.push(s); } else if (/\d/.test(s) && bad.indexOf(s) < 0) bad.push(s);
@@ -3219,16 +3242,27 @@
     });
     return out;
   }
+  /** 注销时另外填的会员编号（只有注销微信有这一栏） */
+  function privacyNos() {
+    return privacyScope === 'cancel' ? memberNosIn('pv-nos') : { nos: [], bad: [] };
+  }
   function syncPrivacy() {
     var sc = PRIVACY_SCOPES[privacyScope];
     $('pv-scope-hint').textContent = sc.hint;
     var ids = privacyIds();
     var text = $('pv-ids').value.trim();
     $('pv-count').textContent = !text ? '' : ids.length ? '认出 ' + ids.length + ' 个 OpenID' : '没有认出 OpenID，请只复制 OpenID 那一列';
+    var got = privacyNos();
+    var noText = got.nos.length ? '认出 ' + got.nos.length + ' 个会员编号' : '';
+    if (got.bad.length) noText += (noText ? '，' : '') + got.bad.length + ' 个不像会员编号：' + listNos(got.bad);
+    $('pv-nos-field').hidden = privacyScope !== 'cancel';
+    $('pv-nos-count').textContent = noText;
+    $('pv-nos-count').className = 'hint' + (got.bad.length ? ' hint--bad' : '');
     $('pv-check').disabled = privacyBusy;
     $('pv-run').disabled = privacyBusy;
     // 处理中不能改输入框：处理的是点按钮时的那一批，中途贴进来的不会被处理，处理完还会被清掉
     $('pv-ids').disabled = privacyBusy;
+    $('pv-nos').disabled = privacyBusy;
     Array.prototype.forEach.call($('pv-scope').children, function (b) {
       b.className = 'seg__btn' + (b.getAttribute('data-scope') === privacyScope ? ' seg__btn--on' : '');
       b.disabled = privacyBusy;
@@ -3243,6 +3277,7 @@
     privacyBusy = false;
     privacyScope = 'phone';
     $('pv-ids').value = '';
+    $('pv-nos').value = '';
     $('pv-rows').textContent = '';
     $('pv-empty').hidden = true;
     privacyResult('');
@@ -3273,36 +3308,49 @@
   function runPrivacy(check) {
     if (privacyBusy) return;
     var ids = privacyIds();
-    if (!ids.length) { toast(ERRORS.missing_openids, true); $('pv-ids').focus(); return; }
+    var got = privacyNos();
+    // 会员编号有一个不对就整批不处理：注销删了找不回来，不能删错人
+    if (got.bad.length) { toast(ERRORS.bad_member_no, true); $('pv-nos').focus(); return; }
+    if (!ids.length && !got.nos.length) { toast(ERRORS.missing_openids, true); $('pv-ids').focus(); return; }
+    // OpenID 和会员编号排成一队，分批交
+    var items = ids.map(function (id) { return { id: id }; }).concat(got.nos.map(function (no) { return { no: no }; }));
     var scope = privacyScope;
     var sc = PRIVACY_SCOPES[scope];
     var submitted = $('pv-ids').value;
-    if (!check && !window.confirm(tpl(sc.ask, { n: ids.length }))) return;
+    var submittedNos = $('pv-nos').value;
+    if (!check && !window.confirm(tpl(sc.ask, { n: items.length }))) return;
     var mine = privacySeq;
     var done = 0;
     var found = 0;
+    var missing = [];
     privacyBusy = true;
     privacyResult(check ? '正在检查…' : '正在处理…');
     syncPrivacy();
     var next = function () {
-      if (done >= ids.length) return Promise.resolve();
-      var batch = ids.slice(done, done + sc.max);
-      return call('adminRevokeAuth', { scope: scope, openids: batch, check: check }).then(function (d) {
+      if (done >= items.length) return Promise.resolve();
+      var batch = items.slice(done, done + sc.max);
+      var data = { scope: scope, check: check,
+        openids: batch.filter(function (x) { return x.id; }).map(function (x) { return x.id; }),
+        memberNos: batch.filter(function (x) { return x.no; }).map(function (x) { return x.no; }) };
+      return call('adminRevokeAuth', data).then(function (d) {
         if (mine !== privacySeq) return new Promise(function () {});
         done += batch.length;
         found += d.found;
-        if (!check && ids.length > sc.max) privacyResult('正在处理… ' + done + ' / ' + ids.length);
+        missing = missing.concat(d.missing || []);
+        if (!check && items.length > sc.max) privacyResult('正在处理… ' + done + ' / ' + items.length);
         return next();
       });
     };
     next().then(function () {
+      var lost = missing.length ? '这 ' + missing.length + ' 个会员编号没找到会员：' + listNos(missing) + '。' : '';
       if (check) {
-        privacyResult(scope === 'cancel'
-          ? ids.length + ' 个里有 ' + found + ' 位是会员。没加入会员的人也可能点过「提醒我」，处理时一起删。'
-          : ids.length + ' 个里有 ' + found + ' 位是会员。不是会员的不用处理。');
+        privacyResult((scope === 'cancel'
+          ? items.length + ' 个里有 ' + found + ' 位是会员。没加入会员的人也可能点过「提醒我」，处理时一起删。'
+          : items.length + ' 个里有 ' + found + ' 位是会员。不是会员的不用处理。') + lost);
       } else {
-        privacyResult(tpl(sc.done, { n: ids.length, found: found }));
+        privacyResult(tpl(sc.done, { n: items.length, found: found }) + lost);
         if ($('pv-ids').value === submitted) $('pv-ids').value = '';
+        if ($('pv-nos').value === submittedNos) $('pv-nos').value = '';
         toast('已处理');
       }
     }).catch(function (e) {
@@ -3325,6 +3373,7 @@
     syncPrivacy();
   });
   $('pv-ids').addEventListener('input', function () { privacyResult(''); syncPrivacy(); });
+  $('pv-nos').addEventListener('input', function () { privacyResult(''); syncPrivacy(); });
   $('pv-check').addEventListener('click', function () { runPrivacy(true); });
   $('pv-form').addEventListener('submit', function (e) { e.preventDefault(); runPrivacy(false); });
   syncPrivacy();

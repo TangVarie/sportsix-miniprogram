@@ -42,10 +42,11 @@ module.exports = {
   /**
    * 模板内容。opensAt 是报名开放的时间（毫秒），tip 是温馨提示一栏的字（不传就是「报名已开放」）。
    * 活动没填日期时，开始时间用报名开放的时间；没填报名截止时间时，截止时间用活动开始的时间。
+   * deadlineAt 传了就用它填截止时间一栏（取消报名、取消活动的通知填取消的时间，模板没有更合适的栏）。
    */
-  data: (event, opensAt, tip) => {
+  data: (event, opensAt, tip, deadlineAt) => {
     const startsAt = ms(event.date) || opensAt;
-    const deadline = ms(event.signupEnd) || startsAt;
+    const deadline = deadlineAt || ms(event.signupEnd) || startsAt;
     const place = [event.city, event.venue].filter(Boolean).join(' ');
     return {
       [FIELDS.title]: { value: thing(event.title || '') },
