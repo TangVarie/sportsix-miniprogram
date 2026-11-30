@@ -151,6 +151,12 @@
         <text class="ad-label">{{copy.notice.labels.enabled}}</text>
         <view class="ad-switch {{notice.enabled ? 'ad-switch--on' : ''}}"><view class="ad-switch__dot"></view></view>
       </view>
+      <!-- 从活动「发公告」发出的：跟着活动，结束后不再弹 -->
+      <view wx:if="{{notice.eventId}}" class="ad-switch-row" bindtap="onNoticeFollow">
+        <text class="ad-label">{{copy.notice.labels.follow}}</text>
+        <view class="ad-switch {{notice.follow ? 'ad-switch--on' : ''}}"><view class="ad-switch__dot"></view></view>
+      </view>
+      <view wx:if="{{notice.eventId}}" class="ad-hint">{{notice.followText}}</view>
     </view>
     <view class="ad-hint">{{copy.notice.hint}}</view>
     <view wx:if="{{noticeLoaded}}" class="ad-btn sx-pressable {{busy ? 'ad-btn--busy' : ''}}" hover-class="sx-press" bindtap="onNoticeSave">{{copy.notice.save}}</view>

@@ -43,6 +43,13 @@ function session(options) {
     } }
   });
   Object.assign(require(path.join(ROOT, 'config.js')), { cloudEnv: 'test-env', sampleEvents: false, subscribeTemplateId: 'tmpl' });
+  // 点报名先弹「确认报名」（不用积分的也弹）：这里替用户点「确定」。别的弹窗照旧只记下来
+  const plainModal = env.wx.showModal;
+  env.wx.showModal = (m) => {
+    if (m.title !== '确认报名') return plainModal(m);
+    env.wx.__calls.push({ api: 'showModal', args: m });
+    m.success({ confirm: true });
+  };
   env.launch();
   return { env, calls, handlers, options: o };
 }
@@ -93,7 +100,12 @@ async function directDetailAndLoginReturn() {
 }
 
 async function historyAndReadOnly() {
-  const ended = record('past', { date: Date.now() - HOUR });
+  // 活动没有结束时间：开始后 24 小时内是「活动已开始」，过了才是「活动已结束」
+  const { eventState } = require(path.join(ROOT, 'utils/event-state.js'));
+  const now = Date.now();
+  eq([eventState({ status: 'published', date: now - HOUR }, {}, now).label, eventState({ status: 'published', date: now - HOUR }, {}, now).readOnly], ['活动已开始', true], '开始一小时显示活动已开始，不能报名');
+  eq(eventState({ status: 'published', date: now - 25 * HOUR }, {}, now).label, '活动已结束', '开始超过一天才算结束');
+  const ended = record('past', { date: Date.now() - 48 * HOUR });
   const s = session({ member: { nickname: '会员', points: 500 }, history: [{ id: ended.id, event: ended, state: 'signed' }] });
   let failing = true;
   s.handlers.myEvents = () => { if (failing) throw new Error('offline'); return { records: s.options.history, nextCursor: null }; };
@@ -179,7 +191,13 @@ async function snapshotsAndBoundaries() {
   eq(eventState(record('full', { quota: 1, signupCount: 1 }), {}, now).key, 'full', '满额状态可见');
   eq(eventState(record('closed', { signupEnd: now - 1 }), {}, now).key, 'closed', '截止状态可见');
   eq(eventState({ raw: record('closed', { signupEnd: now - 1 }), readOnly: true }, {}, now).key, 'closed', '已发布活动只读标志不会把截止误标为下架');
-  eq(eventState(record('ended', { date: now }), {}, now).key, 'ended', '活动日期即缺省截止边界');
+  // 时间范围写「到」，只有一头时说清楚是开始还是截止
+  const format = require(path.join(ROOT, 'utils/format.js'));
+  const t1 = Date.UTC(2026, 2, 1, 2, 0);
+  const t2 = Date.UTC(2026, 2, 5, 10, 0);
+  eq([format.range(t1, t2), format.range(t1, null), format.range(null, t2)], ['3月1日 10:00 到 3月5日 18:00', '3月1日 10:00 起', '3月5日 18:00 截止'], '报名时间范围的写法');
+  const atStart = eventState(record('ended', { date: now }), {}, now);
+  eq([atStart.key, atStart.readOnly, atStart.canSignup], ['started', true, false], '活动日期即缺省截止边界：开始那一刻起报不了名，显示活动已开始');
   eq(eventState(record('cancelled', { cancelled: true }), {}, now).key, 'cancelled', '取消状态可见');
   me.onUnload();
 }
@@ -194,6 +212,40 @@ const input = (page, id, value) => page.onInput({ currentTarget: { dataset: { id
 const option = (page, id, value) => page.onOption({ currentTarget: { dataset: { id: id, option: value } } });
 
 /** 有报名表的活动：点报名先去填表；没填齐、没勾同意都不提交；填好了和报名一起交；报名后能改 */
+async function calendarFlow() {
+  const event = record('cal', { date: Date.now() + 3 * 24 * HOUR, venue: '滨江' });
+  const s = session({ member: { nickname: '会员', points: 500, memberNo: '100001' }, events: [event] });
+  let added = null;
+  s.env.wx.addPhoneCalendar = (o) => { added = o; o.success({}); };
+  const toasts = () => s.env.wx.__calls.filter((c) => c.api === 'showToast');
+  const detail = s.env.openPage('pages/event-detail/index', { id: 'cal' });
+  await tick();
+  ok(!detail.data.calendar, '没报名时没有「加到日历」');
+  detail.onSignup();
+  await tick(); await tick();
+  ok(detail.data.signed && detail.data.calendar, '报名后底栏出现「加到日历」');
+  const copy = detail.data.detail.calendar;
+  await detail.onCalendar();
+  eq([added.title, added.startTime, added.location, added.alarm, added.alarmOffset, added.description], [event.title, Math.floor(event.date / 1000), '上海 滨江', true, 24 * 3600, copy.description], '写进日历的是活动名、开始时间、地点，提前一天提醒');
+  eq(toasts().pop().args.title, copy.added, '加上了有提示');
+  s.env.wx.addPhoneCalendar = (o) => o.fail({ errMsg: 'addPhoneCalendar:fail cancel' });
+  const before = toasts().length;
+  await detail.onCalendar();
+  eq(toasts().length, before, '用户点了取消不提示');
+  s.env.wx.addPhoneCalendar = (o) => o.fail({ errMsg: 'addPhoneCalendar:fail auth deny' });
+  await detail.onCalendar();
+  eq(toasts().pop().args.title, copy.denied, '没给日历权限时说去哪里打开');
+  detail.onUnload();
+
+  const events = require(path.join(ROOT, 'utils/events.js'));
+  const now = Date.now();
+  eq([events.calendarEvent(record('a', { date: now + 5 * HOUR }), now).alarmOffset, events.calendarEvent(record('b', { date: now + HOUR }), now).alarmOffset], [3600, 0], '离开始不到一天提前一小时提醒，再近就开始时提醒');
+  ok(!events.calendarReady(record('c', { date: now - HOUR }), true, now) && !events.calendarReady(record('d', { cancelled: true }), true, now) && !events.calendarReady(record('e'), false, now), '开始了、取消了、没报名都不显示');
+  ok(events.calendarReady(record('f', { signupEnd: now - HOUR }), true, now), '报名截止了、活动还没开始的照样能加');
+  delete s.env.wx.addPhoneCalendar;
+  ok(!events.calendarReady(record('g'), true, now), '微信版本太旧没有这个接口时不显示');
+}
+
 async function signupFormFlow() {
   const event = record('f', { form: FORM });
   const s = session({ member: { nickname: '会员', points: 500, memberNo: '100001' }, events: [event] });
@@ -399,6 +451,9 @@ async function adminToolsFlow() {
   editor.onInput({ currentTarget: { dataset: { field: 'title' } }, detail: { value: '新活动' } });
   editor.onTime({ currentTarget: { dataset: { field: 'date', part: 'date' } }, detail: { value: '2030-01-01' } });
   editor.onSave();
+  eq(s.env.wx.__calls.filter((c) => c.api === 'showToast').pop().args.title, '活动时间要选到几点几分', '活动时间只选了日期不保存（会按 0 点存）');
+  editor.onTime({ currentTarget: { dataset: { field: 'date', part: 'time' } }, detail: { value: '08:00' } });
+  editor.onSave();
   eq(s.calls.filter((c) => c.action === 'adminSaveEvent').length, 0, '单选题没写标题和选项时不保存');
   editor.onFieldInput({ currentTarget: { dataset: { index: 2, field: 'label' } }, detail: { value: '参加过几次' } });
   editor.onFieldInput({ currentTarget: { dataset: { index: 2, field: 'optionsText' } }, detail: { value: '第一次\n 两到三次 \n\n更多' } });
@@ -479,6 +534,7 @@ async function adminToolsFlow() {
 }
 
 (async () => {
+  await calendarFlow();
   await adminToolsFlow();
   await signupFormFlow();
   await signupFormLoadFailure();

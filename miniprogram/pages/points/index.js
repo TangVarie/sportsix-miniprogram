@@ -3,6 +3,7 @@ const store = require('../../utils/store.js');
 const format = require('../../utils/format.js');
 const clientCopy = require('../../content/client-state.js');
 const { baseData, go, navTone, headerTone, shareCard, TABS } = require('../../utils/page.js');
+const pendingAction = require('../../utils/pending-action.js');
 
 const COPY = member.me.points;
 
@@ -35,7 +36,7 @@ Page({
   onLoad() {
     const m = store.getMember();
     // 没注册的不该到这一页（比如别人转发过来的链接）：去注册页
-    if (!m) { go('join'); return; }
+    if (!m) { pendingAction.clear(); go('join'); return; }
     this.setData(Object.assign(baseData(), { points: String(typeof m.points === 'number' ? m.points : 0) }));
     // 头部设计高 216px
     this.toneAt = headerTone(216);

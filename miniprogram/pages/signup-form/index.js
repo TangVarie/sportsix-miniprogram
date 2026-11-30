@@ -163,7 +163,7 @@ Page({
     this.setData({ busy: true });
     // 订阅消息要由这一次点击直接触发：同意了的，报名被取消或活动取消时能收到通知；不同意也照样报
     events.askSubscribe()
-      .then((templateId) => this.confirmCost(cost).then((goOn) => (goOn ? store.signup(this.eventId, templateId, cost, checked.answers).then(() => true) : false)))
+      .then((templateId) => this.confirmSignup(cost).then((goOn) => (goOn ? store.signup(this.eventId, templateId, cost, checked.answers).then(() => true) : false)))
       .then((done) => {
         if (!done) return;
         events.setSignupForm(this.eventId, { answers: checked.answers, complete: true });
@@ -193,8 +193,8 @@ Page({
     if (code === 'insufficient_points') { toast(SIGNUP_TOAST.insufficient_points.replace('[积分]', cost)); return; }
     // 报名表或要用的积分刚改过：重新读取，已经填的保留，用户检查后再提交
     if (code === 'form_changed' || code === 'form_incomplete' || code === 'cost_changed') this.load();
-    // 活动开始了：变成只能看
-    if (code === 'form_closed') this.load();
+    // 活动开始了：变成只能看。名额刚满、报名刚截止、还没开放：重新读取，页面跟着变（填的内容留着）
+    if (code === 'form_closed' || code === 'full' || code === 'closed' || code === 'not_open') this.load();
     // 格式不对：多半是填表时运营改了选项（选过的那项没了）。重新读取，选项换成新的，
     // 选过但已经没有的标出来；真是格式问题的照常提示
     if (code === 'bad_answer') {
@@ -204,14 +204,13 @@ Page({
     toast(errorText(e));
   },
 
-  /** 要用积分的活动，提交前确认一次：用多少积分、报名后不能自行取消 */
-  confirmCost(cost) {
-    if (!cost) return Promise.resolve(true);
+  /** 提交前确认一次（不用积分的也确认，防止误点占名额）：用多少积分、报名后不能自行取消 */
+  confirmSignup(cost) {
     const note = events.getDetail(this.event).signupNote;
     return new Promise((resolve) => {
       wx.showModal({
         title: note.confirmTitle,
-        content: note.confirm.replace('[积分]', cost),
+        content: cost ? note.confirm.replace('[积分]', cost) : note.confirmFree,
         success: (res) => resolve(!!res.confirm),
         fail: () => resolve(false)
       });

@@ -136,6 +136,8 @@ Page({
       reminded: reminded,
       remindedText: event.actionDone || REMINDED_TEXT,
       signed: signed,
+      // 报了名、还没开始：底栏左边的按钮换成「加到日历」（提醒报名开放已经用不上了）
+      calendar: events.calendarReady(event, signed),
       state: eventState(event, { signed: signed, reminded: reminded }),
       note: signupNote(event, detail),
       form: formCard(event, signed),
@@ -154,8 +156,26 @@ Page({
     else go('events');
   },
 
+  /** 加到手机日历：要在点击里直接调，系统会弹确认框 */
+  onCalendar() {
+    if (!this.data.event || this.addingCalendar) return;
+    const copy = this.data.detail.calendar;
+    if (!this.data.calendar) { wx.showToast({ title: copy.failed, icon: 'none' }); return; }
+    this.addingCalendar = true;
+    return events.addToCalendar(this.data.event).then((r) => {
+      this.addingCalendar = false;
+      // 用户自己点了取消：不提示
+      if (r === 'added') wx.showToast({ title: copy.added, icon: 'none' });
+      else if (r === 'denied') wx.showToast({ title: copy.denied, icon: 'none' });
+      else if (r === 'failed') wx.showToast({ title: copy.failed, icon: 'none' });
+      return r;
+    });
+  },
+
   onRemind() {
-    if (!this.data.event || this.data.reminded || this.reminding) return;
+    if (!this.data.event || this.reminding) return;
+    // 已经设了提醒：点了说一句什么时候提醒，不能没反应
+    if (this.data.reminded) { wx.showToast({ title: this.data.detail.reminderHint, icon: 'none' }); return; }
     const state = eventState(this.data.event, { signed: this.data.signed, reminded: this.data.reminded });
     if (!state.canRemind) { wx.showToast({ title: state.reminderLabel, icon: 'none' }); return; }
     this.reminding = true;
@@ -163,7 +183,9 @@ Page({
   },
 
   onSignup() {
-    if (!this.data.event || this.data.signed || this.signing) return;
+    if (!this.data.event || this.signing) return;
+    // 已经报了名：点了说清楚不能自己取消、要调整找谁，不能没反应
+    if (this.data.signed) { wx.showToast({ title: this.data.detail.signupNote.noCancel, icon: 'none' }); return; }
     const state = eventState(this.data.event, { signed: this.data.signed });
     if (!state.canSignup) { this.render(); wx.showToast({ title: state.signupLabel, icon: 'none' }); return; }
     // 登录完成后回到原活动，由用户再次确认，避免自动扣积分。
@@ -195,7 +217,7 @@ Page({
   /** 报名的后半段：等订阅的结果（templateId，没同意是空的）→ 要用积分的确认一次 → 报名 */
   finishSignup(event, cost, asked) {
     asked
-      .then((templateId) => this.confirmCost(cost).then((go_) => (go_ ? store.signup(event.id, templateId, cost).then(() => true) : false)))
+      .then((templateId) => this.confirmSignup(cost).then((go_) => (go_ ? store.signup(event.id, templateId, cost).then(() => true) : false)))
       .then((done) => {
         if (!done) return;
         this.setData({ signed: true });
@@ -211,6 +233,8 @@ Page({
         if (e.code === 'cost_changed') this.onRetry();
         // 运营刚给这场加了报名表：取一次最新的活动，再点报名时先填表
         if (e.code === 'form_incomplete' || e.code === 'form_changed') { this.onRetry(); wx.showToast({ title: formCopy.errors[e.code], icon: 'none' }); return; }
+        // 名额刚满、报名刚截止、还没开放、活动下线了：取一次最新的活动，按钮跟着变，不再停在「立即报名」
+        if (['full', 'closed', 'not_open', 'not_found'].indexOf(e.code) >= 0) this.onRetry();
         wx.showToast({ title: SIGNUP_TOAST[e.code] || SIGNUP_TOAST.network, icon: 'none' });
       })
       .then(() => { this.signing = false; });
@@ -221,14 +245,13 @@ Page({
     wx.showToast({ title: SIGNUP_TOAST.insufficient_points.replace('[积分]', cost), icon: 'none' });
   },
 
-  /** 要用积分的活动，报名前确认一次：用多少积分、报名后不能自行取消。不用积分的直接报。resolve 是否继续 */
-  confirmCost(cost) {
-    if (!cost) return Promise.resolve(true);
+  /** 报名前确认一次（不用积分的也确认，防止误点占名额）：用多少积分、报名后不能自行取消。resolve 是否继续 */
+  confirmSignup(cost) {
     const copy = this.data.detail.signupNote;
     return new Promise((resolve) => {
       wx.showModal({
         title: copy.confirmTitle,
-        content: copy.confirm.replace('[积分]', cost),
+        content: cost ? copy.confirm.replace('[积分]', cost) : copy.confirmFree,
         success: (res) => resolve(!!res.confirm),
         fail: () => resolve(false)
       });

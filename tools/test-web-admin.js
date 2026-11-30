@@ -625,7 +625,13 @@ function makeXlsx(files) {
     eq(await page.locator('#ix-rows tr', { hasText: '现场答题' }).getByText('中奖名单').count(), 0, '网页互动没有中奖名单');
     eq(cloud.col('interactions').find((x) => x.title === '现场答题').url, 'https://h5.example.com/quiz', '网页地址存上');
 
-    // 删除：问一句，列表里没了，抽奖记录还在
+    // 删除：还有中了奖没领的不让删（删了中奖的人找不到领奖码），说清楚可以先关掉
+    page.once('dialog', (d) => d.accept());
+    await ixRow().getByText('删除').click();
+    await expectToast('还有人中了奖没领取，删掉后他们就找不到领奖码了。可以先关掉这个互动', '有没领的奖时不让删');
+    ok(ixDoc().deleted !== true, '没删');
+    // 都领了以后：问一句，列表里没了，抽奖记录还在
+    cloud.col('draws').filter((d) => d.interactionId === wheelId && d.win).forEach((d) => { d.redeemed = true; });
     let delAsk = '';
     page.once('dialog', (d) => { delAsk = d.message(); d.accept(); });
     await ixRow().getByText('删除').click();
@@ -645,6 +651,18 @@ function makeXlsx(files) {
     await expectToast('公告已发出', '发公告');
     const sent = cloud.col('settings').find((d) => d._id === 'notice');
     ok(announceText.includes('能量胶PRO 试用装申领') && sent.enabled && sent.title === '新活动' && sent.content.startsWith('「能量胶PRO 试用装申领」上线了'), '公告的内容是这场活动，已经打开');
+    eq(sent.eventId, 'trial', '公告跟着这场活动，活动结束后不再弹');
+    // 公告页上看得到跟着哪场活动；关掉「活动结束后不再弹」再保存，就改成一直弹
+    await page.click('[data-tab="notice"]');
+    await page.waitForFunction(() => !document.getElementById('notice-save').disabled);
+    ok(await page.isVisible('#notice-follow-row') && await page.isChecked('#notice-follow'), '从活动发的公告：「活动结束后不再弹」开着');
+    eq(await page.textContent('#notice-follow-hint'), '这条公告跟着「能量胶PRO 试用装申领」，活动结束、取消或下架后自动不再弹。关掉这项就一直弹。', '说清楚跟着哪场活动');
+    await page.uncheck('#notice-follow', { force: true });
+    await page.click('#notice-save');
+    await page.waitForFunction(() => document.getElementById('notice-follow-row').hidden);
+    eq(cloud.col('settings').find((d) => d._id === 'notice').eventId, '', '关掉再保存：公告改成一直弹');
+    await page.click('[data-tab="events"]');
+    await page.waitForSelector('#ev-rows tr');
 
     // ----- 加到往期：办完的赛事把名称和年份带进往期的表单 -----
     eq(await page.locator('#ev-rows tr', { hasText: '周年抽奖' }).getByText('加到往期').count(), 0, '抽奖没有「加到往期」');
@@ -919,6 +937,29 @@ function makeXlsx(files) {
     eq(ask, '把这 1 个人在小程序里的东西全部删除？删了找不回来。', '注销前的确认说清楚');
     ok(!cloud.col('members').some((m) => m._id === P2) && !cloud.col('reminders').some((d) => d.openid === P2), '会员记录和提醒都删了');
     await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 2);
+    // 找客服要求注销的会员：运营只知道会员编号，填在「会员编号」里
+    const P3 = 'oPrivacy3000000000000000CCCC';
+    cloud.col('members').push({ _id: P3, openid: P3, phone: '13600007777', nickname: '小孙', memberNo: '400003', points: 0, createdAt: new Date(now) });
+    ok(await page.isVisible('#pv-nos'), '注销微信有「会员编号」一栏');
+    await page.fill('#pv-nos', '400003\n12a');
+    eq(await page.textContent('#pv-nos-count'), '认出 1 个会员编号，1 个不像会员编号：12a', '不像会员编号的标出来');
+    await page.click('#pv-run');
+    await expectToast('有一个不像会员编号，会员编号是 6 位数字', '有一个不像会员编号就整批不处理');
+    ok(cloud.col('members').some((m) => m._id === P3), '没有删');
+    await page.fill('#pv-nos', '400003\n499999\n400003');
+    eq(await page.textContent('#pv-nos-count'), '认出 2 个会员编号', '去掉重复');
+    await page.click('#pv-check');
+    await page.waitForFunction(() => document.getElementById('pv-result').textContent.indexOf('没找到会员') >= 0);
+    eq(await page.textContent('#pv-result'), '2 个里有 1 位是会员。没加入会员的人也可能点过「提醒我」，处理时一起删。这 1 个会员编号没找到会员：499999。', '检查：说清哪个编号没找到');
+    page.once('dialog', (d) => { ask = d.message(); d.accept(); });
+    await page.click('#pv-run');
+    await page.waitForFunction(() => document.getElementById('pv-result').textContent.indexOf('已全部删除') >= 0);
+    eq([ask, await page.textContent('#pv-result')], ['把这 2 个人在小程序里的东西全部删除？删了找不回来。', '处理完了，2 个里有 1 个人的记录已全部删除。这 1 个会员编号没找到会员：499999。'], '按会员编号注销');
+    ok(!cloud.col('members').some((m) => m._id === P3), '这位会员的记录删了');
+    eq(await page.inputValue('#pv-nos'), '', '处理完清空会员编号');
+    await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 3);
+    await page.click('#pv-scope [data-scope="phone"]');
+    ok(await page.isHidden('#pv-nos-field'), '撤回手机号、昵称没有会员编号一栏');
     // 中途断网：说清楚处理到哪了，再点一次就行
     await page.click('#pv-scope [data-scope="phone"]');
     await page.fill('#pv-ids', NOBODY);

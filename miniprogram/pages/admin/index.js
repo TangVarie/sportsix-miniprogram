@@ -18,12 +18,19 @@ function notifyText(n) {
 }
 
 /** 活动 → 列表里一行的显示数据。已上架但日期已经过去的算「已结束」 */
+/** 公告编辑框的内容。从活动发出的公告带 eventId：follow 是「活动结束后不再弹」开没开，followText 是下面那行说明 */
+function noticeForm(n) {
+  const text = n.eventId ? (n.eventOver ? copy.notice.followOver : copy.notice.follow).replace('[名称]', n.eventTitle || '—') : '';
+  return Object.assign({}, n, { follow: !!n.eventId, followText: text });
+}
+
 function eventRow(e) {
   const published = e.status === 'published';
   const ended = !!e.date && e.date < Date.now() - 24 * 3600 * 1000;
   const state = e.cancelled ? 'cancelled' : (published ? (ended ? 'ended' : 'published') : 'draft');
   return {
     id: e.id,
+    version: e.version,
     title: e.title,
     published: published,
     state: state,
@@ -36,7 +43,9 @@ function eventRow(e) {
     // 办完的赛事可以加到往期（往期只放赛事）
     canPast: e.type === '赛事' && ended && !e.cancelled,
     raw: { title: e.title, date: e.date, city: e.city, venue: e.venue, cover: e.cover },
-    canNotify: state === 'published' && !e.notify && e.date > Date.now(),
+    // 报名截止了、名额满了的不通知：通知了也报不了名（和云端 adminNotifyEvent 的规则一样）
+    canNotify: state === 'published' && !e.notify && e.date > Date.now() && Date.now() < Math.min(e.signupEnd || Infinity, e.date) &&
+      !(typeof e.quota === 'number' && (e.signupCount || 0) >= e.quota),
     notifyText: notifyText(e.notify)
   };
 }
@@ -138,7 +147,7 @@ Page({
     membersFailed: false,
     pastForm: null,
     uploading: false,
-    notice: { title: '', content: '', enabled: false },
+    notice: { title: '', content: '', enabled: false, eventId: '', follow: false, followText: '' },
     noticeLoaded: false,
     noticeLoading: false,
     noticeFailed: false,
@@ -404,15 +413,20 @@ Page({
   onStatus(e) {
     if (this.data.busy) return;
     const { id, status } = e.currentTarget.dataset;
+    const row = this.data.events.find((x) => x.id === id);
     this.setData({ busy: true });
-    admin.setEventStatus(id, status)
+    admin.setEventStatus(id, status, row ? row.version : undefined)
       .then(() => {
         toast(status === 'published' ? copy.events.published : copy.events.unpublished);
         // 小程序里的活动列表也跟着更新
         events.refresh(true);
         return this.loadEvents();
       })
-      .catch((err) => toast(admin.errorText(err)))
+      .catch((err) => {
+        toast(admin.errorText(err));
+        // 别人刚改过这场：重新读一次，按最新的状态再决定
+        if (err && err.code === 'conflict') this.loadEvents();
+      })
       .then(() => this.setData({ busy: false }));
   },
 
@@ -450,7 +464,9 @@ Page({
     const notice = {
       title: copy.events.announceTitle,
       content: copy.events.announceContent.replace('[名称]', row.raw.title).replace('[时间]', format.moment(row.raw.date)).replace('[地点]', where ? '，' + where : ''),
-      enabled: true
+      enabled: true,
+      // 跟着这场活动：活动结束、取消或下架后就不再弹
+      eventId: row.id
     };
     wx.showModal({
       title: copy.events.announceConfirmTitle,
@@ -459,7 +475,8 @@ Page({
         if (!res.confirm) return;
         this.setData({ busy: true });
         admin.saveNotice(notice)
-          .then((n) => {
+          .then((saved) => {
+            const n = noticeForm(saved);
             this.noticeSeq = (this.noticeSeq || 0) + 1;
             this.setData({ notice: n, noticeLoaded: true, noticeLoading: false, noticeFailed: false });
             this.noticeSnapshot = JSON.stringify(n);
@@ -608,8 +625,9 @@ Page({
     const mine = this.noticeSeq = (this.noticeSeq || 0) + 1;
     this.setData({ noticeLoading: true, noticeFailed: false, noticeLoaded: false });
     return admin.getNotice()
-      .then((n) => {
+      .then((loaded) => {
         if (mine !== this.noticeSeq) return;
+        const n = noticeForm(loaded);
         this.setData({ notice: n, noticeLoaded: true });
         this.noticeSnapshot = JSON.stringify(n);
         this.watchUnsaved();
@@ -635,12 +653,21 @@ Page({
     this.watchUnsaved();
   },
 
+  /** 从活动发出的公告：「活动结束后不再弹」关掉就改成一直弹 */
+  onNoticeFollow() {
+    if (!this.data.noticeLoaded || this.data.busy) return;
+    tick();
+    this.setData({ 'notice.follow': !this.data.notice.follow });
+    this.watchUnsaved();
+  },
+
   onNoticeSave() {
     if (!this.data.noticeLoaded) { toast(copy.errors.load_first); return; }
     if (this.data.busy) return;
     this.setData({ busy: true });
-    return admin.saveNotice(this.data.notice)
-      .then((n) => { this.setData({ notice: n }); this.noticeSnapshot = JSON.stringify(n); this.watchUnsaved(); toast(copy.notice.saved); })
+    const n = this.data.notice;
+    return admin.saveNotice({ title: n.title, content: n.content, enabled: n.enabled, eventId: n.follow ? n.eventId : '' })
+      .then((saved) => { const next = noticeForm(saved); this.setData({ notice: next }); this.noticeSnapshot = JSON.stringify(next); this.watchUnsaved(); toast(copy.notice.saved); })
       .catch((e) => toast(admin.errorText(e)))
       .then(() => this.setData({ busy: false }));
   },

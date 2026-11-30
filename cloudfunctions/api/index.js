@@ -526,10 +526,31 @@ async function readNotice() {
   await ensureCollection('settings');
   return findById('settings', 'notice');
 }
-/** 给小程序的公告：开着并且有内容才给。version 是最后一次保存的时间，小程序每个版本只弹一次 */
-function noticeView(n) {
+/**
+ * 从活动「发公告」发出的公告带着 eventId，跟着这场活动走：活动结束（开始后 24 小时，和「即将开始」的列表一致）、
+ * 取消或下架后就不再弹，免得运营忘了关。活动读不到（删了）也算结束
+ */
+function noticeEventOver(e, now) {
+  return !e || e.status !== 'published' || e.cancelled === true || (!!ms(e.date) && now >= ms(e.date) + DAY);
+}
+async function noticeEvent(n) {
+  return n && n.eventId ? findById('events', n.eventId) : null;
+}
+/** 给小程序的公告：开着、有内容、跟着的活动还没结束才给。version 是最后一次保存的时间，小程序每个版本只弹一次 */
+function noticeView(n, e) {
   if (!n || !n.enabled || !(n.title || n.content)) return null;
+  if (n.eventId && noticeEventOver(e, Date.now())) return null;
   return { version: ms(n.updatedAt) || 0, title: n.title || '', content: n.content || '' };
+}
+/** 给后台编辑的公告。eventId 是跟着的活动（没有就是空的），eventOver 表示那场活动已经结束、公告已经不弹了 */
+async function noticeAdminView(n) {
+  const view = { title: (n && n.title) || '', content: (n && n.content) || '', enabled: !!(n && n.enabled), eventId: (n && n.eventId) || '', eventTitle: '', eventOver: false };
+  if (view.eventId) {
+    const e = await noticeEvent(n);
+    view.eventTitle = (e && e.title) || '';
+    view.eventOver = noticeEventOver(e, Date.now());
+  }
+  return view;
 }
 
 /* ---------- 按会员编号发站内消息 ---------- */
@@ -548,8 +569,8 @@ const INBOX_TITLE_MAX = 20;
 const INBOX_CONTENT_MAX = 200;
 const INBOX_BATCH_MAX = 200;
 
-/** 交上来的会员编号：去掉重复的，有一个格式不对就整批不发（不会只发一部分） */
-function inboxMemberNos(list) {
+/** 交上来的会员编号：去掉重复的，有一个格式不对就整批不处理（不会只处理一部分）。站内消息和撤回授权都用 */
+function memberNoList(list, max) {
   if (!Array.isArray(list) || !list.length) throw fail('missing_member_nos');
   const nos = [];
   for (const v of list) {
@@ -557,7 +578,7 @@ function inboxMemberNos(list) {
     if (!/^\d{6,9}$/.test(s)) throw fail('bad_member_no');
     if (nos.indexOf(s) < 0) nos.push(s);
   }
-  if (nos.length > INBOX_BATCH_MAX) throw fail('too_many');
+  if (nos.length > max) throw fail('too_many');
   return nos;
 }
 
@@ -713,7 +734,7 @@ async function removeSignup(openid, e, why, by) {
         page: template.page(e),
         miniprogramState: template.miniprogramState,
         lang: 'zh_CN',
-        data: template.data(e, ms(e.memberSignupStart) || ms(e.signupStart) || Date.now(), (why === 'event' ? '活动已取消' : '你的报名已取消') + (cost ? '，积分已退回' : ''))
+        data: template.data(e, ms(e.memberSignupStart) || ms(e.signupStart) || Date.now(), (why === 'event' ? '活动已取消' : '你的报名已取消') + (cost ? '，积分已退回' : ''), Date.now())
       });
     } catch (err) {
       console.error('cancel notice', id, err && (err.errCode || err.errMsg || err.message));
@@ -927,6 +948,7 @@ async function myDraws(x, openid) {
  *   nickname 撤回了昵称（6 昵称和头像、19 昵称键盘里选的微信昵称）：昵称清空。
  *            分不清是自己打的还是一键选的微信昵称，一律清空，会员可以再填；
  *   cancel   注销了微信：这个人在小程序里的东西全删（privacy.js 的 eraseUser）。
+ *            找客服要求注销的会员，运营只知道会员编号：在同一个地方填会员编号，按编号找到人再删。
  * 小程序没有用头像、位置、相册等，撤回别的项不用处理。
  * 每处理一次在 privacy_log 记一条：哪一种、几个人、找到几个、自动还是谁手动处理的。不记是哪些人。
  * 新加了按 openid 存东西的集合，要在 privacy.js 的 eraseUser 里一起删。
@@ -948,6 +970,22 @@ function revokeIds(list, max) {
   if (ids.length > max) throw fail('too_many');
   return ids;
 }
+/**
+ * 撤回授权要处理的人。openids 是微信给的 OpenID；memberNos 是会员编号（找客服注销的人只知道会员编号），
+ * 换成 OpenID 一起处理。两样可以只给一样。total 是交来的个数，missing 是没找到会员的编号
+ */
+async function revokeTargets(event, max) {
+  const hasIds = Array.isArray(event.openids) && event.openids.length > 0;
+  const hasNos = Array.isArray(event.memberNos) && event.memberNos.length > 0;
+  const ids = hasIds || !hasNos ? revokeIds(event.openids, max) : [];
+  const nos = hasNos ? memberNoList(event.memberNos, max) : [];
+  if (ids.length + nos.length > max) throw fail('too_many');
+  const total = ids.length + nos.length;
+  const found = nos.length ? await membersByNo(nos) : [];
+  found.forEach((m) => { if (ids.indexOf(m._id) < 0) ids.push(m._id); });
+  const missing = nos.filter((no) => !found.some((m) => m.memberNo === no));
+  return { ids: ids, total: total, missing: missing };
+}
 
 const actions = {
   /** 进入小程序时取一次：会员、补给计划、已设提醒和已报名的活动 id */
@@ -963,13 +1001,14 @@ const actions = {
       const res = await db.collection('inbox').where({ openid: openid, read: false }).orderBy('createdAt', 'asc').limit(10).get();
       inbox = res.data.map((m) => ({ id: m._id, title: m.title || '', content: m.content || '' }));
     } catch (e) { /* 集合还没建：没有消息 */ }
+    const notice = await readNotice();
     return {
       inbox: inbox,
       member: memberView(member),
       // 订阅了新活动通知、还没收到：活动页上的按钮显示「已订阅」。收到一条之后要再点一次才有下一条
       news: !!news && news.sent === false,
       // 运营在后台设的公告，打开小程序时弹一次
-      notice: noticeView(await readNotice()),
+      notice: noticeView(notice, await noticeEvent(notice)),
       plan: planView(plan),
       reminders: reminders.data.map((r) => r.eventId),
       signups: signups.data.map((s) => s.eventId)
@@ -1088,7 +1127,10 @@ const actions = {
     if (!e) throw fail('not_found');
     const signed = await findById('signups', openid + '_' + id);
     const mine = signed && signed.openid === openid ? signed : null;
-    if (e.status !== 'published') {
+    // 下架的活动只给报过名、设过提醒的人看。上架着被整场取消的活动谁都能看（显示「活动已取消」）：
+    // 取消时报名记录已经删了，报过名的人点「活动已取消」的通知进来，也要看得到是哪一场。
+    // 还是草稿时取消的不公开，本来就没人看过
+    if (e.status !== 'published' && !(e.cancelled === true && e.cancelledPublic === true)) {
       const own = mine || await findById('reminders', openid + '_' + id);
       if (!own || own.openid !== openid) throw fail('not_found');
     }
@@ -1331,9 +1373,10 @@ const actions = {
     await db.runTransaction(async (t) => {
       const current = await transactionDoc(t, 'events', id);
       if (!current) throw fail('not_found');
-      if (!current.cancelled || current.status !== 'draft') await t.collection('events').doc(id).update({ data: {
+      // cancelledPublic：取消时是上架着的，取消后详情照样给所有人看（见 event 接口）
+      if (!current.cancelled || current.status !== 'draft') await t.collection('events').doc(id).update({ data: Object.assign({
         status: 'draft', cancelled: true, version: (current.version || 0) + 1, cancelledAt: db.serverDate(), updatedAt: db.serverDate()
-      } });
+      }, current.status === 'published' ? { cancelledPublic: true } : {}) });
     });
     const batch = await db.collection('signups').where({ eventId: id }).limit(40).get();
     for (const s of batch.data) {
@@ -1461,6 +1504,9 @@ const actions = {
     await requireAdmin(openid);
     const id = String(event.id || '');
     await ensureCollection('interactions');
+    // 还有中了奖没领的：删掉以后中奖的人扫码找不到领奖码，后台也核销不了，先不让删（可以先关掉）
+    await ensureCollection('draws');
+    if ((await db.collection('draws').where({ interactionId: id, win: true, redeemed: false }).count()).total) throw fail('has_unredeemed');
     const res = await db.collection('interactions').where({ _id: id, deleted: _.exists(false) })
       .update({ data: { deleted: true, status: 'off', deletedAt: db.serverDate(), updatedAt: db.serverDate(), updatedBy: openid } });
     if (!res.stats.updated) throw fail('not_found');
@@ -1586,6 +1632,9 @@ const actions = {
     if (!e) throw fail('not_found');
     if (e.status !== 'published') throw fail('not_published');
     if (ms(e.date) && ms(e.date) < Date.now()) throw fail('event_ended');
+    // 报名截止了、名额满了：通知了也报不了名，订阅的人每人只有一条额度，不浪费在这上面
+    if (Date.now() >= signupClosesAt(e)) throw fail('signup_closed');
+    if (typeof e.quota === 'number' && (e.signupCount || 0) >= e.quota) throw fail('full');
     if (e.notifyStatus) throw fail('notified');
     if (!(await newsWaiting())) throw fail('no_subscribers');
     const job = crypto.randomBytes(8).toString('hex');
@@ -1651,16 +1700,23 @@ const actions = {
   /** 读公告（后台编辑用，不管开没开都返回） */
   async adminNotice(event, openid) {
     await requireAdmin(openid);
-    const n = await readNotice();
-    return { notice: { title: (n && n.title) || '', content: (n && n.content) || '', enabled: !!(n && n.enabled) } };
+    return { notice: await noticeAdminView(await readNotice()) };
   },
 
-  /** 保存公告。每次保存都算一个新版本，开着的话每位用户下次打开小程序时再弹一次 */
+  /**
+   * 保存公告。每次保存都算一个新版本，开着的话每位用户下次打开小程序时再弹一次。
+   * eventId：从活动「发公告」时带上这场活动；在公告页保存时带回读到的 eventId 就继续跟着，传空的就改成一直弹
+   */
   async adminSaveNotice(event, openid) {
     await requireAdmin(openid);
     const n = event.notice || {};
-    const data = { title: cleanText(n.title, 20), content: cleanText(n.content, 200, true), enabled: !!n.enabled, updatedAt: db.serverDate(), updatedBy: openid };
+    const data = { title: cleanText(n.title, 20), content: cleanText(n.content, 200, true), enabled: !!n.enabled, eventId: '', updatedAt: db.serverDate(), updatedBy: openid };
     if (data.enabled && !data.title && !data.content) throw fail('missing_content');
+    if (n.eventId) {
+      const e = await findById('events', String(n.eventId));
+      if (!e) throw fail('not_found');
+      data.eventId = e._id;
+    }
     try {
       await db.collection('settings').doc('notice').set({ data: data });
     } catch (e) {
@@ -1668,7 +1724,7 @@ const actions = {
       await db.createCollection('settings');
       await db.collection('settings').doc('notice').set({ data: data });
     }
-    return { notice: { title: data.title, content: data.content, enabled: data.enabled } };
+    return { notice: await noticeAdminView(data) };
   },
 
   /**
@@ -1679,7 +1735,7 @@ const actions = {
    */
   async adminSendInbox(event, openid) {
     await requireAdmin(openid);
-    const nos = inboxMemberNos(event.memberNos);
+    const nos = memberNoList(event.memberNos, INBOX_BATCH_MAX);
     const check = event.check === true;
     // 检查时还不用写好消息
     const title = cleanText(event.title, INBOX_TITLE_MAX);
@@ -1896,8 +1952,9 @@ const actions = {
 
   /**
    * 处理用户撤回授权、注销微信（说明见「用户撤回授权、注销微信」一节）。
-   * scope 是 phone、nickname 或 cancel，openids 是附件里的 OpenID。check 为真时只数一数，什么都不改。
-   * 返回 total（去掉重复后几个）和 found：
+   * scope 是 phone、nickname 或 cancel，openids 是附件里的 OpenID，memberNos 是会员编号（两样可以只给一样）。
+   * check 为真时只数一数，什么都不改。
+   * 返回 total（去掉重复后几个）、missing（没找到会员的编号）和 found：
    *   check 时是其中几个是会员；
    *   phone、nickname 是改了几位会员；cancel 是几个人有记录被删了。
    * 没找到的多半不是这个小程序的用户，或者已经处理过。再处理一次不会出错。
@@ -1907,7 +1964,8 @@ const actions = {
     const scope = REVOKE_SCOPES.indexOf(event.scope) >= 0 ? event.scope : '';
     if (!scope) throw fail('bad_scope');
     const check = event.check === true;
-    const ids = revokeIds(event.openids, scope === 'cancel' ? ERASE_MAX : REVOKE_MAX);
+    const target = await revokeTargets(event, scope === 'cancel' ? ERASE_MAX : REVOKE_MAX);
+    const ids = target.ids;
     // 管理员不能在这里把自己删了：网页还登录着，删到一半人就没了
     if (scope === 'cancel' && ids.indexOf(openid) >= 0) throw fail('self');
     let found = 0;
@@ -1915,8 +1973,8 @@ const actions = {
     else if (scope === 'phone') found = await privacy.clearPhone(ids);
     else if (scope === 'nickname') found = await privacy.clearNickname(ids);
     else for (const id of ids) if (await privacy.eraseUser(id)) found += 1;
-    if (!check) await privacy.log({ scope: scope, total: ids.length, found: found, source: 'admin', by: openid });
-    return { scope: scope, check: check, total: ids.length, found: found };
+    if (!check) await privacy.log({ scope: scope, total: target.total, found: found, source: 'admin', by: openid });
+    return { scope: scope, check: check, total: target.total, found: found, missing: target.missing };
   },
 
   /** 撤回授权的处理记录，新的在前，最近 30 条 */

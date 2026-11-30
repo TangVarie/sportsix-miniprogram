@@ -288,6 +288,9 @@ function getDetail(event) {
   return d;
 }
 
+/** 订阅弹窗的结果：accept 和 acceptWithAudio、acceptWithAlert（选了语音、强提醒）都是同意了 */
+const accepted = (v) => typeof v === 'string' && v.indexOf('accept') === 0;
+
 /**
  * 「提醒我」：一次性订阅消息，用户每点一次授权换一条通知，所以必须由点击直接触发。
  * 模板 ID 没填时只在本机记录，不会真的发消息。
@@ -316,7 +319,7 @@ function subscribe(kind, eventId) {
       wx.requestSubscribeMessage({
         tmplIds: [tmpl],
         success: (res) => {
-          if (res[tmpl] !== 'accept') { declined(); return; }
+          if (!accepted(res[tmpl])) { declined(); return; }
           const batch = { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), templateId: tmpl };
           pendingBatches[key] = batch;
           persist(batch).then(resolve);
@@ -343,7 +346,7 @@ function askSubscribe() {
   return new Promise((resolve) => {
     wx.requestSubscribeMessage({
       tmplIds: [tmpl],
-      success: (res) => resolve(res[tmpl] === 'accept' ? tmpl : ''),
+      success: (res) => resolve(accepted(res[tmpl]) ? tmpl : ''),
       fail: () => resolve('')
     });
   });
@@ -363,7 +366,62 @@ function subscribeNews() {
   return subscribe('news');
 }
 
+/* ---------- 加到日历 ---------- */
+
+const HOUR = 3600 * 1000;
+/** 这台手机的微信能不能往系统日历里加事件（基础库 2.15.0 起） */
+function canCalendar() {
+  return typeof wx !== 'undefined' && typeof wx.addPhoneCalendar === 'function';
+}
+
+/**
+ * 报了名的活动能不能「加到日历」：手机支持、活动有时间且还没开始、没取消也没下架。
+ * 报名截止以后照样能加（已经报上了，只是别人报不了）
+ */
+function calendarReady(event, signed, now) {
+  const e = event && (event.raw || event);
+  const at = now == null ? Date.now() : now;
+  return !!(signed && e && e.date && at < e.date && !e.cancelled && (!e.status || e.status === 'published') && canCalendar());
+}
+
+/** 日历事件的内容：标题、时间、地点，开始前提醒（离开始还有一天多就提前一天，不到一天提前一小时，再近就开始时提醒） */
+function calendarEvent(event, now) {
+  const e = event.raw || event;
+  const at = now == null ? Date.now() : now;
+  const left = e.date - at;
+  return {
+    title: e.title,
+    startTime: Math.floor(e.date / 1000),
+    location: [e.city, e.venue].filter(Boolean).join(' '),
+    description: content.detail.calendar.description,
+    alarm: true,
+    alarmOffset: left > 25 * HOUR ? 24 * 3600 : left > 2 * HOUR ? 3600 : 0
+  };
+}
+
+/**
+ * 把报了名的活动加到手机日历。必须在点击里直接调（微信的限制），会弹系统的确认框，
+ * 第一次还要用户同意日历权限（scope.addPhoneCalendar）。
+ * resolve 'added'、'cancel'（用户点了取消，不用提示）、'denied'（没给日历权限）或 'failed'
+ */
+function addToCalendar(event) {
+  return new Promise((resolve) => {
+    try {
+      wx.addPhoneCalendar(Object.assign(calendarEvent(event), {
+        success: () => resolve('added'),
+        fail: (err) => {
+          const msg = String((err && err.errMsg) || '');
+          if (/cancel/i.test(msg)) resolve('cancel');
+          else if (/auth|deny|denied/i.test(msg)) resolve('denied');
+          else resolve('failed');
+        }
+      }));
+    } catch (e) { resolve('failed'); }
+  });
+}
+
 module.exports = {
+  canCalendar, calendarReady, calendarEvent, addToCalendar,
   getLive, getLiveFor, getSignupForm, setSignupForm,
   listUpcoming, isFirstLoad, refresh, listPast, refreshPast, getEmpty, getEvent, getDetail, remind, hasReminder: store.hasReminder, hasSignup: store.hasSignup,
   getNews, subscribeNews, hasNews: store.hasNews, askSubscribe,

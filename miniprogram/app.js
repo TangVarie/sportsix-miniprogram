@@ -37,16 +37,18 @@ App({
 
   /**
    * 发了新版本以后，微信要到用户下一次「冷启动」才换上新代码，常用的人可能好几天都停在旧版本。
-   * 这里在新版本下载好时问一句，点了就立刻重启换上。
+   * 这里在新版本下载好时问一句：点「重启」立刻换上，点「稍后」下次打开时微信自己换上。
    */
   watchUpdate() {
     try {
       if (!wx.getUpdateManager) return;
       const manager = wx.getUpdateManager();
       manager.onUpdateReady(() => {
+        // 可以点「稍后」：正在填报名表的人不会被强制重启、丢了填的内容。不重启的话，下次打开小程序时微信会换上新版本
         wx.showModal({
-          title: messages.update.title, content: messages.update.content, confirmText: messages.update.confirm, showCancel: false,
-          success: () => manager.applyUpdate()
+          title: messages.update.title, content: messages.update.content,
+          confirmText: messages.update.confirm, cancelText: messages.update.cancel,
+          success: (r) => { if (r.confirm) manager.applyUpdate(); }
         });
       });
     } catch (e) { /* 取不到更新管理器不影响使用 */ }

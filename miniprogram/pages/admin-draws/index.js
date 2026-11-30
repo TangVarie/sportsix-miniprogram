@@ -73,13 +73,14 @@ Page({
 
   /**
    * 按领奖码筛：输入几位就显示码里含这几位的。
-   * 名单没列全、输入了完整的 6 位码、名单里又没有：到云端按码查，查到的并进名单
+   * 输入了完整的 6 位码、名单里又没有：到云端按码查，查到的并进名单。
+   * 名单是打开时读的，之后才中奖的人来领奖也找得到，不会被当成假码
    */
   filter() {
     const q = this.data.query.replace(/\D/g, '');
     const shown = q ? this.data.list.filter((x) => x.code.indexOf(q) >= 0) : this.data.list;
     this.setData({ shown: shown });
-    if (this.data.partial && /^\d{6}$/.test(q) && !shown.length) this.lookup(q);
+    if (/^\d{6}$/.test(q) && !shown.length) this.lookup(q);
   },
 
   lookup(code) {

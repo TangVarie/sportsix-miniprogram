@@ -4,6 +4,7 @@ const messages = require('../../content/messages.js');
 const ui = require('../../content/fuel-ui.js');
 const { baseData, selectTab, go, navTone, headerTone, imgLoaded, tick, shareCard, TABS } = require('../../utils/page.js');
 const { assetUrl } = require('../../utils/assets.js');
+const pendingAction = require('../../utils/pending-action.js');
 
 /*
  * 分段补给计算：页面只收集输入、展示结果，公式全部在 utils/fuel-plan.js。
@@ -186,6 +187,8 @@ Page({
 
   /** 时间表上的「手机号快捷登录」：去加入页。这一页留在原地，加入完回来输入都还在 */
   onJoin() {
+    // 从这里去加入是为了这一页的事：清掉之前没走完的「报名、互动」意图，免得加入后被带去那场活动
+    pendingAction.clear();
     go('join');
   },
 
@@ -274,7 +277,7 @@ Page({
         })
         .catch((e) => {
           // 云端说还不是会员（本机缓存是旧的）：按未注册处理
-          if (e.code === 'not_member') { store.setPendingPlan(input); go('join'); return; }
+          if (e.code === 'not_member') { store.setPendingPlan(input); pendingAction.clear(); go('join'); return; }
           wx.showToast({ title: messages.plan.saveFailed, icon: 'none' });
         })
         .then(() => {
@@ -285,6 +288,7 @@ Page({
     } else {
       // 未注册：先记下输入，注册完成后再保存
       store.setPendingPlan(input);
+      pendingAction.clear();
       go('join');
     }
   },

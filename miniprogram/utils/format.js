@@ -21,9 +21,17 @@ function moment(ms) {
   return p.m + '月' + p.d + '日 ' + two(p.h) + ':' + two(p.min);
 }
 
-/** 3月1日 10:00 – 3月5日 18:00；只有一头时只写那一头 */
+/**
+ * 3月1日 10:00 到 3月5日 18:00（范围写「到」，不用破折号）。
+ * 只有开始时写「3月1日 10:00 起」，只有结束时写「3月5日 18:00 截止」，免得看起来像是只在那一刻
+ */
 function range(from, to) {
-  return [moment(from), moment(to)].filter(Boolean).join(' – ');
+  const a = moment(from);
+  const b = moment(to);
+  if (a && b) return a + ' 到 ' + b;
+  if (a) return a + ' 起';
+  if (b) return b + ' 截止';
+  return '';
 }
 
 /** 把文案里的方括号占位换成实际的值：fill('报名 [开放时间] 开始', { 开放时间: '3月1日 10:00' }) */

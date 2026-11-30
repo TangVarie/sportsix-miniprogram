@@ -44,9 +44,10 @@ exports.main = async () => {
   for (const e of await listEvents(now, deadline)) {
     if (Date.now() >= deadline) break;
     const opensAt = ms(e.memberSignupStart) || ms(e.signupStart);
-    // 还没开放的不发；报名已经结束的也不再补发
+    // 还没开放的不发；报名已经结束的也不再补发。
+    // 没有开放时间的（运营在有人点了「提醒我」之后把开放时间清空了）算已经开放，照发，不然这些人永远收不到
     const closesAt = Math.min(ms(e.signupEnd) || Infinity, ms(e.date) || Infinity);
-    if (!opensAt || opensAt > now || now >= closesAt) continue;
+    if ((opensAt && opensAt > now) || now >= closesAt) continue;
 
     // 领取过的记录不再是 sent: false，所以每次都从头取，直到取不到为止
     while (sent + failed < MAX_PER_RUN && Date.now() < deadline) {

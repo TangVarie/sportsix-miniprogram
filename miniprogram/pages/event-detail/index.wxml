@@ -87,7 +87,11 @@
   <view class="ed-bar">
     <view class="ed-bar__hint">{{state.key === 'not_open' ? detail.reminderHint : state.readOnly ? state.label : signed ? signedText : state.label}}</view>
     <view class="ed-bar__btns">
-      <view wx:if="{{state.canRemind || reminded}}" class="ed-btn ed-btn--ghost sx-pressable {{reminded ? 'ed-btn--done' : ''}}" hover-class="sx-press" bindtap="onRemind" aria-role="button" aria-disabled="{{!state.canRemind}}">
+      <view wx:if="{{calendar}}" class="ed-btn ed-btn--ghost sx-pressable" hover-class="sx-press" bindtap="onCalendar" aria-role="button">
+        <image class="ed-btn__icon" src="/assets/icons/cal-navy.svg" />
+        <text>{{detail.calendar.button}}</text>
+      </view>
+      <view wx:elif="{{state.canRemind || reminded}}" class="ed-btn ed-btn--ghost sx-pressable {{reminded ? 'ed-btn--done' : ''}}" hover-class="sx-press" bindtap="onRemind" aria-role="button" aria-disabled="{{!state.canRemind}}">
         <image class="ed-btn__icon" src="/assets/icons/bell-{{reminded ? 'grey' : 'navy'}}.svg" />
         <text>{{reminded ? remindedText : detail.buttons[0]}}</text>
       </view>

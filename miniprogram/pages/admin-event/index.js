@@ -347,6 +347,8 @@ Page({
     if (this.data.uploading) { toast(copy.errors.uploading_wait); return; }
     if (this.data.busy) return;
     const event = this.payload();
+    // 活动时间要选到几点：只选日期会按 0 点存，报名在前一晚就截止，当天一早就显示活动已开始
+    if (this.data.times.date.date && !this.data.times.date.time) { toast(copy.errors.missing_time); return; }
     // 先在本机拦一下必填项，省一次来回；云函数里还会再检查
     const invalid = admin.eventError(event) || admin.formError(event.form);
     if (invalid) { toast(copy.errors[invalid]); return; }

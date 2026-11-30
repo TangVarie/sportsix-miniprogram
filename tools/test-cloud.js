@@ -273,7 +273,7 @@ async function adminTests() {
   cloud.state.data.events = cloud.col('events').filter((e) => !/^bulk/.test(e._id));
 
   // 公告：没设过时是空的；保存后所有人打开小程序都能拿到；关掉就没有
-  eq((await call('adminNotice')).data.notice, { title: '', content: '', enabled: false }, '没设过公告');
+  eq((await call('adminNotice')).data.notice, { title: '', content: '', enabled: false, eventId: '', eventTitle: '', eventOver: false }, '没设过公告');
   eq((await call('adminSaveNotice', { notice: { enabled: true } })).code, 'missing_content', '开着的公告要有内容');
   r = await call('adminSaveNotice', { notice: { title: '双十一活动', content: '11 月 11 日起，\n会员下单有礼。', enabled: true } });
   eq(r.data.notice.enabled, true, '保存公告');
@@ -288,6 +288,32 @@ async function adminTests() {
   await call('adminSaveNotice', { notice: { title: '双十一活动', content: '改了一个字', enabled: false } });
   eq((await call('bootstrap')).data.notice, null, '关掉以后不再下发');
   eq((await call('adminNotice')).data.notice.content, '改了一个字', '关掉以后内容还在，下次可以接着改');
+
+  // 从活动「发公告」发的公告跟着活动：活动结束（开始后 24 小时）、取消或下架后不再弹，不用运营记着去关
+  eq((await call('adminSaveNotice', { notice: { title: '新活动', content: 'x', enabled: true, eventId: 'nope' } })).code, 'not_found', '跟着的活动要存在');
+  cloud.col('events').push({ _id: 'nt', type: '赛事', title: '公告活动', status: 'published', date: new Date(cloud.state.now + 2 * DAY), version: 1 });
+  const nt = cloud.col('events').find((e) => e._id === 'nt');
+  r = await call('adminSaveNotice', { notice: { title: '新活动', content: '公告活动上线了', enabled: true, eventId: 'nt' } });
+  eq([r.data.notice.eventId, r.data.notice.eventTitle, r.data.notice.eventOver], ['nt', '公告活动', false], '公告跟着活动');
+  eq((await call('bootstrap')).data.notice.content, '公告活动上线了', '活动还没结束：照常弹');
+  nt.status = 'draft';
+  eq((await call('bootstrap')).data.notice, null, '活动下架了：不再弹');
+  nt.status = 'published';
+  nt.cancelled = true;
+  eq((await call('bootstrap')).data.notice, null, '活动取消了：不再弹');
+  delete nt.cancelled;
+  const noticeNow = cloud.state.now;
+  cloud.state.now = nt.date.getTime() + DAY - 1;
+  ok((await call('bootstrap')).data.notice, '活动开始后 24 小时之内还弹');
+  cloud.state.now = nt.date.getTime() + DAY;
+  eq((await call('bootstrap')).data.notice, null, '活动结束（开始后 24 小时）：不再弹');
+  r = await call('adminNotice');
+  eq([r.data.notice.enabled, r.data.notice.eventTitle, r.data.notice.eventOver], [true, '公告活动', true], '后台看得到公告开着、跟着的活动已经结束');
+  r = await call('adminSaveNotice', { notice: { title: '新活动', content: '公告活动上线了', enabled: true, eventId: '' } });
+  eq([r.data.notice.eventId, (await call('bootstrap')).data.notice.content], ['', '公告活动上线了'], '保存时不带活动：改成一直弹');
+  cloud.state.now = noticeNow;
+  cloud.state.data.events = cloud.col('events').filter((e) => e._id !== 'nt');
+  await call('adminSaveNotice', { notice: { title: '双十一活动', content: '改了一个字', enabled: false } });
 
   // 积分调整：按会员编号或手机号找人，加减都记一笔
   cloud.state.openid = 'user-b';
@@ -575,7 +601,10 @@ async function interactTests() {
   eq([r.data.interaction.appId, r.data.interaction.path], ['wx0123456789abcdef', 'pages/index?x=1'], '或者 AppID 加路径');
   eq((await as('user-b', 'events')).data.live.length, 2, '两个开着的互动都有入口');
 
-  // 删除：关掉、不再列出，记录还在
+  // 删除：还有中了奖没领的不让删（删了中奖的人找不到领奖码），都领了以后关掉、不再列出，记录还在
+  eq((await call('adminDeleteInteraction', { id: id })).code, 'has_unredeemed', '还有没领的奖不让删');
+  ok(cloud.col('interactions').find((x) => x._id === id).deleted !== true, '没删');
+  for (const d of cloud.col('draws').filter((x) => x.interactionId === id && x.win && !x.redeemed)) await call('adminRedeem', { id: d._id });
   await call('adminDeleteInteraction', { id: id });
   eq((await call('adminInteractions')).data.interactions.some((x) => x.id === id), false, '删掉的不再列出');
   eq((await as('user-b', 'interaction', { id: id })).code, 'not_found', '删掉的扫码也进不来');
@@ -891,6 +920,8 @@ async function paidSignupTests() {
   cloud.state.sent.length = 0;
   await call('adminCancelSignup', { id: night, memberNo: '100002' });
   eq(cloud.state.sent.map((m) => [m.touser, m.templateId, m.page, m.data.thing1.value, m.data.thing4.value]), [['user-b', 'tmpl', 'pages/event-detail/index?id=' + night, '夜跑', '你的报名已取消，积分已退回']], '同意过订阅的人收到一条微信通知');
+  const fmt = require('../cloudfunctions/api/template.js').formatTime;
+  eq(cloud.state.sent[0].data.time3.value, fmt(cloud.state.now), '截止时间一栏填的是取消的时间，不是原来的报名截止时间');
   cloud.state.sent.length = 0;
   cloud.state.sendError = 43101;
   ok((await call('adminCancelSignup', { id: night, memberNo: '100003' })).ok, '没订阅的人照样能取消');
@@ -1234,6 +1265,14 @@ async function newsTests() {
   eq((await call('adminNotifyEvent', { id: 'nope' })).code, 'not_found', '活动不存在');
   eq((await call('adminNotifyEvent', { id: 'draft' })).code, 'not_published', '没上架的活动不能通知');
   eq((await call('adminNotifyEvent', { id: 'old' })).code, 'event_ended', '已经结束的活动不能通知');
+  const trialEv = cloud.col('events').find((e) => e._id === 'trial');
+  const trialEnd = trialEv.signupEnd;
+  trialEv.signupEnd = new Date(cloud.state.now - 1000);
+  eq((await call('adminNotifyEvent', { id: 'trial' })).code, 'signup_closed', '报名截止了的活动不通知（通知了也报不了名）');
+  trialEv.signupEnd = trialEnd;
+  trialEv.quota = 1; trialEv.signupCount = 1;
+  eq((await call('adminNotifyEvent', { id: 'trial' })).code, 'full', '名额满了的活动不通知');
+  delete trialEv.quota; trialEv.signupCount = 0;
   let r = await call('adminEvents');
   eq([r.data.newsWaiting, r.data.events.find((e) => e.id === 'race').notify], [2, null], '后台看到有 2 人订阅，活动还没通知过');
 
@@ -1501,6 +1540,12 @@ async function remindTests() {
   ok(bare.thing8.value === '详见活动详情' && bare.time3.value === bare.time7.value, '没填地点、截止时间时用兜底值，字段不为空');
   eq(cloud.col('reminders').filter((r) => r.status === 'sent').length, 2, '发完记成 sent');
   ok(cloud.col('reminders').find((r) => r._id === 'u1_old5').sent === false, '活动日期已过的不发');
+
+  // 有人点了「提醒我」之后，运营把开放时间清空了（改成上架即开放）：照发，不然这些人永远收不到
+  cloud.col('events').push({ _id: 'noopen', type: '赛事', title: '清空了开放时间', status: 'published', date: new Date(now + 3 * DAY) });
+  cloud.col('reminders').push({ _id: 'u3_noopen', openid: 'u3', eventId: 'noopen', templateId: 'tmpl', sent: false });
+  await cloud.run(() => remind.main());
+  eq(cloud.col('reminders').find((r) => r._id === 'u3_noopen').status, 'sent', '没有开放时间的已上架活动按已开放发提醒');
 }
 
 async function clientTests() {
@@ -1644,9 +1689,14 @@ async function clientTests() {
   await tick();
   eq([p.data.signed, lastCall('showToast').args.title], [false, '报名未开放'], '没开放时页面直接说明当前状态');
   cloud.state.now += DAY + HOUR;
+  // 点报名会先弹确认（不用积分的也弹）。预览环境的 showModal 不会点「确定」，这里换成会点的
+  const plainConfirm = env.wx.showModal;
+  env.wx.showModal = (o) => { env.wx.__calls.push({ api: 'showModal', args: o }); o.success({ confirm: true }); };
   await cloud.run(() => p.onSignup()); // 页面状态与云端使用同一测试时钟
   await tick();
+  env.wx.showModal = plainConfirm;
   ok(p.data.signed, '报名成功');
+  eq(lastCall('showModal').args.title, '确认报名', '报名前确认了一次');
   eq(lastCall('showToast').args.title, '报名成功', '报名成功有提示');
 
   // 我的：活动里先显示已报名
@@ -1801,6 +1851,9 @@ async function clientTests() {
   e3.tap('onMenu', { key: 'shield' });
   eq(callsOf(e3, 'navigateTo').slice(-1)[0].args.url, '/pages/admin/index', '点入口进后台');
 
+  // 「春季路跑」只有 1 个名额、前面已经报满了：名额满了的不能通知，这里放宽名额来测通知
+  const raceEv = cloud.col('events').find((x) => x._id === 'race');
+  raceEv.quota = 10;
   p = e3.openPage('pages/admin/index', {});
   await tick();
   ok(p.data.events.length >= 4 && !p.data.loading, '后台列出全部活动');
@@ -2052,13 +2105,20 @@ async function signupClientTests() {
   cloud.state.getError = null;
   eq([p.data.signed, lastToast(env), !!p.signing], [false, '积分不够，这场需要 5000 积分', false], '对不上云端时照本机的数提示，之后还能再点');
 
-  // 不用积分、也没填联系方式的活动：没有报名须知，不弹确认
+  // 不用积分、也没填联系方式的活动：没有报名须知，但点报名也要确认一次（防止误点占名额）。点「取消」就不报
   p = env.openPage('pages/event-detail/index', { id: 'trial' });
   await tick();
+  const confirming = env.wx.showModal;
+  env.wx.showModal = (o) => { env.wx.__calls.push({ api: 'showModal', args: o }); o.success({ confirm: false }); };
+  p.onSignup();
+  await tick();
+  env.wx.showModal = confirming;
+  eq([p.data.note, p.data.signed, calls(env, 'showModal').slice(-1)[0].args.content, !!cloud.col('signups').find((s) => s.openid === 'user-b' && s.eventId === 'trial')],
+    [null, false, '报名后不能自行取消，需要调整请联系我们。', false], '不用积分的活动：也先确认，点了取消就不报');
   const modals = calls(env, 'showModal').length;
   p.onSignup();
   await tick();
-  eq([p.data.note, p.data.signed, calls(env, 'showModal').length - modals], [null, true, 0], '不用积分的活动：没有报名须知，直接报上');
+  eq([p.data.signed, calls(env, 'showModal').length - modals], [true, 1], '不用积分的活动：确认后报上');
 
   // 管理员：名单页能看到他，取消他的报名
   env = start('user-a');
@@ -2073,7 +2133,8 @@ async function signupClientTests() {
   env.tap('onAnnounce', { id: climb });
   await tick();
   const n = cloud.col('settings').find((d) => d._id === 'notice');
-  eq([n.enabled, n.title, n.content.startsWith('「欢乐爬」上线了，') && n.content.endsWith('，上海 上海中心。到活动页查看和报名。'), lastToast(env)], [true, '新活动', true, '公告已发出'], '一键把活动发成公告');
+  eq([n.enabled, n.title, n.content.startsWith('「欢乐爬」上线了，') && n.content.endsWith('，上海 上海中心。到活动页查看和报名。'), lastToast(env), n.eventId], [true, '新活动', true, '公告已发出', climb], '一键把活动发成公告，公告跟着这场活动');
+  eq([p.data.notice.follow, p.data.notice.followText], [true, '这条公告跟着「欢乐爬」，活动结束、取消或下架后自动不再弹。关掉这项就一直弹。'], '公告页上显示跟着哪场活动');
   // 加到往期：切到往期，名称、年份、头图带进表单
   env.tap('onToPast', { id: 'old' });
   await tick();
@@ -2103,7 +2164,7 @@ async function signupClientTests() {
   env = start('user-b');
   await tick();
   await tick();
-  eq(calls(env, 'showModal').map((m) => m.args.title), ['报名已取消', '活动取消', '新活动'], '被取消的人下次打开小程序：消息逐条弹出来，然后才是公告');
+  eq(calls(env, 'showModal').map((m) => m.args.title), ['报名已取消', '活动取消'], '被取消的人下次打开小程序：消息逐条弹出来。从这场活动发的公告，活动取消后不再弹');
   ok(cloud.col('inbox').filter((m) => m.openid === 'user-b').every((m) => m.read === true), '看过的标成已读');
   env = start('user-b');
   await tick();
@@ -2354,13 +2415,13 @@ async function privacyTests() {
 
   // 检查：只数，不改，也不记
   let r = await revoke({ scope: 'phone', openids: [C, NOBODY], check: true });
-  eq(r.data, { scope: 'phone', check: true, total: 2, found: 1 }, '检查：两个里有一个是会员');
+  eq(r.data, { scope: 'phone', check: true, total: 2, found: 1, missing: [] }, '检查：两个里有一个是会员');
   ok(member(C).phone === '13700002222' && cloud.state.absent.privacy_log, '检查不改数据，也不记处理记录');
 
   // 撤回手机号：只删手机号，会员、编号、积分、报名都在
   const before = Object.assign({}, member(C));
   r = await revoke({ scope: 'phone', openids: [C, C, NOBODY] });
-  eq(r.data, { scope: 'phone', check: false, total: 2, found: 1 }, '重复的只算一个');
+  eq(r.data, { scope: 'phone', check: false, total: 2, found: 1, missing: [] }, '重复的只算一个');
   ok(!('phone' in member(C)) && !('countryCode' in member(C)), '手机号和区号删掉了');
   eq([member(C).memberNo, member(C).points, member(C).nickname], [before.memberNo, before.points, before.nickname], '会员编号、积分、昵称不动');
   r = await as(C, 'bootstrap');
@@ -2412,6 +2473,25 @@ async function privacyTests() {
   ok(member(E) && mine('draws', E).length === 1, '没删完时会员还在，剩下的下次接着删');
   eq((await revoke({ scope: 'cancel', openids: [E] })).data.found, 1, '再处理一次删完');
   ok(!member(E) && !mine('draws', E).length, '全删了');
+
+  // 找客服要求注销的会员：运营只知道会员编号，按编号找到人再全删
+  const noC = member(C).memberNo;
+  const nos = (n) => Array.from({ length: n }, (v, i) => String(800001 + i));
+  eq((await revoke({ scope: 'cancel', memberNos: [noC, '12'] })).code, 'bad_member_no', '有一个不像会员编号就整批不处理');
+  eq((await revoke({ scope: 'cancel', memberNos: nos(11) })).code, 'too_many', '按编号注销一次也最多 10 个');
+  eq((await revoke({ scope: 'cancel', openids: many(6), memberNos: nos(5) })).code, 'too_many', 'OpenID 和编号加起来最多 10 个');
+  eq((await revoke({ scope: 'cancel', memberNos: [member(A).memberNo] })).code, 'self', '按编号也不能删自己');
+  ok(member(C), '被拦下时谁都没删');
+  r = await revoke({ scope: 'cancel', memberNos: [noC, noC, '999999'], check: true });
+  eq([r.data.total, r.data.found, r.data.missing], [2, 1, ['999999']], '检查：去掉重复，说清哪个编号没找到');
+  ok(member(C) && mine('signups', C).length === 1, '检查不删');
+  r = await revoke({ scope: 'cancel', memberNos: [noC, '999999'] });
+  eq([r.data.total, r.data.found, r.data.missing], [2, 1, ['999999']], '按会员编号注销');
+  ok(!member(C) && !JSON.stringify(cloud.state.data).includes(C), '他在小程序里的东西全删了');
+  eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 0, '他的报名名额也让出来了');
+  r = await admin('adminPrivacyLog');
+  eq([r.data.list[0].scope, r.data.list[0].total, r.data.list[0].found, r.data.list[0].source], ['cancel', 2, 1, 'admin'], '按编号处理的也记一条');
+  ok(!JSON.stringify(cloud.col('privacy_log')).includes(noC), '处理记录里不记会员编号');
 }
 
 /** 收微信的消息推送（wxpush）：验签、解密，撤回手机号、昵称、注销自动处理 */
