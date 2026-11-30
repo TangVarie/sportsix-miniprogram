@@ -1,0 +1,47 @@
+<view class="page" style="--sx-safe-top: {{safeTop}}px">
+  <view class="gf-header sx-grid-bg sx-in">
+    <view class="gf-back" bindtap="onBack" aria-role="button" aria-label="{{clientCopy.back}}">
+      <image class="gf-back__icon" src="/assets/icons/back-white.svg" />
+    </view>
+    <view class="gf-header__text">
+      <text class="sx-eyebrow gf-header__eyebrow">{{copy.eyebrow}}</text>
+      <view class="gf-header__title sx-rise">{{copy.title}}</view>
+      <view wx:if="{{giftsLoaded}}" class="gf-header__count sx-rise" style="animation-delay: .1s">
+        <text class="gf-header__num sx-num">{{waiting}}</text>
+        <text class="gf-header__unit">{{copy.waitingUnit}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="gf-body">
+    <view class="gf-note">
+      <image class="gf-note__icon" src="/assets/icons/ticket-navy.svg" />
+      <text class="gf-note__text">{{copy.note}}</text>
+    </view>
+
+    <view wx:if="{{loadError}}" class="gf-status">
+      <text>{{giftsLoaded ? clientCopy.stale : clientCopy.loadFailed}}</text>
+      <view class="gf-status__retry" bindtap="onRetry" aria-role="button">{{clientCopy.retry}}</view>
+    </view>
+    <!-- 等云端返回时的占位块 -->
+    <view wx:if="{{loading && !giftsLoaded}}">
+      <view wx:for="{{[0, 1]}}" wx:key="*this" class="gf-skel sx-skeleton"></view>
+    </view>
+    <view wx:elif="{{gifts.length}}" class="gf-list">
+      <view wx:for="{{gifts}}" wx:key="id" class="gf-card {{item.expired ? 'gf-card--off' : ''}}">
+        <view class="gf-card__title">{{item.title}}</view>
+        <text class="gf-card__note">{{item.note}}</text>
+        <view wx:if="{{item.claimed}}" class="gf-code">
+          <view class="gf-code__text">
+            <text class="gf-code__label">{{copy.codeLabel}}</text>
+            <text class="gf-code__value" user-select="{{true}}">{{item.code}}</text>
+          </view>
+          <view class="gf-code__copy sx-pressable" hover-class="sx-press" data-code="{{item.code}}" bindtap="onCopy" aria-role="button">{{copy.copy}}</view>
+        </view>
+        <view wx:elif="{{!item.expired}}" class="gf-claim sx-pressable {{item.claiming ? 'gf-claim--busy' : ''}}" hover-class="sx-press" data-id="{{item.id}}" bindtap="onClaim" aria-role="button" aria-disabled="{{item.claiming}}">{{item.claiming ? copy.claiming : copy.claim}}</view>
+        <text wx:if="{{item.meta}}" class="gf-card__meta">{{item.meta}}</text>
+      </view>
+    </view>
+    <view wx:elif="{{!loadError && giftsLoaded}}" class="gf-empty">{{copy.empty}}</view>
+  </view>
+</view>

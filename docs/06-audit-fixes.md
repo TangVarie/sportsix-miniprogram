@@ -65,7 +65,7 @@
 
 ### 3. 检查数据库权限和索引
 
-- 所有集合的权限都设成「所有用户不可读写」，只经云函数访问。`members`、`events`、`signups`、`reminders`、`plans` 要手动建。其余集合由云函数第一次用到时自己建，建好后回控制台核对一遍权限，包括 `counters`、`point_logs`、`settings`、`admin_web`、`inbox`、`inbox_sends`、`news_subs`、`subscription_batches`、`past_events`、`interactions`、`draws`、`draw_users`、`draw_codes`、`privacy_log`。`subscription_batches` 可以提前建。
+- 所有集合的权限都设成「所有用户不可读写」，只经云函数访问。`members`、`events`、`signups`、`reminders`、`plans` 要手动建。其余集合由云函数第一次用到时自己建，建好后回控制台核对一遍权限，包括 `counters`、`point_logs`、`settings`、`admin_web`、`inbox`、`inbox_sends`、`gifts`、`gift_codes`、`gift_grants`、`news_subs`、`subscription_batches`、`past_events`、`interactions`、`draws`、`draw_users`、`draw_codes`、`privacy_log`。`subscription_batches` 可以提前建。
 - 确认实际查询要用的索引：
   - 活动 `status + date`
   - 个人报名和提醒 `openid + createdAt`
@@ -73,6 +73,7 @@
   - 提醒 `eventId + sent`
   - 订阅任务 `job + sent`
   - 站内消息 `openid + read`、`sendId + read`
+  - 礼品 `gift_grants` 的 `openid + createdAt`、`openid + claimed`、`giftId + claimed`，`gift_codes` 的 `giftId + takenBy`
   - 会员 `memberNo`、`phone`
 - 索引和生产权限要在控制台里改，代码里没有改。
 
@@ -98,6 +99,7 @@
 - **站内消息**：在电脑端给自己的会员编号或手机号发一条，重新打开小程序，应该弹出来。
 - **报名**：不用积分的活动点报名也会弹确认。报名后点「加到日历」，第一次会先请求日历权限。
 - **公告**：从活动一键发公告，把活动下架，重新打开小程序不再弹。
+- **礼品**：建一份「每人一个不同的码」的礼品，加两个码，发给自己，同时留站内消息。重新打开小程序，弹窗点「去看看」到「我的礼品」，领取、复制。「我的」菜单上的「N 份待领取」领完后消失。
 
 ### 7. 发布后观察
 
@@ -117,7 +119,7 @@
 | #28 | 站内消息，按会员编号发 | ✓ | | ✓ | ✓ | |
 | #29 | 报名后加到日历 | | | | | ✓ |
 | #30 | 按品牌方的决定改五处 | ✓ | ✓ | | ✓ | ✓ |
-| #31 | 站内消息也认手机号，这份发布顺序 | ✓ | | | ✓ | |
+| #31 | 站内消息也认手机号；礼品（我的礼品、电脑端发放）；这份发布顺序 | ✓ | | ✓ | ✓ | ✓ |
 
 旧补给计划保留兼容路径；新计划保存完整快照。会员赠分迁移会在会员进入时补齐标记与漏记流水，已领过的积分不会再赠送。提醒兼容没有批次字段的旧记录。
 

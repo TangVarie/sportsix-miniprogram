@@ -228,6 +228,10 @@
   /* 站内消息 */
   .ib-import { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .cell-text { min-width: 200px; max-width: 360px; white-space: normal; word-break: break-word; }
+
+  /* 礼品 */
+  .gf-manage__title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -257,6 +261,7 @@
       <button class="nav__item" data-tab="past" type="button">往期赛事</button>
       <button class="nav__item" data-tab="notice" type="button">公告</button>
       <button class="nav__item" data-tab="inbox" type="button">站内消息</button>
+      <button class="nav__item" data-tab="gifts" type="button">礼品</button>
       <button class="nav__item" data-tab="members" type="button">会员</button>
       <button class="nav__item" data-tab="points" type="button">积分</button>
       <button class="nav__item" data-tab="privacy" type="button">撤回授权</button>
@@ -432,6 +437,84 @@
           </table>
           <div id="ib-empty" class="empty" hidden>还没有发过</div>
         </div>
+      </div>
+    </section>
+
+    <!-- 礼品：建礼品、加兑换码、发给指定的会员；会员在小程序「我的礼品」里领 -->
+    <section id="tab-gifts" hidden>
+      <div class="head">
+        <div>
+          <h1 class="head__title">礼品</h1>
+          <p class="hint" style="margin-top: 4px; max-width: 760px">发给会员的兑换码，比如在网店换购商品的码。会员在小程序「我的 → 我的礼品」里点「领取」拿到码。发的时候可以同时留一条站内消息，打开小程序时弹出来，点「去看看」直接到礼品页。领礼品不能和订阅消息挂钩：运营规范不允许订阅后给奖励，也不允许订阅后才能继续。</p>
+        </div>
+        <div class="head__tools"><button id="gf-new" class="btn" type="button">新建礼品</button></div>
+      </div>
+      <form id="gf-form" class="panel" hidden style="margin-bottom: 16px">
+        <h2 id="gf-form-title" class="panel__title"></h2>
+        <label class="field"><span class="field__label">名称</span>
+          <input id="gf-title" class="input" maxlength="20" placeholder="比如 能量胶PRO 换购券，会员能看到"></label>
+        <label class="field"><span class="field__label">怎么用</span>
+          <textarea id="gf-note" class="textarea textarea--short" maxlength="300" placeholder="写清楚在哪里、怎么用这个码，有效期到什么时候。会员能看到，最多 300 个字"></textarea></label>
+        <div class="field"><span class="field__label">兑换码</span>
+          <div class="seg" id="gf-mode">
+            <button class="seg__btn seg__btn--on" data-mode="unique" type="button">每人一个不同的码</button>
+            <button class="seg__btn" data-mode="shared" type="button">所有人同一个码</button>
+          </div>
+          <p id="gf-mode-hint" class="hint"></p>
+        </div>
+        <label id="gf-shared-field" class="field" hidden><span class="field__label">大家共用的码</span>
+          <input id="gf-shared" class="input" maxlength="64" placeholder="中间不能有空格"></label>
+        <label class="field"><span class="field__label">领取截止</span>
+          <input id="gf-end" class="input" type="datetime-local" style="max-width: 280px">
+          <span class="hint" style="display: block">不填就一直能领。过了这个时间，没领的人领不了，这份礼品也不能再发。已经领到的码照样能看到。</span></label>
+        <div class="ops" style="margin-top: 18px">
+          <button id="gf-save" class="btn" type="submit">保存</button>
+          <button id="gf-cancel" class="btn btn--line" type="button">取消</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>礼品</th><th>兑换码</th><th>领取截止</th><th>发了</th><th>领了</th><th>操作</th></tr></thead>
+          <tbody id="gf-rows"></tbody>
+        </table>
+        <div id="gf-empty" class="empty" hidden>还没有礼品，点右上角「新建礼品」</div>
+      </div>
+      <div id="gf-manage" hidden>
+        <div id="gf-codes-panel" class="panel" style="margin-top: 16px">
+          <div class="panel__title">加兑换码 · <span id="gf-codes-name"></span></div>
+          <textarea id="gf-codes" class="textarea textarea--short" placeholder="一行一个兑换码" aria-label="兑换码"></textarea>
+          <div class="ib-import">
+            <button id="gf-codes-pick" class="btn btn--line btn--small" type="button">从表格导入</button>
+            <input id="gf-codes-file" type="file" accept=".xlsx,.csv,.txt" hidden>
+            <span id="gf-codes-count" class="hint" style="margin: 0"></span>
+          </div>
+          <p class="hint">表里有一列标题叫「兑换码」「优惠码」「券码」就只读那一列，没有的话读每行的第一格。已经加过的码不会再加。码在会员点「领取」时才分给他，没来领的人不占码。</p>
+          <button id="gf-codes-add" class="btn" type="button" style="margin-top: 12px">添加</button>
+          <p id="gf-codes-result" class="hint" hidden></p>
+        </div>
+        <form id="gf-issue" class="panel">
+          <div class="panel__title">发给会员 · <span id="gf-issue-name"></span></div>
+          <div class="field"><span class="field__label">发给谁</span>
+            <textarea id="gf-to" class="textarea textarea--short" placeholder="会员编号或手机号，一行一个，也可以用逗号、空格隔开" aria-label="会员编号或手机号"></textarea>
+            <div class="ib-import">
+              <button id="gf-to-pick" class="btn btn--line btn--small" type="button">从表格导入</button>
+              <input id="gf-to-file" type="file" accept=".xlsx,.csv,.txt" hidden>
+              <span id="gf-to-count" class="hint" style="margin: 0"></span>
+            </div>
+            <p id="gf-to-note" class="hint" hidden></p>
+            <p class="hint">和「站内消息」一样，认会员编号和手机号，表格里有「会员编号」「手机号」「联系电话」这类列就只读这几列。已经有这份礼品的人不会再发。</p>
+          </div>
+          <label class="check"><input id="gf-msg-on" type="checkbox" checked> 同时留一条站内消息</label>
+          <div id="gf-msg" style="margin-top: 12px">
+            <label class="field"><span class="field__label">消息标题</span><input id="gf-msg-title" class="input" maxlength="20"></label>
+            <label class="field"><span class="field__label">消息内容</span><textarea id="gf-msg-content" class="textarea textarea--short" maxlength="200"></textarea></label>
+          </div>
+          <div class="pv-btns">
+            <button id="gf-check" class="btn btn--navy" type="button">检查</button>
+            <button id="gf-send" class="btn" type="submit">发放</button>
+          </div>
+          <p id="gf-result" class="hint" hidden></p>
+        </form>
       </div>
     </section>
 
@@ -854,6 +937,16 @@
     prize_has_winners: '已经有人抽中的奖品不能删，有人中过奖的大转盘也不能改成别的类型。不想再抽出来的话，把数量改成已经抽中的数',
     code_failed: '小程序码没生成出来。正式版要等带互动页面的版本发布后才能生成',
     closed: '这个互动已经关掉了',
+    // 礼品
+    missing_note: '请写怎么用',
+    bad_code_mode: '请选择兑换码的方式',
+    missing_shared_code: '请填大家共用的码',
+    bad_gift_code: '有一个兑换码不对：中间不能有空格，最长 64 个字',
+    bad_end: '领取截止时间不对',
+    missing_codes: '请填兑换码',
+    shared_code: '这份礼品所有人用同一个码，不用加码',
+    mode_locked: '已经有人领了或已经加了码，不能再改兑换码的方式',
+    ended: '已经过了领取截止时间，不能再发',
     // 站内消息
     missing_message: '请填写标题和内容',
     missing_member_nos: '请填写会员编号',
@@ -997,6 +1090,7 @@
     $('ix-rows').textContent = '';
     resetPrivacy();
     resetInbox();
+    resetGifts();
   }
 
   function showLogin(message) {
@@ -1044,7 +1138,7 @@
   });
 
   /* ---------- 切换分区 ---------- */
-  var TABS = ['events', 'interact', 'past', 'notice', 'inbox', 'members', 'points', 'privacy'];
+  var TABS = ['events', 'interact', 'past', 'notice', 'inbox', 'gifts', 'members', 'points', 'privacy'];
   function switchTab(tab) {
     TABS.forEach(function (t) { $('tab-' + t).hidden = t !== tab; });
     Array.prototype.forEach.call($('nav').children, function (b) {
@@ -1057,6 +1151,7 @@
     if (tab === 'members') loadMembers();
     if (tab === 'privacy') loadPrivacyLog();
     if (tab === 'inbox') loadInboxSends();
+    if (tab === 'gifts') loadGifts();
   }
   $('nav').addEventListener('click', function (e) {
     var tab = e.target.getAttribute && e.target.getAttribute('data-tab');
@@ -3280,6 +3375,385 @@
   $('ib-form').addEventListener('submit', function (e) { e.preventDefault(); runInbox(false); });
   previewInbox();
   syncInbox();
+
+  /* ---------- 礼品 ---------- */
+  var GIFT_CODES_BATCH = 500; // 一次交给云端多少个码，和云函数的 GIFT_CODES_MAX 一样
+  var gifts = [];
+  var giftSeq = 0;
+  var giftForm = null;     // 正在编辑的礼品：{ id, version, locked }，新建时 id 为空；表单关着时是 null
+  var giftMode = 'unique';
+  var giftSaving = false;
+  var giftSel = null;      // 下面「加兑换码」「发给会员」对的是哪一份
+  var giftBusy = false;    // 正在加码或发放
+  var giftOperation = null; // 发放的操作编号：礼品、收件人以外的内容（消息）没改，重试和补人用同一个编号
+  var GIFT_MODE_HINT = {
+    unique: '先在下面「加兑换码」里把码加进来，会员点「领取」时每人分到一个不同的码。',
+    shared: '所有领取的人拿到同一个码。'
+  };
+  function giftById(id) { return gifts.filter(function (g) { return g.id === id; })[0] || null; }
+  function setGiftMode(mode) {
+    giftMode = mode;
+    Array.prototype.forEach.call($('gf-mode').children, function (b) {
+      b.className = 'seg__btn' + (b.getAttribute('data-mode') === mode ? ' seg__btn--on' : '');
+    });
+    $('gf-shared-field').hidden = mode !== 'shared';
+    $('gf-mode-hint').textContent = (giftForm && giftForm.locked ? '已经有人领了或已经加了码，不能再改。' : '') + GIFT_MODE_HINT[mode];
+  }
+  /** 码那一栏：每人不同的写一共几个、还剩几个，不够没领的人分时标出来 */
+  function giftCodesText(g) {
+    if (g.codeMode === 'shared') return '所有人同一个：' + g.sharedCode;
+    return '每人不同，共 ' + g.codes + ' 个，剩 ' + g.codesFree + ' 个';
+  }
+  function giftShort(g) { return g.granted - g.claimed > g.codesFree && g.codeMode === 'unique'; }
+  function renderGifts() {
+    var body = $('gf-rows');
+    body.textContent = '';
+    gifts.forEach(function (g) {
+      var tr = el('tr');
+      var name = el('td', 'cell-text');
+      name.appendChild(el('div', 'cell-title__name', g.title));
+      name.appendChild(el('div', 'cell-sub', g.note.length > 40 ? g.note.slice(0, 40) + '…' : g.note));
+      tr.appendChild(name);
+      var codes = el('td', '', giftCodesText(g));
+      if (giftShort(g)) codes.appendChild(el('span', 'chip chip--warn', '码不够'));
+      tr.appendChild(codes);
+      var end = el('td', '', g.endAt ? moment(g.endAt) : '不限');
+      if (g.endAt && g.endAt < Date.now()) end.appendChild(el('span', 'chip chip--off', '已截止'));
+      tr.appendChild(end);
+      tr.appendChild(el('td', '', g.granted + ' 人'));
+      tr.appendChild(el('td', '', g.claimed + ' 人'));
+      var ops = el('td');
+      var box = el('div', 'ops');
+      [['edit', '编辑'], ['manage', '发放'], ['export', '导出名单']].forEach(function (x) {
+        var b = el('button', 'link', x[1]);
+        b.type = 'button';
+        b.setAttribute('data-gift', g.id);
+        b.setAttribute('data-op', x[0]);
+        box.appendChild(b);
+      });
+      ops.appendChild(box);
+      tr.appendChild(ops);
+      body.appendChild(tr);
+    });
+    $('gf-empty').hidden = gifts.length > 0;
+    // 下面开着的那一份：名字跟着更新，没了就收起来
+    if (giftSel && !giftById(giftSel)) closeGiftManage();
+    if (giftSel) syncGiftManage();
+  }
+  function loadGifts() {
+    var mine = ++giftSeq;
+    return call('adminGifts').then(function (d) {
+      if (mine !== giftSeq) return;
+      gifts = d.gifts || [];
+      renderGifts();
+    }).catch(function (e) { if (mine === giftSeq && e.code !== 'web_expired') toast(errorText(e), true); });
+  }
+  function openGiftForm(g) {
+    giftForm = { id: g ? g.id : '', version: g ? g.version : 0, locked: !!(g && (g.claimed || g.codes)) };
+    $('gf-form-title').textContent = g ? '编辑礼品' : '新建礼品';
+    $('gf-title').value = g ? g.title : '';
+    $('gf-note').value = g ? g.note : '';
+    $('gf-shared').value = g ? g.sharedCode : '';
+    $('gf-end').value = g && g.endAt ? toInput(g.endAt) : '';
+    Array.prototype.forEach.call($('gf-mode').children, function (b) { b.disabled = giftForm.locked; });
+    setGiftMode(g ? g.codeMode : 'unique');
+    $('gf-form').hidden = false;
+    $('gf-title').focus();
+  }
+  function closeGiftForm() {
+    giftForm = null;
+    $('gf-form').hidden = true;
+  }
+  $('gf-new').addEventListener('click', function () { openGiftForm(null); });
+  $('gf-cancel').addEventListener('click', closeGiftForm);
+  $('gf-mode').addEventListener('click', function (e) {
+    var mode = e.target.getAttribute && e.target.getAttribute('data-mode');
+    if (mode && giftForm && !giftForm.locked) setGiftMode(mode);
+  });
+  $('gf-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!giftForm || giftSaving) return;
+    var gift = { title: $('gf-title').value, note: $('gf-note').value, codeMode: giftMode, sharedCode: $('gf-shared').value.trim(), endAt: fromInput($('gf-end').value) };
+    if (!gift.title.trim()) { toast(ERRORS.missing_title, true); $('gf-title').focus(); return; }
+    if (!gift.note.trim()) { toast(ERRORS.missing_note, true); $('gf-note').focus(); return; }
+    if (giftMode === 'shared' && !gift.sharedCode) { toast(ERRORS.missing_shared_code, true); $('gf-shared').focus(); return; }
+    var form = giftForm;
+    giftSaving = true;
+    $('gf-save').disabled = true;
+    call('adminSaveGift', form.id ? { id: form.id, version: form.version, gift: gift } : { gift: gift }).then(function () {
+      toast('已保存');
+      if (giftForm === form) closeGiftForm();
+      return loadGifts();
+    }).catch(function (err) {
+      if (err.code === 'web_expired') return;
+      // 别人刚改过：留着填好的内容，重新读一遍列表，拿到新的版本再存
+      if (err.code === 'conflict') { toast('这份礼品刚被改过，已重新读取，请核对后再保存', true); return loadGifts().then(function () { var g = giftById(form.id); if (g && giftForm === form) form.version = g.version; }); }
+      toast(errorText(err), true);
+    }).then(function () { giftSaving = false; $('gf-save').disabled = false; });
+  });
+
+  /* 加兑换码、发给会员 */
+  function giftResult(id, text) { $(id).textContent = text; $(id).hidden = !text; }
+  function giftCodesIn() {
+    var out = [];
+    $('gf-codes').value.split(/[\s,，;；]+/).forEach(function (s) { s = cellText(s); if (s && out.indexOf(s) < 0) out.push(s); });
+    return out;
+  }
+  function giftRecipients() {
+    var got = { nos: [], phones: [], bad: [] };
+    tokensOf($('gf-to').value).forEach(function (t) {
+      if (!addRecipient(got, t) && /\d/.test(t) && got.bad.indexOf(t) < 0) got.bad.push(t);
+    });
+    return got;
+  }
+  function defaultGiftMessage(g) {
+    $('gf-msg-title').value = '你有一份礼品';
+    $('gf-msg-content').value = '「' + g.title + '」已经放进「我的 → 我的礼品」，打开小程序就能领取。';
+  }
+  function syncGiftManage() {
+    var g = giftById(giftSel);
+    if (!g) return;
+    $('gf-codes-name').textContent = g.title + '（' + giftCodesText(g) + '）';
+    $('gf-issue-name').textContent = g.title;
+    $('gf-codes-panel').hidden = g.codeMode !== 'unique';
+    var codes = giftCodesIn();
+    $('gf-codes-count').textContent = codes.length ? '认出 ' + codes.length + ' 个码' : '';
+    var got = giftRecipients();
+    var text = got.nos.length || got.phones.length ? '认出 ' + recipientsText(got.nos.length, got.phones.length).replace('和 ', '、') : '';
+    if (got.bad.length) text += (text ? '，' : '') + got.bad.length + ' 个认不出来，不会发：' + listNos(got.bad);
+    $('gf-to-count').textContent = text;
+    $('gf-to-count').className = 'hint' + (got.bad.length ? ' hint--bad' : '');
+    $('gf-msg').hidden = !$('gf-msg-on').checked;
+    ['gf-codes', 'gf-codes-pick', 'gf-codes-add', 'gf-to', 'gf-to-pick', 'gf-msg-on', 'gf-msg-title', 'gf-msg-content', 'gf-check', 'gf-send'].forEach(function (id) { $(id).disabled = giftBusy; });
+  }
+  function openGiftManage(g) {
+    if (giftBusy) return;
+    if (giftSel !== g.id) {
+      giftSel = g.id;
+      giftOperation = null;
+      $('gf-codes').value = '';
+      $('gf-to').value = '';
+      $('gf-msg-on').checked = true;
+      defaultGiftMessage(g);
+      giftResult('gf-codes-result', '');
+      giftResult('gf-result', '');
+      $('gf-to-note').hidden = true;
+    }
+    $('gf-manage').hidden = false;
+    syncGiftManage();
+    $('gf-manage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeGiftManage() {
+    giftSel = null;
+    giftOperation = null;
+    $('gf-manage').hidden = true;
+  }
+  function exportGift(g) {
+    call('adminGiftGrants', { id: g.id }).then(function (d) {
+      var rows = [['会员编号', '昵称', '手机号', '状态', '兑换码', '发放时间', '领取时间']];
+      (d.grants || []).forEach(function (x) {
+        rows.push([x.memberNo, x.nickname, x.phoneMasked, x.claimed ? '已领' : '没领', x.code, moment(x.createdAt), moment(x.claimedAt)]);
+      });
+      downloadCsv('礼品名单-' + g.title + '.csv', rows);
+      if (d.more) toast('人太多，只导出了前 2000 位', true);
+    }).catch(function (e) { if (e.code !== 'web_expired') toast(errorText(e), true); });
+  }
+  $('gf-rows').addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-gift');
+    var g = id && giftById(id);
+    if (!g) return;
+    var op = e.target.getAttribute('data-op');
+    if (op === 'edit') openGiftForm(g);
+    if (op === 'manage') openGiftManage(g);
+    if (op === 'export') exportGift(g);
+  });
+  ['gf-codes', 'gf-to', 'gf-msg-title', 'gf-msg-content'].forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      if (id === 'gf-codes') giftResult('gf-codes-result', ''); else giftResult('gf-result', '');
+      syncGiftManage();
+    });
+  });
+  $('gf-msg-on').addEventListener('change', syncGiftManage);
+
+  /** 从表里挑兑换码：前 20 行里有标题叫「兑换码」「优惠码」「券码」「code」的列就只读这一列，没有就读每行的第一格 */
+  function pickCodes(tables) {
+    var out = [];
+    var column = false;
+    var add = function (v) { var s = cellText(v); if (s && out.indexOf(s) < 0) out.push(s); };
+    tables.forEach(function (rows) {
+      for (var r = 0; r < Math.min(rows.length, 20); r++) {
+        var row = rows[r] || [];
+        for (var c = 0; c < row.length; c++) {
+          if (!/^(兑换码|优惠码|券码|code)$/i.test(cellText(row[c]).replace(/\s/g, ''))) continue;
+          column = true;
+          for (var k = r + 1; k < rows.length; k++) add((rows[k] || [])[c]);
+          return;
+        }
+      }
+    });
+    if (!column) tables.forEach(function (rows) { rows.forEach(function (row) { add((row || []).filter(function (v) { return cellText(v); })[0]); }); });
+    return { codes: out, column: column };
+  }
+  function importInto(fileInput, apply) {
+    var file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file || giftBusy) return;
+    var sel = giftSel;
+    readTable(file).then(function (tables) {
+      if (sel !== giftSel || giftBusy) return;
+      apply(file, tables);
+      syncGiftManage();
+    }).catch(function (e) { toast(TABLE_ERRORS[e && e.code] || TABLE_ERRORS.bad_table, true); });
+  }
+  $('gf-codes-pick').addEventListener('click', function () { $('gf-codes-file').click(); });
+  $('gf-codes-file').addEventListener('change', function () {
+    importInto(this, function (file, tables) {
+      var got = pickCodes(tables);
+      if (!got.codes.length) { giftResult('gf-codes-result', '「' + file.name + '」里没有读到兑换码'); return; }
+      var have = giftCodesIn();
+      var fresh = got.codes.filter(function (c) { return have.indexOf(c) < 0; });
+      var box = $('gf-codes');
+      if (fresh.length) box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n' : '') + fresh.join('\n');
+      giftResult('gf-codes-result', '从「' + file.name + '」' + (got.column ? '的兑换码那一列' : '每行的第一格') + '读到 ' + got.codes.length + ' 个码' +
+        (got.column ? '' : '，表里没有「兑换码」这一列，请核对第一格是不是码'));
+    });
+  });
+  $('gf-to-pick').addEventListener('click', function () { $('gf-to-file').click(); });
+  $('gf-to-file').addEventListener('change', function () {
+    importInto(this, function (file, tables) {
+      var got = pickRecipients(tables);
+      var count = got.nos.length + got.phones.length;
+      var note = $('gf-to-note');
+      note.hidden = false;
+      if (!count) { note.textContent = '「' + file.name + '」里没有找到会员编号或手机号'; return; }
+      var have = giftRecipients();
+      var fresh = got.nos.filter(function (x) { return have.nos.indexOf(x) < 0; }).concat(got.phones.filter(function (x) { return have.phones.indexOf(x) < 0; }));
+      var box = $('gf-to');
+      if (fresh.length) box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n' : '') + fresh.join('\n');
+      note.textContent = '从「' + file.name + '」读到 ' + recipientsText(got.nos.length, got.phones.length) +
+        (got.columns.length ? '' : '。表里没有「会员编号」或手机号这样的列，是把所有编号和手机号认出来的，发之前请核对');
+    });
+  });
+
+  $('gf-codes-add').addEventListener('click', function () {
+    var g = giftById(giftSel);
+    if (!g || giftBusy) return;
+    var codes = giftCodesIn();
+    if (!codes.length) { toast(ERRORS.missing_codes, true); $('gf-codes').focus(); return; }
+    var mine = giftSeq;
+    var done = 0;
+    var sum = { added: 0, existed: 0 };
+    giftBusy = true;
+    giftResult('gf-codes-result', '正在添加…');
+    syncGiftManage();
+    var next = function () {
+      if (done >= codes.length) return Promise.resolve();
+      var batch = codes.slice(done, done + GIFT_CODES_BATCH);
+      return call('adminAddGiftCodes', { id: g.id, codes: batch }).then(function (d) {
+        done += batch.length;
+        sum.added += d.added;
+        sum.existed += d.existed;
+        return next();
+      });
+    };
+    next().then(function () {
+      giftResult('gf-codes-result', '加了 ' + sum.added + ' 个码' + (sum.existed ? '，' + sum.existed + ' 个之前已经加过' : '') + '。');
+      $('gf-codes').value = '';
+      toast('已添加');
+    }).catch(function (e) {
+      giftResult('gf-codes-result', done ? '加了 ' + done + ' 个以后中断了，请再点一次「添加」，加过的码不会重复。' : '');
+      if (e.code !== 'web_expired') toast(errorText(e), true);
+    }).then(function () {
+      giftBusy = false;
+      syncGiftManage();
+      if (mine === giftSeq) loadGifts();
+    });
+  });
+
+  /** 检查或发放：收件人分批交给云端（一批 INBOX_BATCH 个）。中途出错停下，再点一次「发放」，已经发到的人不会再发 */
+  function runGiftIssue(check) {
+    var g = giftById(giftSel);
+    if (!g || giftBusy) return;
+    var got = giftRecipients();
+    var label = recipientsText(got.nos.length, got.phones.length);
+    var all = got.nos.map(function (x) { return ['no', x]; }).concat(got.phones.map(function (x) { return ['phone', x]; }));
+    if (!all.length) { toast(ERRORS.missing_recipients, true); $('gf-to').focus(); return; }
+    var withMsg = $('gf-msg-on').checked;
+    var message = withMsg ? { title: $('gf-msg-title').value.trim(), content: $('gf-msg-content').value.trim() } : null;
+    if (!check) {
+      if (message && (!message.title || !message.content)) { toast(ERRORS.missing_message, true); return; }
+      var ask = '把「' + g.title + '」发给这 ' + label + '？' + (message ? '\n同时给发到的人留一条站内消息。' : '') +
+        (got.bad.length ? '\n另有 ' + got.bad.length + ' 个认不出来的不会发。' : '');
+      if (!window.confirm(ask)) return;
+      var signature = JSON.stringify([g.id, message]);
+      if (!giftOperation || giftOperation.signature !== signature) giftOperation = { signature: signature, id: operationId() };
+    }
+    var op = check ? null : giftOperation;
+    var mine = giftSeq;
+    var done = 0;
+    var sum = { found: 0, granted: 0, already: 0, notified: 0, missing: [], missingPhones: [] };
+    giftBusy = true;
+    giftResult('gf-result', check ? '正在检查…' : '正在发放…');
+    syncGiftManage();
+    var next = function () {
+      if (done >= all.length) return Promise.resolve();
+      var batch = all.slice(done, done + INBOX_BATCH);
+      var pick = function (kind) { return batch.filter(function (x) { return x[0] === kind; }).map(function (x) { return x[1]; }); };
+      var data = { id: g.id, memberNos: pick('no'), phones: pick('phone') };
+      if (check) data.check = true;
+      else Object.assign(data, { operationId: op.id }, message ? { message: message } : {});
+      return call('adminIssueGift', data).then(function (d) {
+        done += batch.length;
+        sum.found += d.found;
+        sum.granted += d.granted || 0;
+        sum.already += d.already || 0;
+        sum.notified += d.notified || 0;
+        sum.missing = sum.missing.concat(d.missing || []);
+        sum.missingPhones = sum.missingPhones.concat(d.missingPhones || []);
+        if (all.length > INBOX_BATCH) giftResult('gf-result', (check ? '正在检查… ' : '正在发放… ') + done + ' / ' + all.length);
+        return next();
+      });
+    };
+    next().then(function () {
+      var missing = (sum.missing.length ? '没找到的会员编号 ' + sum.missing.length + ' 个：' + listNos(sum.missing) + '。' : '') +
+        (sum.missingPhones.length ? '对不上会员的手机号 ' + sum.missingPhones.length + ' 个：' + listNos(sum.missingPhones) + '。' : '');
+      if (check) {
+        var fresh = sum.found - sum.already;
+        var waiting = g.granted - g.claimed + fresh;
+        var short = g.codeMode === 'unique' && waiting > g.codesFree
+          ? '兑换码还剩 ' + g.codesFree + ' 个，发完以后没领的人有 ' + waiting + ' 位，先加够码再发。' : '';
+        giftResult('gf-result', label + '里对上 ' + sum.found + ' 位会员' + (sum.already ? '，其中 ' + sum.already + ' 位已经有这份礼品' : '') + '。' + missing + short);
+        return;
+      }
+      giftResult('gf-result', sum.found
+        ? '发好了。' + label + '里对上 ' + sum.found + ' 位会员，这次发了 ' + sum.granted + ' 位' +
+          (sum.already ? '，' + sum.already + ' 位之前已经有这份礼品，没有再发' : '') +
+          (sum.notified ? '，给 ' + sum.notified + ' 位留了站内消息' : '') + '。' + (missing ? missing + '这些没有发。' : '')
+        : '一个都没发：' + label + '都对不上会员。');
+      toast(sum.granted ? '已发放' : '没有新发的人', !sum.granted);
+    }).catch(function (e) {
+      if (!check && done) giftResult('gf-result', '发了 ' + done + ' 个后中断了，请再点一次「发放」，已经发到的人不会再发。');
+      else giftResult('gf-result', '');
+      if (e.code !== 'web_expired') toast(errorText(e), true);
+    }).then(function () {
+      giftBusy = false;
+      syncGiftManage();
+      if (!check && mine === giftSeq) loadGifts();
+    });
+  }
+  $('gf-check').addEventListener('click', function () { runGiftIssue(true); });
+  $('gf-issue').addEventListener('submit', function (e) { e.preventDefault(); runGiftIssue(false); });
+  function resetGifts() {
+    giftSeq += 1;
+    gifts = [];
+    giftBusy = false;
+    giftSaving = false;
+    $('gf-save').disabled = false;
+    $('gf-rows').textContent = '';
+    $('gf-empty').hidden = true;
+    closeGiftForm();
+    closeGiftManage();
+  }
 
   /* ---------- 撤回授权 ---------- */
   var PRIVACY_SCOPES = {

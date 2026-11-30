@@ -1093,6 +1093,85 @@ function makeXlsx(files) {
     eq(await page.textContent('#ib-result'), '3 个手机号里对上 2 位会员。对不上会员的手机号 1 个：18100000000。', '对不上会员的手机号列出来');
     await page.fill('#ib-nos', '');
 
+    // ----- 礼品：建礼品、加码、发给会员、会员领取、导出名单、改名 -----
+    await page.click('[data-tab="gifts"]');
+    await page.waitForSelector('#gf-empty:not([hidden])');
+    await page.click('#gf-new');
+    await page.fill('#gf-title', '能量胶PRO 换购券');
+    await page.click('#gf-save');
+    await expectToast('请写怎么用', '没写怎么用不让存');
+    await page.fill('#gf-note', '在店铺下单时把兑换码发给客服，换购能量胶PRO 一支。');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelectorAll('#gf-rows tr').length === 1);
+    ok(await page.isHidden('#gf-form'), '存完收起表单');
+    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 0 个，剩 0 个', '不限', '0 人', '0 人'], '列表里多了一行');
+    await page.click('#gf-rows [data-op="manage"]');
+    await page.waitForSelector('#gf-manage:not([hidden])');
+    ok(await page.isVisible('#gf-codes-panel'), '每人不同码的礼品可以加码');
+    await page.fill('#gf-codes', 'PRO-001\nPRO-002\nPRO-002');
+    eq(await page.textContent('#gf-codes-count'), '认出 2 个码', '去掉重复的码');
+    await page.setInputFiles('#gf-codes-file', { name: '兑换码.csv', mimeType: 'text/csv', buffer: Buffer.from('序号,兑换码,备注\n1,PRO-003,第三个\n2,PRO-002,\n') });
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('兑换码.csv') >= 0);
+    eq(await page.textContent('#gf-codes-count'), '认出 3 个码', '表格按「兑换码」那一列读，上面已经有的不再加');
+    await page.click('#gf-codes-add');
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('加了') === 0);
+    eq(await page.textContent('#gf-codes-result'), '加了 3 个码。', '加码的结果');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr td + td').textContent.indexOf('共 3 个') >= 0);
+    ok(true, '列表里的码数跟着更新');
+    // 发给会员：检查再发，同时留站内消息
+    await page.fill('#gf-to', '100002\n13800001234\n999999');
+    eq(await page.textContent('#gf-to-count'), '认出 2 个会员编号、1 个手机号', '认会员编号和手机号');
+    await page.click('#gf-check');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('位会员') >= 0);
+    eq(await page.textContent('#gf-result'), '2 个会员编号和 1 个手机号里对上 2 位会员。没找到的会员编号 1 个：999999。', '检查的结果');
+    ok(!cloud.state.data.gift_grants || !cloud.col('gift_grants').length, '检查不发');
+    let giftAsk = '';
+    page.once('dialog', (d) => { giftAsk = d.message(); d.accept(); });
+    await page.click('#gf-send');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('发好了') === 0);
+    eq(giftAsk, '把「能量胶PRO 换购券」发给这 2 个会员编号和 1 个手机号？\n同时给发到的人留一条站内消息。', '发之前确认');
+    eq(await page.textContent('#gf-result'), '发好了。2 个会员编号和 1 个手机号里对上 2 位会员，这次发了 2 位，给 2 位留了站内消息。没找到的会员编号 1 个：999999。这些没有发。', '发放的结果');
+    const giftId = cloud.col('gifts')[0]._id;
+    const giftBoot = await as('user-b', 'bootstrap');
+    eq([giftBoot.data.gifts, giftBoot.data.inbox.filter((m) => m.link === 'gifts').length], [1, 1], '会员打开小程序：一份待领，一条带「去看看」的消息');
+    const claimedGift = (await as('user-b', 'claimGift', { id: giftId })).data.gift;
+    ok(/^PRO-00[123]$/.test(claimedGift.code), '会员领到一个码');
+    // 换一条消息再发给同样的人：已经有的不再发
+    await page.fill('#gf-msg-title', '礼品提醒');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#gf-send');
+    await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('之前已经有这份礼品') >= 0);
+    eq(cloud.col('gift_grants').length, 2, '没有多发');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr').textContent.indexOf('1 人') >= 0);
+    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 3 个，剩 2 个', '不限', '2 人', '1 人'], '列表：发了 2 人，领了 1 人，码剩 2 个');
+    // 导出名单
+    const giftDownload = page.waitForEvent('download');
+    await page.click('#gf-rows [data-op="export"]');
+    const giftCsv = fs.readFileSync(await (await giftDownload).path(), 'utf8');
+    ok(giftCsv.includes('会员编号') && giftCsv.includes('100002') && giftCsv.includes(claimedGift.code) && giftCsv.includes('已领') && giftCsv.includes('没领'), '导出的名单里有谁领了、领到哪个码');
+    // 改名；有人领了以后不能改码的方式
+    await page.click('#gf-rows [data-op="edit"]');
+    ok(await page.isDisabled('#gf-mode [data-mode="shared"]'), '有人领了以后不能改码的方式');
+    await page.fill('#gf-title', '能量胶PRO 换购券 12 月');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr .cell-title__name').textContent === '能量胶PRO 换购券 12 月');
+    eq(await page.textContent('#gf-issue-name'), '能量胶PRO 换购券 12 月', '下面的发放面板跟着改名');
+    // 所有人同一个码的礼品：不用加码（隔一分钟建，列表里排在前面）
+    cloud.state.now += 60 * 1000;
+    await page.click('#gf-new');
+    await page.fill('#gf-title', '通用券');
+    await page.fill('#gf-note', '下单时填写兑换码。');
+    await page.click('#gf-mode [data-mode="shared"]');
+    await page.click('#gf-save');
+    await expectToast('请填大家共用的码', '没填共用的码不让存');
+    await page.fill('#gf-shared', 'SPORTSIX2026');
+    await page.click('#gf-save');
+    await page.waitForFunction(() => document.querySelectorAll('#gf-rows tr').length === 2);
+    await page.click('#gf-rows tr:first-child [data-op="manage"]');
+    await page.waitForFunction(() => document.getElementById('gf-issue-name').textContent === '通用券');
+    ok(await page.isHidden('#gf-codes-panel'), '同一个码的礼品没有加码那一块');
+    await shot('gifts');
+
     // ----- 退出登录 -----
     await page.click('#logout');
     await page.waitForSelector('#view-login:not([hidden])');

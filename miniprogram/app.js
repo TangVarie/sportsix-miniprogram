@@ -3,6 +3,7 @@ const { loadFonts } = require('./utils/fonts.js');
 const store = require('./utils/store.js');
 const messages = require('./content/messages.js');
 const adminCopy = require('./content/admin.js');
+const { go } = require('./utils/page.js');
 
 App({
   globalData: {
@@ -78,21 +79,25 @@ App({
   },
 
   /**
-   * 给这位用户的站内消息（报名被取消、活动取消、运营在电脑端后台按会员编号发的）：逐条弹出来，点了「知道了」才算看过。
+   * 给这位用户的站内消息（报名被取消、活动取消、运营在电脑端后台按会员编号或手机号发的）：逐条弹出来，点了按钮才算看过。
+   * 带去处的（link，比如发了礼品的 'gifts'）多一个「去看看」，都看完以后再去那一页。
    * 都看完以后再往下走（弹公告），两个弹窗不会叠在一起。
    */
   showInbox() {
     const list = store.takeInbox();
+    let target = '';
     return list.reduce((done, m) => done.then(() => new Promise((resolve) => {
+      const link = m.link === 'gifts' ? m.link : '';
       wx.showModal({
         title: m.title,
         content: m.content,
-        showCancel: false,
-        confirmText: messages.inbox.confirm,
-        success: () => { store.readInbox([m.id]); resolve(); },
+        showCancel: !!link,
+        cancelText: messages.inbox.confirm,
+        confirmText: link ? messages.inbox.go : messages.inbox.confirm,
+        success: (r) => { store.readInbox([m.id]); if (link && r && r.confirm) target = link; resolve(); },
         fail: () => resolve()
       });
-    })), Promise.resolve());
+    })), Promise.resolve()).then(() => { if (target) go(target); });
   },
 
   /** 运营在后台设了公告：打开小程序时弹一次。同一条公告在这台手机上不弹第二次 */
