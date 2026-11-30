@@ -2886,8 +2886,92 @@ async function giftTests() {
   eq((await as('', 'claimGift', { webToken: token, id: gid })).code, 'no_openid', '网页不能替会员领礼品');
 }
 
+/**
+ * 礼品的几种边角情况（Codex 第一轮提的四处）：还没加码时领取提示领完了；过期没领的再多也挤不掉新的待领份数；
+ * 加码和改码的方式同时到只有一个成；同一个人同时领只占一个码，锁没放时等不到提示稍后再试、过期了下一个请求接手
+ */
+async function giftEdgeTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const A = 'user-a';
+  const B = 'user-b';
+  await as(A, 'register', { code: 'code-a' });
+  await as(B, 'register', { code: 'code-b' });
+  cloud.col('members').find((m) => m._id === A).admin = true;
+  const admin = (action, data) => as(A, action, data);
+  const save = (gift, extra) => admin('adminSaveGift', Object.assign({ gift: Object.assign({ title: '换购券', note: '下单时填兑换码', codeMode: 'unique' }, gift) }, extra));
+  const give = (id, op) => admin('adminIssueGift', { id: id, memberNos: ['100002'], operationId: op });
+  const grantOf = (id) => cloud.col('gift_grants').find((g) => g.giftId === id);
+
+  // 还没加过码（码的集合都还没建）就领：提示领完了，不是网络异常；没领成把锁放了
+  const empty = (await save({})).data.gift.id;
+  await give(empty, 'edge-op-0001');
+  ok(cloud.state.absent.gift_codes, '还一个码都没加过');
+  eq((await as(B, 'claimGift', { id: empty })).code, 'no_codes', '还没加码时领：提示领完了');
+  eq(grantOf(empty).claimLock, '', '没领成，锁放了');
+
+  // 过期没领的再多，也挤不掉新发的：待领份数和「我的礼品」对得上
+  const old = (await save({ title: '旧券', codeMode: 'shared', sharedCode: 'OLD', endAt: cloud.state.now + 1000 })).data.gift.id;
+  for (let i = 0; i < 25; i++) {
+    cloud.col('gift_grants').push({ _id: old + '_old' + i, giftId: old, openid: B, claimed: false, code: '', claimLock: '', createdAt: new Date(cloud.state.now - (i + 1) * 1000) });
+  }
+  cloud.state.now += 2000;
+  const fresh = (await save({ title: '新券', codeMode: 'shared', sharedCode: 'NEW' })).data.gift.id;
+  await give(fresh, 'edge-op-0002');
+  const list = (await as(B, 'gifts')).data.gifts;
+  eq([(await as(B, 'bootstrap')).data.gifts, list.filter((g) => !g.claimed && !g.expired).length, list.length], [2, 2, 27], '25 份过期的不挤掉新发的，待领 2 份，两边一样');
+
+  // 加码和改码的方式同时到：要么改成了同一个码、码没加进去，要么码加进去了、方式没改
+  const race = (await save({ title: '竞速券' })).data.gift;
+  const [modeRes, addRes] = await Promise.all([
+    save({ title: '竞速券', codeMode: 'shared', sharedCode: 'SAME' }, { id: race.id, version: race.version }),
+    admin('adminAddGiftCodes', { id: race.id, codes: ['R1', 'R2'] })
+  ]);
+  const raced = cloud.col('gifts').find((g) => g._id === race.id);
+  const codesIn = cloud.state.absent.gift_codes ? 0 : cloud.col('gift_codes').filter((c) => c.giftId === race.id).length;
+  ok((modeRes.ok && addRes.code === 'shared_code' && raced.codeMode === 'shared' && codesIn === 0) ||
+    (addRes.ok && modeRes.code === 'mode_locked' && raced.codeMode === 'unique' && codesIn === 2), '加码和改方式只有一个成');
+  // 先读到礼品、再有人加了码、再拿读到的版本去改方式：改不了
+  const late = (await save({ title: '晚到券' })).data.gift;
+  await admin('adminAddGiftCodes', { id: late.id, codes: ['L1'] });
+  eq((await save({ title: '晚到券', codeMode: 'shared', sharedCode: 'X' }, { id: late.id, version: late.version })).code, 'mode_locked', '加了码以后改不了方式（加码不改版本号，靠 locked 拦住）');
+  eq((await save({ title: '晚到券改名' }, { id: late.id, version: late.version })).data.gift.title, '晚到券改名', '不改方式只改名照样能存');
+  // 「所有人同一个码」的有人领了以后，没加过码也不能改成每人一个
+  const sh = (await save({ title: '共用券', codeMode: 'shared', sharedCode: 'S0' })).data.gift;
+  await give(sh.id, 'edge-op-0003');
+  await as(B, 'claimGift', { id: sh.id });
+  eq((await save({ title: '共用券' }, { id: sh.id, version: sh.version })).code, 'mode_locked', '有人领了共用码以后不能改成每人一个');
+  // 还没加码、没人领的可以随便改方式
+  const free = (await save({ title: '随便改' })).data.gift;
+  eq((await save({ title: '随便改', codeMode: 'shared', sharedCode: 'Y' }, { id: free.id, version: free.version })).data.gift.codeMode, 'shared', '没锁住的可以改方式');
+
+  // 同一个人同时领三次：只有一个请求去占码，三个都拿到同一个码
+  const dup = (await save({ title: '并发券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: dup, codes: ['D1', 'D2', 'D3'] });
+  await give(dup, 'edge-op-0004');
+  const three = await Promise.all([as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup }), as(B, 'claimGift', { id: dup })]);
+  ok(three.every((r) => r.ok && r.data.gift.code === three[0].data.gift.code), '三个请求拿到同一个码');
+  eq(cloud.col('gift_codes').filter((c) => c.giftId === dup && c.takenBy).length, 1, '只占了一个码，没有多占');
+
+  // 锁没放（请求中断了）：没过期时等一会儿还没领好，提示稍后再试；过期了，下一个请求接手领到
+  const stuck = (await save({ title: '中断券' })).data.gift.id;
+  await admin('adminAddGiftCodes', { id: stuck, codes: ['K1'] });
+  await give(stuck, 'edge-op-0005');
+  Object.assign(grantOf(stuck), { claimLock: 'other-request', claimLockAt: new Date(cloud.state.now) });
+  eq((await as(B, 'claimGift', { id: stuck })).code, 'busy', '别的请求正在领、等不到：提示稍后再试');
+  Object.assign(grantOf(stuck), { claimLockAt: new Date(cloud.state.now - 60 * 1000) });
+  eq((await as(B, 'claimGift', { id: stuck })).data.gift.code, 'K1', '锁过期了：接手领到');
+  eq(grantOf(stuck).claimLock, '', '领完把锁放了');
+}
+
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests, giftTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests, giftTests, giftEdgeTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;

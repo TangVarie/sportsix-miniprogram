@@ -117,9 +117,9 @@ cloudfunctions/
 | `admin_web` 电脑端登录 | 摘要 | 登录码（`c_` 开头）、登录凭证（`s_` 开头）。云函数自动建 |
 | `privacy_log` 撤回授权的处理记录 | 自动 | `scope`（`phone` 手机号 / `nickname` 昵称 / `cancel` 注销）、`total`（几个 OpenID 或会员编号）、`found`（找到几个）、`source`（`push` 微信推送自动处理 / `admin` 后台手动处理）、`by`（手动处理的管理员）、`createdAt`。不记是哪些人。云函数自动建 |
 | `inbox_sends` 站内消息的发送记录 | `send_` 开头 | `title`、`content`、`signature`、`operationId`（页面上这一次发送的编号，重试时靠它认出来）、`by`（发的管理员）、`createdAt`。不记发给了谁，发给了几人、几人看过从 `inbox` 里按 `sendId` 数。云函数自动建 |
-| `gifts` 礼品 | `g` 开头 | `title`、`note`（怎么用）、`codeMode`（`unique` 每人一个不同的码 / `shared` 所有人同一个码）、`sharedCode`、`endAt`（领取截止，没有就一直能领）、`claim`（怎么领，现在只有 `assigned`：运营发给指定的人）、`version`、`createdAt`、`updatedAt`、`updatedBy`。云函数自动建 |
+| `gifts` 礼品 | `g` 开头 | `title`、`note`（怎么用）、`codeMode`（`unique` 每人一个不同的码 / `shared` 所有人同一个码）、`sharedCode`、`endAt`（领取截止，没有就一直能领）、`claim`（怎么领，现在只有 `assigned`：运营发给指定的人）、`locked`（加过码或有人领过以后是 `true`，之后不能改码的方式）、`version`、`createdAt`、`updatedAt`、`updatedBy`。云函数自动建 |
 | `gift_codes` 礼品的兑换码 | 摘要（`c_` 开头，由礼品和码算出来，同一个码加两次只有一条） | `giftId`、`code`、`takenBy`（领到它的那条发放记录的摘要，空的是还没人领；不直接存 openid）、`takenAt`、`createdAt`。云函数自动建 |
-| `gift_grants` 礼品发给了谁 | `礼品id_openid` | `giftId`、`openid`、`claimed`、`code`（领了以后才有）、`claimedAt`、`operationId`（发的那一次的编号）、`by`（发的管理员）、`createdAt`。注销的人一起删。云函数自动建 |
+| `gift_grants` 礼品发给了谁 | `礼品id_openid` | `giftId`、`openid`、`claimed`、`code`（领了以后才有）、`claimedAt`、`claimLock` 和 `claimLockAt`（正在领的那个请求拿着的锁，同一个人同时点两次只让一个去分码，30 秒没放算失效）、`operationId`（发的那一次的编号）、`by`（发的管理员）、`createdAt`。注销的人一起删。云函数自动建 |
 | `settings` 设置 | `notice` | 公告：`title`、`content`、`enabled`、`eventId`（从活动「发公告」发出的，跟着这场活动；空的是一直弹）、`updatedAt`、`updatedBy`。云函数自动建 |
 | `counters` 计数 | `memberNo` | `next`（下一个会员编号）。云函数自动建，不要手动改 |
 

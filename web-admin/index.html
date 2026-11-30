@@ -3449,7 +3449,7 @@
     }).catch(function (e) { if (mine === giftSeq && e.code !== 'web_expired') toast(errorText(e), true); });
   }
   function openGiftForm(g) {
-    giftForm = { id: g ? g.id : '', version: g ? g.version : 0, locked: !!(g && (g.claimed || g.codes)) };
+    giftForm = { id: g ? g.id : '', version: g ? g.version : 0, locked: !!(g && (g.locked || g.claimed || g.codes)) };
     $('gf-form-title').textContent = g ? '编辑礼品' : '新建礼品';
     $('gf-title').value = g ? g.title : '';
     $('gf-note').value = g ? g.note : '';
