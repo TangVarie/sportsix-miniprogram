@@ -843,6 +843,58 @@ const SDK_STUB = `window.cloud = { Cloud: function (o) {
     await expectToast('网络异常，请稍后再试', '看板读不出来有提示');
     broken.adminMemberStats = false;
 
+    // ----- 撤回授权 -----
+    const P1 = 'oPrivacy1000000000000000AAAA';
+    const P2 = 'oPrivacy2000000000000000BBBB';
+    const NOBODY = 'oNobody00000000000000000ZZZZ';
+    cloud.col('members').push({ _id: P1, openid: P1, phone: '13600009999', countryCode: '86', nickname: '小王', memberNo: '400001', points: 10, createdAt: new Date(now) });
+    cloud.col('members').push({ _id: P2, openid: P2, phone: '13600008888', nickname: '小赵', memberNo: '400002', points: 20, createdAt: new Date(now) });
+    cloud.col('reminders').push({ _id: P2 + '_race', openid: P2, eventId: 'race', templateId: 't', sent: false, status: 'waiting', createdAt: new Date(now) });
+    await page.click('[data-tab="privacy"]');
+    await page.waitForSelector('#pv-empty:not([hidden])');
+    ok(true, '还没处理过时处理记录是空的');
+    // 附件里整行复制进来：AppID 和撤回项的数字不算 OpenID
+    await page.fill('#pv-ids', 'AppID\tOpenID\t撤回的授权\nwx1234567890abcdef\t' + P1 + '\t8\nwx1234567890abcdef\t' + NOBODY + '\t8\n' + P1);
+    eq(await page.textContent('#pv-count'), '认出 2 个 OpenID', '挑出 OpenID，去掉重复，AppID 和数字不算');
+    await page.click('#pv-check');
+    await page.waitForFunction(() => document.getElementById('pv-result').textContent.indexOf('位是会员') >= 0);
+    eq(await page.textContent('#pv-result'), '2 个里有 1 位是会员。不是会员的不用处理。', '检查的结果');
+    eq(cloud.col('members').find((m) => m._id === P1).phone, '13600009999', '检查不改数据');
+    let ask = '';
+    page.once('dialog', (d) => { ask = d.message(); d.dismiss(); });
+    await page.click('#pv-run');
+    eq(ask, '删掉这 2 个人的手机号？', '处理前要确认');
+    ok(cloud.col('members').find((m) => m._id === P1).phone, '点了取消就不处理');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#pv-run');
+    await expectToast('已处理', '处理完有提示');
+    eq(await page.textContent('#pv-result'), '处理完了，2 个里有 1 位会员的手机号已删掉。', '处理的结果');
+    ok(!('phone' in cloud.col('members').find((m) => m._id === P1)), '手机号删掉了');
+    eq(await page.inputValue('#pv-ids'), '', '处理完清空输入框');
+    await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 1);
+    eq(await page.$$eval('#pv-rows tr td', (tds) => tds.slice(1).map((td) => td.textContent)), ['手机号', '2', '1'], '处理记录多了一条');
+    // 注销：全删
+    await page.click('#pv-scope [data-scope="cancel"]');
+    ok((await page.textContent('#pv-scope-hint')).includes('删了找不回来'), '选注销时说清楚会全删');
+    await page.fill('#pv-ids', P2);
+    page.once('dialog', (d) => { ask = d.message(); d.accept(); });
+    await page.click('#pv-run');
+    await expectToast('已处理', '注销处理完有提示');
+    eq(ask, '把这 1 个人在小程序里的东西全部删除？删了找不回来。', '注销前的确认说清楚');
+    ok(!cloud.col('members').some((m) => m._id === P2) && !cloud.col('reminders').some((d) => d.openid === P2), '会员记录和提醒都删了');
+    await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 2);
+    // 中途断网：说清楚处理到哪了，再点一次就行
+    await page.click('#pv-scope [data-scope="phone"]');
+    await page.fill('#pv-ids', NOBODY);
+    broken.adminRevokeAuth = true;
+    page.once('dialog', (d) => d.accept());
+    await page.click('#pv-run');
+    await expectToast('网络异常，请稍后再试', '处理失败有提示');
+    eq(await page.inputValue('#pv-ids'), NOBODY, '没处理成时贴进来的内容还在');
+    ok(await page.isEnabled('#pv-run'), '失败后可以再点');
+    broken.adminRevokeAuth = false;
+    await page.fill('#pv-ids', '');
+
     // ----- 退出登录 -----
     await page.click('#logout');
     await page.waitForSelector('#view-login:not([hidden])');

@@ -195,7 +195,8 @@ async function adminTests() {
 
   // 不是会员、是会员但不是管理员：都不能用
   for (const action of ['adminEvents', 'adminSaveEvent', 'adminSetEventStatus', 'adminNotifyEvent', 'adminSignups', 'adminCancelSignup', 'adminCancelEvent', 'adminPastEvents', 'adminSavePast', 'adminDeletePast', 'adminNotice', 'adminSaveNotice', 'adminFindMember', 'adminAdjustPoints', 'adminMemberStats', 'adminMembers',
-    'adminInteractions', 'adminSaveInteraction', 'adminSetInteractionStatus', 'adminDeleteInteraction', 'adminDraws', 'adminRedeem', 'adminInteractionCode']) {
+    'adminInteractions', 'adminSaveInteraction', 'adminSetInteractionStatus', 'adminDeleteInteraction', 'adminDraws', 'adminRedeem', 'adminInteractionCode',
+    'adminRevokeAuth', 'adminPrivacyLog']) {
     eq((await call(action, {})).code, 'forbidden', '没注册不能用 ' + action);
   }
   await call('register', { code: 'code-a' });
@@ -2276,8 +2277,121 @@ async function fontTests() {
   ok(r.downloads.length === 0 && r.env.wx.__fonts.every((f) => f.source.startsWith('url("http://127.0.0.1:8787/assets/fonts/')), '资源不在云存储时直接用地址加载');
 }
 
+/** 用户撤回授权、注销微信：后台贴 OpenID，清手机号、清昵称、全删 */
+async function privacyTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  // 真实的 OpenID 是 28 位字母数字，后台只认这种样子的
+  const A = 'oAdmin0000000000000000000AAA';
+  const B = 'oUserB0000000000000000000BBB';
+  const C = 'oUserC0000000000000000000CCC';
+  const D = 'oUserD0000000000000000000DDD'; // 没加入会员，只点过「提醒我」
+  const NOBODY = 'oNobody000000000000000000XYZ';
+  cloud.state.phones = { 'code-a': '13800001234', 'code-b': '13900005678', 'code-c': '13700002222' };
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const admin = (action, data) => as(A, action, data);
+  // 每次处理隔一秒，处理记录才分得出先后
+  const revoke = (data) => { cloud.state.now += 1000; return admin('adminRevokeAuth', data); };
+  const member = (id) => cloud.col('members').find((m) => m._id === id);
+  const mine = (name, id) => (cloud.state.absent[name] ? [] : cloud.col(name).filter((d) => d.openid === id));
+
+  for (const action of ['adminRevokeAuth', 'adminPrivacyLog']) eq((await admin(action, {})).code, 'forbidden', '没加入的人不能用 ' + action);
+  await as(A, 'register', { code: 'code-a' });
+  await as(B, 'register', { code: 'code-b' });
+  await as(C, 'register', { code: 'code-c' });
+  await as(B, 'setNickname', { nickname: '老李' });
+  await as(C, 'setNickname', { nickname: '小陈' });
+  for (const action of ['adminRevokeAuth', 'adminPrivacyLog']) eq((await as(B, action, { scope: 'phone', openids: [C] })).code, 'forbidden', '普通会员不能用 ' + action);
+  member(A).admin = true;
+
+  // B 和 C 在小程序里留下各种记录
+  await as(B, 'signup', { eventId: 'trial' });
+  await as(C, 'signup', { eventId: 'trial' });
+  eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 2, '两人报了试用装');
+  await as(B, 'remind', { eventId: 'race', templateId: 'tmpl' });
+  await as(D, 'remind', { eventId: 'race', templateId: 'tmpl' });
+  await as(B, 'subscribeNews', { templateId: 'tmpl', batchId: 'batch-b-0001' });
+  await as(B, 'savePlan', { input: { sport: 'road', scene: 'race', start: 'am', minutes: 240, kg: 65, caffeineSensitive: false, hot: false, firstTime: false }, result: { total: 9, gelCount: 4, proCount: 5 } });
+  delete cloud.state.absent.inbox;
+  cloud.col('inbox').push({ _id: 'msg-b', openid: B, title: '报名已取消', content: '……', read: false, createdAt: new Date(cloud.state.now) });
+  const wheel = await admin('adminSaveInteraction', { interaction: { kind: 'wheel', title: '大转盘', audience: 'all', tries: 1, prizes: [{ id: 'p1', name: '毛巾', total: 10, chance: 100 }] } });
+  const ix = wheel.data.interaction.id;
+  await admin('adminSetInteractionStatus', { id: ix, status: 'on' });
+  const drawn = await as(B, 'draw', { id: ix });
+  ok(drawn.data.result.win && cloud.col('draw_codes').length === 1, 'B 抽中了，领奖码占了一条');
+  // B 也当过管理员：给 C 调过积分，取过电脑端的登录码
+  member(B).admin = true;
+  await as(B, 'adminAdjustPoints', { memberNo: member(C).memberNo, delta: 50, reason: '现场补发', operationId: 'op-b-000001' });
+  await as(B, 'adminWebCode');
+  member(B).admin = false;
+  ok(cloud.col('admin_web').some((d) => d.openid === B), 'B 取过登录码');
+
+  // 输入检查
+  eq((await revoke({ scope: 'avatar', openids: [C] })).code, 'bad_scope', '只认三种');
+  eq((await revoke({ scope: 'phone', openids: [] })).code, 'missing_openids', '要有 OpenID');
+  eq((await revoke({ scope: 'phone', openids: [C, '8'] })).code, 'bad_openid', '有一个不像 OpenID 就整批不处理');
+  eq((await revoke({ scope: 'phone', openids: [C, '张三丰的手机号码一二三四五六七八'] })).code, 'bad_openid', '中文不是 OpenID');
+  ok(member(C).phone, '整批不处理时谁都没改');
+  const many = (n) => Array.from({ length: n }, (v, i) => 'oMany' + String(i).padStart(23, '0'));
+  eq((await revoke({ scope: 'phone', openids: many(201) })).code, 'too_many', '一次最多 200 个');
+  eq((await revoke({ scope: 'cancel', openids: many(11) })).code, 'too_many', '注销一次最多 10 个');
+  eq((await revoke({ scope: 'cancel', openids: [B, A] })).code, 'self', '管理员不能在这里删自己');
+  ok(member(B), '删自己被拦下时别人也没删');
+
+  // 检查：只数，不改，也不记
+  let r = await revoke({ scope: 'phone', openids: [C, NOBODY], check: true });
+  eq(r.data, { scope: 'phone', check: true, total: 2, found: 1 }, '检查：两个里有一个是会员');
+  ok(member(C).phone === '13700002222' && cloud.state.absent.privacy_log, '检查不改数据，也不记处理记录');
+
+  // 撤回手机号：只删手机号，会员、编号、积分、报名都在
+  const before = Object.assign({}, member(C));
+  r = await revoke({ scope: 'phone', openids: [C, C, NOBODY] });
+  eq(r.data, { scope: 'phone', check: false, total: 2, found: 1 }, '重复的只算一个');
+  ok(!('phone' in member(C)) && !('countryCode' in member(C)), '手机号和区号删掉了');
+  eq([member(C).memberNo, member(C).points, member(C).nickname], [before.memberNo, before.points, before.nickname], '会员编号、积分、昵称不动');
+  r = await as(C, 'bootstrap');
+  eq([r.data.member.phoneMasked, r.data.signups], ['', ['trial']], '会员页不再显示手机号，报名还在');
+  eq((await admin('adminFindMember', { query: '13700002222' })).code, 'not_found', '后台按手机号找不到了');
+  r = await admin('adminSignups', { id: 'trial' });
+  eq(r.data.signups.find((s) => s.memberNo === before.memberNo).phone, '', '报名名单上不再有他的手机号');
+  eq((await revoke({ scope: 'phone', openids: [C] })).data.found, 1, '再处理一次也不出错');
+
+  // 撤回昵称
+  r = await revoke({ scope: 'nickname', openids: [C] });
+  eq([r.data.found, member(C).nickname], [1, ''], '昵称清空');
+  ok(member(B).nickname === '老李', '别人的昵称不动');
+
+  // 注销：先检查，再全删
+  r = await revoke({ scope: 'cancel', openids: [B, D, NOBODY], check: true });
+  eq([r.data.total, r.data.found], [3, 1], '检查：三个里一个是会员');
+  ok(member(B) && mine('signups', B).length === 1, '检查不删');
+  r = await revoke({ scope: 'cancel', openids: [B, D, NOBODY] });
+  eq([r.data.total, r.data.found], [3, 2], '有记录被删的是 B 和只点过提醒的 D');
+  ok(!member(B), '会员记录删了');
+  for (const name of ['signups', 'reminders', 'news_subs', 'subscription_batches', 'plans', 'inbox', 'point_logs', 'admin_web', 'draws', 'draw_users']) {
+    eq(mine(name, B).length, 0, '注销后 ' + name + ' 里没有他的记录');
+  }
+  eq(mine('reminders', D).length, 0, '没加入会员的人点过的提醒也删了');
+  eq(cloud.col('draw_codes').length, 0, '他的领奖码删了');
+  eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 1, '报名人数减一，名额让出来');
+  const cLog = cloud.col('point_logs').find((d) => d.openid === C && d.delta === 50);
+  ok(cLog && !('by' in cLog), 'B 给 C 调积分的那条还在，只是不再记着是 B 操作的');
+  ok(member(C) && mine('signups', C).length === 1, '别人的会员和报名不动');
+  eq((await revoke({ scope: 'cancel', openids: [B] })).data.found, 0, '已经删完的再处理一次不出错');
+
+  // 处理记录：新的在前，不记是哪些人
+  r = await admin('adminPrivacyLog');
+  eq(r.data.list.map((d) => [d.scope, d.total, d.found]), [['cancel', 1, 0], ['cancel', 3, 2], ['nickname', 1, 1], ['phone', 1, 1], ['phone', 2, 1]], '处理记录');
+  ok(!JSON.stringify(cloud.col('privacy_log')).match(/oUser|oNobody/), '处理记录里没有 OpenID');
+}
+
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;
