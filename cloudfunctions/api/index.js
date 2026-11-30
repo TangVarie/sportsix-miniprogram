@@ -14,8 +14,8 @@
  *   settings   设置      目前只有一条 _id 为 notice 的记录（公告）；第一次用到时云函数自己建这个集合
  *
  *   admin_web  电脑端后台的登录码、登录凭证；第一次用到时云函数自己建这个集合
- *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
- *   inbox_sends 运营按会员编号发站内消息的发送记录  每次发送一条（标题、内容、谁发的），不记发给了谁；第一次用到时云函数自己建
+ *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号或手机号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
+ *   inbox_sends 运营按会员编号或手机号发站内消息的发送记录  每次发送一条（标题、内容、谁发的），不记发给了谁；第一次用到时云函数自己建
  *   past_events 往期的赞助赛事  活动页「往期」里的照片卡；第一次用到时云函数自己建这个集合，并放进 PAST_SEED 里的几场
  *   news_subs  新活动通知的订阅  _id 用 openid，每人一条；第一次用到时云函数自己建这个集合
  *
@@ -553,14 +553,15 @@ async function noticeAdminView(n) {
   return view;
 }
 
-/* ---------- 按会员编号发站内消息 ---------- */
+/* ---------- 按会员编号或手机号发站内消息 ---------- */
 
 /**
- * 运营在电脑端后台按会员编号给指定的人发一条站内消息（比如告诉中奖的人怎么领奖），
+ * 运营在电脑端后台按会员编号或手机号给指定的人发一条站内消息（比如告诉中奖的人怎么领奖），
+ * 中奖名单这类表格往往只有手机号，所以手机号也认：在云端按会员记录上的手机号对上会员，对不上的列出来。
  * 写进 inbox，对方下次打开小程序时弹出来（app.js 的 showInbox），点「知道了」算看过。
  * 不用订阅消息发：一次授权只有一条额度，大家订阅的是「新活动通知」，拿来发别的会占掉下一次新活动的额度，内容也和订阅时的预期不符。
  *
- * 一次发送由页面生成一个操作编号（operationId），标题和内容跟着编号固定；收件人可以分几批交（页面一批 INBOX_BATCH_MAX 个），
+ * 一次发送由页面生成一个操作编号（operationId），标题和内容跟着编号固定；收件人可以分几批交（会员编号和手机号加起来一批 INBOX_BATCH_MAX 个），
  * 后来补上的人也用同一个编号交。每位收件人的那条消息 _id 由「这次发送 + 收件人」算出来，
  * 所以同一个编号重试、同一个人交了两次，他都只有一条，不会弹两遍。同一个编号换了标题或内容不认（operation_conflict）。
  * 发送记录 inbox_sends 每次发送一条：标题、内容、谁发的、什么时候，不记发给了谁；发给了几人、几人看过，从 inbox 里按 sendId 数。
@@ -580,6 +581,32 @@ function memberNoList(list, max) {
   }
   if (nos.length > max) throw fail('too_many');
   return nos;
+}
+
+/**
+ * 交上来的手机号：只认大陆的 11 位，去掉中间的空格、短横和前面的 +86。去掉重复的，有一个格式不对就整批不发。
+ * 会员记录上存的是不带区号的 11 位（注册时微信给的 purePhoneNumber）
+ */
+function phoneList(list, max) {
+  if (!Array.isArray(list) || !list.length) throw fail('missing_recipients');
+  const phones = [];
+  for (const v of list) {
+    const s = (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/[\s-]/g, '').replace(/^\+?86(?=1\d{10}$)/, '');
+    if (!/^1\d{10}$/.test(s)) throw fail('bad_phone');
+    if (phones.indexOf(s) < 0) phones.push(s);
+  }
+  if (phones.length > max) throw fail('too_many');
+  return phones;
+}
+
+/** 按手机号找会员。同一个手机号可能有两个会员账号（同一个人用两个微信号加入），都找出来 */
+async function membersByPhone(phones) {
+  const found = [];
+  for (let i = 0; i < phones.length; i += 50) {
+    const res = await db.collection('members').where({ phone: _.in(phones.slice(i, i + 50)) }).limit(100).get();
+    found.push(...res.data);
+  }
+  return found;
 }
 
 /** 按会员编号找会员 */
@@ -1728,25 +1755,36 @@ const actions = {
   },
 
   /**
-   * 按会员编号发站内消息（说明见「按会员编号发站内消息」一节）。
-   * memberNos 一次最多 INBOX_BATCH_MAX 个；check 为真时只数一数有几位是会员，什么都不写。
-   * 返回 total（去掉重复后几个编号）、found（其中几位是会员）、missing（没找到的编号）；
+   * 按会员编号或手机号发站内消息（说明见「按会员编号或手机号发站内消息」一节）。
+   * memberNos 是会员编号，phones 是手机号，可以只给一样，加起来一次最多 INBOX_BATCH_MAX 个；
+   * check 为真时只数一数有几位是会员，什么都不写。
+   * 返回 total（去掉重复后几个编号和手机号）、found（对上了几位会员，同一个人编号和手机号都给了只算一位）、
+   * missing（没找到的会员编号）、missingPhones（对不上会员的手机号）；
    * 发送时另有 sent（这次新留了消息的人数）和 already（这次发送之前已经给他留过的人数，没有再留）。
    */
   async adminSendInbox(event, openid) {
     await requireAdmin(openid);
-    const nos = memberNoList(event.memberNos, INBOX_BATCH_MAX);
+    const hasNos = Array.isArray(event.memberNos) && event.memberNos.length > 0;
+    const hasPhones = Array.isArray(event.phones) && event.phones.length > 0;
+    if (!hasNos && !hasPhones) throw fail('missing_recipients');
+    const nos = hasNos ? memberNoList(event.memberNos, INBOX_BATCH_MAX) : [];
+    const phones = hasPhones ? phoneList(event.phones, INBOX_BATCH_MAX) : [];
+    if (nos.length + phones.length > INBOX_BATCH_MAX) throw fail('too_many');
     const check = event.check === true;
     // 检查时还不用写好消息
     const title = cleanText(event.title, INBOX_TITLE_MAX);
     const content = cleanText(event.content, INBOX_CONTENT_MAX, true);
     if (!check && (!title || !content)) throw fail('missing_message');
     const op = check ? '' : operationId(event.operationId);
-    const list = await membersByNo(nos);
-    const found = {};
-    list.forEach((m) => { found[m.memberNo] = true; });
-    const missing = nos.filter((no) => !found[no]);
-    const result = { total: nos.length, found: list.length, missing: missing };
+    const byNo = nos.length ? await membersByNo(nos) : [];
+    const byPhone = phones.length ? await membersByPhone(phones) : [];
+    // 同一个人编号和手机号都给了：只算一位，也只留一条
+    const list = [];
+    const seen = {};
+    byNo.concat(byPhone).forEach((m) => { if (!seen[m._id]) { seen[m._id] = true; list.push(m); } });
+    const missing = nos.filter((no) => !byNo.some((m) => m.memberNo === no));
+    const missingPhones = phones.filter((p) => !byPhone.some((m) => m.phone === p));
+    const result = { total: nos.length + phones.length, found: list.length, missing: missing, missingPhones: missingPhones };
     if (check || !list.length) return Object.assign(result, check ? {} : { sent: 0, already: 0 });
 
     const sendId = 'send_' + sha(openid + ':' + op);
@@ -1774,7 +1812,7 @@ const actions = {
     return Object.assign(result, { sent: sent, already: already });
   },
 
-  /** 按会员编号发站内消息的记录，新的在前，最近 20 次：标题、内容、时间、发给了几人、几人看过 */
+  /** 站内消息的发送记录，新的在前，最近 20 次：标题、内容、时间、发给了几人、几人看过 */
   async adminInboxSends(event, openid) {
     await requireAdmin(openid);
     let list = [];

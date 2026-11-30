@@ -389,20 +389,20 @@
       <div class="head">
         <div>
           <h1 class="head__title">站内消息</h1>
-          <p class="hint" style="margin-top: 4px; max-width: 760px">按会员编号给指定的会员发一条消息，比如告诉中奖的人怎么领奖。对方下次打开小程序时弹出来，点「知道了」算看过。不占订阅消息的额度，微信的服务通知里不会有，没打开小程序的人看不到。</p>
+          <p class="hint" style="margin-top: 4px; max-width: 760px">按会员编号或手机号给指定的会员发一条消息，比如告诉中奖的人怎么领奖。对方下次打开小程序时弹出来，点「知道了」算看过。不占订阅消息的额度，微信的服务通知里不会有，没打开小程序的人看不到。</p>
         </div>
       </div>
       <div class="cols">
         <form id="ib-form" class="panel">
           <div class="field"><span class="field__label">发给谁</span>
-            <textarea id="ib-nos" class="textarea textarea--short" placeholder="会员编号，一行一个，也可以用逗号、空格隔开" aria-label="会员编号"></textarea>
+            <textarea id="ib-nos" class="textarea textarea--short" placeholder="会员编号或手机号，一行一个，也可以用逗号、空格隔开" aria-label="会员编号或手机号"></textarea>
             <div class="ib-import">
               <button id="ib-pick" class="btn btn--line btn--small" type="button">从表格导入</button>
               <input id="ib-file" type="file" accept=".xlsx,.csv,.txt" hidden>
               <span id="ib-count" class="hint" style="margin: 0"></span>
             </div>
             <p id="ib-file-note" class="hint" hidden></p>
-            <p class="hint">表格可以是 Excel（.xlsx）或 CSV。有一列标题叫「会员编号」就只读那一列，没有的话把表里所有 6 位数字当成会员编号。手机号不认，要先换成会员编号。</p>
+            <p class="hint">表格可以是 Excel（.xlsx）或 CSV，在这台电脑上读，不上传。有「会员编号」「手机号」「联系电话」这样的列就只读这几列，没有的话把表里的 6 位会员编号和 11 位手机号都认出来。手机号由云端对上会员，撤回过手机号授权的会员对不上，要用会员编号。</p>
           </div>
           <label class="field"><span class="field__label">标题</span>
             <input id="ib-title" class="input" maxlength="20" placeholder="最多 20 个字"></label>
@@ -857,6 +857,8 @@
     // 站内消息
     missing_message: '请填写标题和内容',
     missing_member_nos: '请填写会员编号',
+    missing_recipients: '请填写会员编号或手机号',
+    bad_phone: '有一个不像手机号，手机号是 11 位',
     bad_member_no: '有一个不像会员编号，会员编号是 6 位数字',
     // 撤回授权
     bad_scope: '请选择撤回的是哪一项',
@@ -2902,7 +2904,7 @@
   });
 
   /* ---------- 站内消息 ---------- */
-  var INBOX_BATCH = 200; // 一次交给云端多少个编号，和云函数的 INBOX_BATCH_MAX 一样
+  var INBOX_BATCH = 200; // 一次交给云端多少个（会员编号和手机号加起来），和云函数的 INBOX_BATCH_MAX 一样
   var inboxBusy = false;
   var inboxSeq = 0;
   /**
@@ -2911,12 +2913,48 @@
    */
   var inboxOperation = null;
   var MEMBER_NO = /^\d{6,9}$/;
+  var PHONE = /^1\d{10}$/;
   /** 表格里的一格 → 文字。Excel 里存成数字的编号可能带 .0，文本格式的可能带开头的单引号 */
   function cellText(v) {
     return String(v == null ? '' : v).trim().replace(/^'/, '').replace(/^(\d+)\.0+$/, '$1');
   }
-  /** 输入框里的会员编号，去掉重复。bad 是带数字但不像会员编号的（比如手机号），表头这类文字不算 */
-  function inboxNos() { return memberNosIn('ib-nos'); }
+  /**
+   * 一段文字拆成一个个的号码：+86 去掉，「139 0000 5678」「139-0000-5678」这样分段写的手机号先拼回 11 位，
+   * 再按空格、逗号、斜杠等拆开（表格里一格常写两个电话，比如「139… / 181…」）
+   */
+  function tokensOf(v) {
+    return cellText(v).replace(/\+86[\s-]*/g, '').replace(/(^|\D)(1\d{2})[\s-](\d{4})[\s-](\d{4})(?!\d)/g, '$1$2$3$4')
+      .split(/[\s,，、;；\/|]+/).map(cellText).filter(Boolean);
+  }
+  /** 一个号码是会员编号（['no', 编号]）、手机号（['phone', 11 位]），还是都不是（null） */
+  function recipientOf(t) {
+    if (MEMBER_NO.test(t)) return ['no', t];
+    var p = t.replace(/^86(?=1\d{10}$)/, '');
+    return PHONE.test(p) ? ['phone', p] : null;
+  }
+  /** 往 got（{ nos, phones }）里加一个号码，去掉重复。only 是 'no' 或 'phone' 时只收这一种。返回认没认出来 */
+  function addRecipient(got, t, only) {
+    var r = recipientOf(t);
+    if (!r || (only && r[0] !== only)) return false;
+    var list = r[0] === 'no' ? got.nos : got.phones;
+    if (list.indexOf(r[1]) < 0) list.push(r[1]);
+    return true;
+  }
+  /** 输入框里的会员编号和手机号，去掉重复。bad 是带数字但认不出来的，表头这类文字不算 */
+  function inboxNos() {
+    var got = { nos: [], phones: [], bad: [] };
+    tokensOf($('ib-nos').value).forEach(function (t) {
+      if (!addRecipient(got, t) && /\d/.test(t) && got.bad.indexOf(t) < 0) got.bad.push(t);
+    });
+    return got;
+  }
+  /** 「3 个会员编号和 5 个手机号」 */
+  function recipientsText(nos, phones) {
+    var parts = [];
+    if (nos) parts.push(nos + ' 个会员编号');
+    if (phones) parts.push(phones + ' 个手机号');
+    return parts.join('和 ');
+  }
   /** 输入框里的会员编号：nos 是认出来的（去掉重复），bad 是带数字但不像会员编号的 */
   function memberNosIn(id) {
     var nos = [];
@@ -2935,8 +2973,8 @@
   function syncInbox() {
     var got = inboxNos();
     var text = '';
-    if (got.nos.length) text = '认出 ' + got.nos.length + ' 个会员编号';
-    if (got.bad.length) text += (text ? '，' : '') + got.bad.length + ' 个不像会员编号，不会发：' + listNos(got.bad);
+    if (got.nos.length || got.phones.length) text = '认出 ' + recipientsText(got.nos.length, got.phones.length).replace('和 ', '、');
+    if (got.bad.length) text += (text ? '，' : '') + got.bad.length + ' 个认不出来，不会发：' + listNos(got.bad);
     $('ib-count').textContent = text;
     $('ib-count').className = 'hint' + (got.bad.length ? ' hint--bad' : '');
     // 发送中不能改：发的是点按钮时的那一份
@@ -3077,32 +3115,44 @@
       return [parseCsv(decodeText(bytes))];
     });
   }
+  /** 表头是不是会员编号或手机号那一列：'no'、'phone' 或 '' */
+  function headerKind(v) {
+    var h = cellText(v).replace(/\s/g, '');
+    if (h === '会员编号') return 'no';
+    return h.length <= 6 && /手机|电话/.test(h) ? 'phone' : '';
+  }
   /**
-   * 从表里挑出会员编号：有一列标题是「会员编号」（在前 20 行里找）就只读这一列，没有就把所有 6 到 9 位的数字当成编号。
-   * 返回 { nos, column }，column 为真表示是按「会员编号」那一列读的
+   * 从表里挑出会员编号和手机号。每张表在前 20 行里找表头：有「会员编号」列、「手机号」「联系电话」这类列，就只读这几列
+   * （会员编号列只收编号，电话列只收手机号）。哪张表都没有这样的列，就把所有格子里的编号和手机号都认出来。
+   * 返回 { nos, phones, columns }，columns 是按哪几列读的（表头原文），空的表示没找到这样的列
    */
-  function pickMemberNos(tables) {
-    var nos = [];
-    var column = false;
-    var add = function (v) { var s = cellText(v); if (MEMBER_NO.test(s) && nos.indexOf(s) < 0) nos.push(s); };
+  function pickRecipients(tables) {
+    var got = { nos: [], phones: [] };
+    var columns = [];
     tables.forEach(function (rows) {
       for (var r = 0; r < Math.min(rows.length, 20); r++) {
         var row = rows[r] || [];
+        var cols = [];
         for (var c = 0; c < row.length; c++) {
-          if (cellText(row[c]).replace(/\s/g, '') !== '会员编号') continue;
-          column = true;
-          for (var k = r + 1; k < rows.length; k++) add((rows[k] || [])[c]);
-          return;
+          var kind = headerKind(row[c]);
+          if (!kind) continue;
+          cols.push([c, kind]);
+          var name = cellText(row[c]).replace(/\s/g, '');
+          if (columns.indexOf(name) < 0) columns.push(name);
         }
+        if (!cols.length) continue;
+        for (var k = r + 1; k < rows.length; k++) {
+          cols.forEach(function (x) { tokensOf((rows[k] || [])[x[0]]).forEach(function (t) { addRecipient(got, t, x[1]); }); });
+        }
+        return;
       }
     });
-    // 没有这一列：每一格再按空格、逗号拆开（纯文字文件里常是一行好几个）
-    if (!column) {
+    if (!columns.length) {
       tables.forEach(function (rows) {
-        rows.forEach(function (row) { (row || []).forEach(function (v) { String(v == null ? '' : v).split(/[\s,，、;；]+/).forEach(add); }); });
+        rows.forEach(function (row) { (row || []).forEach(function (v) { tokensOf(v).forEach(function (t) { addRecipient(got, t); }); }); });
       });
     }
-    return { nos: nos, column: column };
+    return { nos: got.nos, phones: got.phones, columns: columns };
   }
   var TABLE_ERRORS = {
     old_xls: '这是老版的 .xls，请在 Excel 里另存为 .xlsx 或 CSV 再导入',
@@ -3117,15 +3167,18 @@
     var mine = inboxSeq;
     readTable(file).then(function (tables) {
       if (mine !== inboxSeq || inboxBusy) return;
-      var got = pickMemberNos(tables);
-      if (!got.nos.length) { inboxFileNote('「' + file.name + '」里没有找到会员编号', true); return; }
-      var have = inboxNos().nos;
-      var fresh = got.nos.filter(function (x) { return have.indexOf(x) < 0; });
+      var got = pickRecipients(tables);
+      var count = got.nos.length + got.phones.length;
+      if (!count) { inboxFileNote('「' + file.name + '」里没有找到会员编号或手机号', true); return; }
+      var have = inboxNos();
+      var fresh = got.nos.filter(function (x) { return have.nos.indexOf(x) < 0; })
+        .concat(got.phones.filter(function (x) { return have.phones.indexOf(x) < 0; }));
       var box = $('ib-nos');
       if (fresh.length) box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n' : '') + fresh.join('\n');
-      inboxFileNote('从「' + file.name + '」' + (got.column ? '的「会员编号」列' : '') + '读到 ' + got.nos.length + ' 个会员编号' +
-        (fresh.length < got.nos.length ? '，其中 ' + (got.nos.length - fresh.length) + ' 个上面已经有了' : '') +
-        (got.column ? '' : '。表里没有「会员编号」这一列，是把所有 6 位数字当成编号读的，发之前请核对'), !got.column);
+      var from = got.columns.length ? '的' + got.columns.map(function (c) { return '「' + c + '」'; }).join('') + '列' : '';
+      inboxFileNote('从「' + file.name + '」' + from + '读到 ' + recipientsText(got.nos.length, got.phones.length) +
+        (fresh.length < count ? '，其中 ' + (count - fresh.length) + ' 个上面已经有了' : '') +
+        (got.columns.length ? '' : '。表里没有「会员编号」或手机号这样的列，是把所有 6 位编号和 11 位手机号认出来的，发之前请核对'), !got.columns.length);
       inboxResult('');
       syncInbox();
     }).catch(function (e) {
@@ -3151,18 +3204,20 @@
       $('ib-empty').hidden = (d.list || []).length > 0;
     }).catch(function (e) { if (mine === inboxSeq && e.code !== 'web_expired') toast(errorText(e), true); });
   }
-  /** 检查或发送：编号分批交给云端（一批 INBOX_BATCH 个）。中途出错停下，再点一次「发送」，已经收到的人不会再收到 */
+  /** 检查或发送：会员编号和手机号分批交给云端（一批加起来 INBOX_BATCH 个）。中途出错停下，再点一次「发送」，已经收到的人不会再收到 */
   function runInbox(check) {
     if (inboxBusy) return;
     var got = inboxNos();
-    var nos = got.nos;
-    if (!nos.length) { toast(ERRORS.missing_member_nos, true); $('ib-nos').focus(); return; }
+    var label = recipientsText(got.nos.length, got.phones.length);
+    // 编号在前、手机号在后排成一串，按顺序切批
+    var all = got.nos.map(function (x) { return ['no', x]; }).concat(got.phones.map(function (x) { return ['phone', x]; }));
+    if (!all.length) { toast(ERRORS.missing_recipients, true); $('ib-nos').focus(); return; }
     var title = $('ib-title').value.trim();
     var content = $('ib-content').value.trim();
     if (!check) {
       if (!title || !content) { toast(ERRORS.missing_message, true); $(title ? 'ib-content' : 'ib-title').focus(); return; }
-      var ask = '给这 ' + nos.length + ' 个会员编号发站内消息？他们下次打开小程序时会弹出来。' +
-        (got.bad.length ? '\n另有 ' + got.bad.length + ' 个不像会员编号的不会发。' : '');
+      var ask = '给这 ' + label + '发站内消息？对上的会员下次打开小程序时会弹出来。' +
+        (got.bad.length ? '\n另有 ' + got.bad.length + ' 个认不出来的不会发。' : '');
       if (!window.confirm(ask)) return;
       var signature = JSON.stringify([title, content]);
       if (!inboxOperation || inboxOperation.signature !== signature) inboxOperation = { signature: signature, id: operationId() };
@@ -3170,15 +3225,18 @@
     var op = check ? null : inboxOperation;
     var mine = inboxSeq;
     var done = 0;
-    var sum = { found: 0, sent: 0, already: 0, missing: [] };
+    var sum = { found: 0, sent: 0, already: 0, missing: [], missingPhones: [] };
     inboxBusy = true;
     inboxFileNote('');
     inboxResult(check ? '正在检查…' : '正在发送…');
     syncInbox();
     var next = function () {
-      if (done >= nos.length) return Promise.resolve();
-      var batch = nos.slice(done, done + INBOX_BATCH);
-      var data = check ? { memberNos: batch, check: true } : { memberNos: batch, title: title, content: content, operationId: op.id };
+      if (done >= all.length) return Promise.resolve();
+      var batch = all.slice(done, done + INBOX_BATCH);
+      var pick = function (kind) { return batch.filter(function (x) { return x[0] === kind; }).map(function (x) { return x[1]; }); };
+      var data = { memberNos: pick('no'), phones: pick('phone') };
+      if (check) data.check = true;
+      else Object.assign(data, { title: title, content: content, operationId: op.id });
       return call('adminSendInbox', data).then(function (d) {
         if (mine !== inboxSeq) return new Promise(function () {});
         done += batch.length;
@@ -3186,24 +3244,26 @@
         sum.sent += d.sent || 0;
         sum.already += d.already || 0;
         sum.missing = sum.missing.concat(d.missing || []);
-        if (nos.length > INBOX_BATCH) inboxResult((check ? '正在检查… ' : '正在发送… ') + done + ' / ' + nos.length);
+        sum.missingPhones = sum.missingPhones.concat(d.missingPhones || []);
+        if (all.length > INBOX_BATCH) inboxResult((check ? '正在检查… ' : '正在发送… ') + done + ' / ' + all.length);
         return next();
       });
     };
     next().then(function () {
-      var missing = sum.missing.length ? '，这 ' + sum.missing.length + ' 个没找到' + (check ? '' : '，没有发') + '：' + listNos(sum.missing) : '';
+      var missing = (sum.missing.length ? '没找到的会员编号 ' + sum.missing.length + ' 个：' + listNos(sum.missing) + '。' : '') +
+        (sum.missingPhones.length ? '对不上会员的手机号 ' + sum.missingPhones.length + ' 个：' + listNos(sum.missingPhones) + '。' : '');
       if (check) {
-        inboxResult(nos.length + ' 个编号里有 ' + sum.found + ' 位是会员' + missing + '。');
+        inboxResult(label + '里对上 ' + sum.found + ' 位会员。' + missing);
         return;
       }
       inboxResult(sum.found
-        ? '发好了。' + nos.length + ' 个编号里 ' + sum.found + ' 位会员会收到' +
-          (sum.already ? '（其中 ' + sum.already + ' 位之前已经发过这条，没有再发）' : '') + missing + '。'
-        : '一个都没发：' + nos.length + ' 个编号都不是会员。');
+        ? '发好了。' + label + '里对上 ' + sum.found + ' 位会员，都会收到' +
+          (sum.already ? '（其中 ' + sum.already + ' 位之前已经发过这条，没有再发）' : '') + '。' + (missing ? missing + '这些没有发。' : '')
+        : '一个都没发：' + label + '都对不上会员。');
       toast(sum.found ? '已发送' : '没有可以发的会员', !sum.found);
     }).catch(function (e) {
       if (mine !== inboxSeq) return;
-      if (!check && done) inboxResult('发了 ' + done + ' 个编号后中断了，请再点一次「发送」，已经收到的人不会再收到一条。');
+      if (!check && done) inboxResult('发了 ' + done + ' 个后中断了，请再点一次「发送」，已经收到的人不会再收到一条。');
       else inboxResult('');
       if (e.code !== 'web_expired') toast(errorText(e), true);
     }).then(function () {

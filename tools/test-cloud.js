@@ -2664,7 +2664,7 @@ async function inboxTests() {
   // 输入检查
   eq((await send(['100002'], 'inbox-op-0001', { title: '' })).code, 'missing_message', '要有标题');
   eq((await send(['100002'], 'inbox-op-0001', { content: '  ' })).code, 'missing_message', '要有内容');
-  eq((await send([], 'inbox-op-0001')).code, 'missing_member_nos', '要有会员编号');
+  eq((await send([], 'inbox-op-0001')).code, 'missing_recipients', '要有会员编号或手机号');
   eq((await send(['100002', '13900005678'], 'inbox-op-0001')).code, 'bad_member_no', '手机号不是会员编号，整批不发');
   eq((await send(Array.from({ length: 201 }, (v, i) => String(100001 + i)), 'inbox-op-0001')).code, 'too_many', '一次最多 200 个');
   eq((await send(['100002'], 'bad op')).code, 'bad_input', '操作编号格式不对');
@@ -2672,17 +2672,17 @@ async function inboxTests() {
 
   // 检查：只数，不写
   let r = await admin('adminSendInbox', { memberNos: ['100002', ' 100003 ', 100002, '199999'], check: true });
-  eq(r.data, { total: 3, found: 2, missing: ['199999'] }, '检查：还没写消息也能查，重复的只算一个，数字也认，没找到的列出来');
+  eq(r.data, { total: 3, found: 2, missing: ['199999'], missingPhones: [] }, '检查：还没写消息也能查，重复的只算一个，数字也认，没找到的列出来');
   ok(cloud.state.absent.inbox && cloud.state.absent.inbox_sends, '检查不写消息，也不记发送记录');
 
   // 一个都不是会员：不发，也不留发送记录
   r = await send(['199999'], 'inbox-op-none');
-  eq(r.data, { total: 1, found: 0, missing: ['199999'], sent: 0, already: 0 }, '没有会员可发');
+  eq(r.data, { total: 1, found: 0, missing: ['199999'], missingPhones: [], sent: 0, already: 0 }, '没有会员可发');
   ok(cloud.state.absent.inbox_sends, '没发给任何人时不记发送记录');
 
   // 发送
   r = await send(['100002', '100003', '199999'], 'inbox-op-0001');
-  eq(r.data, { total: 3, found: 2, missing: ['199999'], sent: 2, already: 0 }, '两位会员收到，没找到的列出来');
+  eq(r.data, { total: 3, found: 2, missing: ['199999'], missingPhones: [], sent: 2, already: 0 }, '两位会员收到，没找到的列出来');
   eq([inboxOf(B).length, inboxOf(C).length, inboxOf(A).length], [1, 1, 0], '每人一条，没选的人没有');
   r = await as(B, 'bootstrap');
   eq(r.data.inbox.map((m) => [m.title, m.content]), [[msg.title, msg.content]], '他下次打开小程序时弹出来，换行保留');
@@ -2723,6 +2723,27 @@ async function inboxTests() {
   eq([r.data.sent, cloud.col('inbox_sends').find((d) => d.operationId === 'inbox-op-web1').by], [1, A], '网页上发的记在这位管理员名下');
   eq((await as('', 'adminInboxSends', { webToken: token })).data.list.length, 3, '网页上能看发送记录');
   eq((await as('', 'adminSendInbox', Object.assign({ memberNos: ['100002'], operationId: 'inbox-op-web2' }, msg))).code, 'web_expired', '没登录调不了');
+
+  // 按手机号发：中奖名单常常只有手机号，在云端对上会员
+  const byPhone = (data, op) => admin('adminSendInbox', Object.assign({ operationId: op }, msg, data));
+  eq((await byPhone({ phones: ['1390000567'] }, 'inbox-op-ph01')).code, 'bad_phone', '手机号位数不对，整批不发');
+  eq((await byPhone({ phones: ['13900005678', '张三'] }, 'inbox-op-ph01')).code, 'bad_phone', '有一个不像手机号就整批不发');
+  eq((await byPhone({ memberNos: ['100002'], phones: Array.from({ length: 200 }, (v, i) => String(13000000000 + i)) }, 'inbox-op-ph01')).code, 'too_many', '编号和手机号加起来一次最多 200 个');
+  r = await admin('adminSendInbox', { phones: ['+86 139-0000-5678', '13900005678', '8613600000000'], memberNos: ['100002'], check: true });
+  eq(r.data, { total: 3, found: 1, missing: [], missingPhones: ['13600000000'] }, '检查：去掉 +86 和短横，重复的只算一个；编号和手机号是同一个人只算一位；对不上的手机号列出来');
+  // 同一个手机号有两个会员账号（同一个人用两个微信号加入）：都收到
+  cloud.col('members').push({ _id: 'user-b2', openid: 'user-b2', phone: '13900005678', countryCode: '86', memberNo: '100009', points: 500, createdAt: new Date(cloud.state.now) });
+  const had = [inboxOf(B).length, inboxOf('user-b2').length];
+  cloud.state.now += 1000;
+  r = await byPhone({ memberNos: ['100002'], phones: ['13900005678', '13600000000'] }, 'inbox-op-ph02');
+  eq([r.data.total, r.data.found, r.data.sent, r.data.already, r.data.missing, r.data.missingPhones], [3, 2, 2, 0, [], ['13600000000']], '对上两个账号，各留一条');
+  eq([inboxOf(B).length - had[0], inboxOf('user-b2').length - had[1]], [1, 1], '编号和手机号都指向 B，他也只多一条');
+  r = await byPhone({ phones: ['13900005678'] }, 'inbox-op-ph02');
+  eq([r.data.sent, r.data.already], [0, 2], '按手机号重试也不会多一条');
+  // 撤回了手机号的会员按手机号对不上，要用会员编号
+  delete cloud.col('members').find((m) => m._id === A).phone;
+  r = await admin('adminSendInbox', { phones: ['13800001234'], memberNos: ['100001'], check: true });
+  eq([r.data.found, r.data.missingPhones], [1, ['13800001234']], '没有手机号的会员按编号还能对上');
 }
 
 (async () => {
