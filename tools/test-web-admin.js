@@ -872,14 +872,20 @@ const SDK_STUB = `window.cloud = { Cloud: function (o) {
     ok(!('phone' in cloud.col('members').find((m) => m._id === P1)), '手机号删掉了');
     eq(await page.inputValue('#pv-ids'), '', '处理完清空输入框');
     await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 1);
-    eq(await page.$$eval('#pv-rows tr td', (tds) => tds.slice(1).map((td) => td.textContent)), ['手机号', '2', '1'], '处理记录多了一条');
+    eq(await page.$$eval('#pv-rows tr td', (tds) => tds.slice(1).map((td) => td.textContent)), ['手动', '手机号', '2', '1'], '处理记录多了一条，标着是手动处理的');
     // 注销：全删
     await page.click('#pv-scope [data-scope="cancel"]');
     ok((await page.textContent('#pv-scope-hint')).includes('删了找不回来'), '选注销时说清楚会全删');
     await page.fill('#pv-ids', P2);
+    slow.adminRevokeAuth = 600;
     page.once('dialog', (d) => { ask = d.message(); d.accept(); });
     await page.click('#pv-run');
+    ok(await page.isDisabled('#pv-ids'), '处理中输入框改不了，中途贴进来的不会被悄悄清掉');
+    // 上一次的「已处理」提示可能还没消失，按这一次的结果等
+    await page.waitForFunction(() => document.getElementById('pv-result').textContent.indexOf('已全部删除') >= 0);
     await expectToast('已处理', '注销处理完有提示');
+    slow.adminRevokeAuth = 0;
+    ok(await page.isEnabled('#pv-ids'), '处理完输入框又能用了');
     eq(ask, '把这 1 个人在小程序里的东西全部删除？删了找不回来。', '注销前的确认说清楚');
     ok(!cloud.col('members').some((m) => m._id === P2) && !cloud.col('reminders').some((d) => d.openid === P2), '会员记录和提醒都删了');
     await page.waitForFunction(() => document.querySelectorAll('#pv-rows tr').length === 2);

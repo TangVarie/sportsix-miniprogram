@@ -436,7 +436,7 @@
     <section id="tab-privacy" hidden>
       <div class="head"><h1 class="head__title">撤回授权</h1></div>
       <form id="pv-form" class="panel">
-        <p class="hint" style="margin: 0 0 16px">微信每天发一封「微信用户撤回授权信息通知」邮件。打开附件，只看 SPORTSIX 这个小程序的行，按撤回的是哪一项分开处理。撤回其他几项（头像、位置、相册等）不用处理，小程序没有存这些。</p>
+        <p class="hint" style="margin: 0 0 16px">配好微信的消息推送以后，用户撤回授权、注销微信都会自动处理，下面的处理记录里显示「自动」。这里用来补处理推送没收到的，比如配好之前的邮件。<br>微信每天发一封「微信用户撤回授权信息通知」邮件。打开附件，只看 SPORTSIX 这个小程序的行，按撤回的是哪一项分开处理。撤回其他几项（头像、位置、相册等）不用处理，小程序没有存这些。</p>
         <div class="field"><span class="field__label">撤回的是</span>
           <div class="seg" id="pv-scope">
             <button class="seg__btn seg__btn--on" data-scope="phone" type="button">手机号（8）</button>
@@ -459,7 +459,7 @@
         <div class="panel__title">处理记录</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>时间</th><th>撤回的是</th><th>贴了几个</th><th>处理了几个</th></tr></thead>
+            <thead><tr><th>时间</th><th>方式</th><th>撤回的是</th><th>几个人</th><th>处理了几个</th></tr></thead>
             <tbody id="pv-rows"></tbody>
           </table>
           <div id="pv-empty" class="empty" hidden>还没有处理过</div>
@@ -790,7 +790,8 @@
     missing_openids: '请把 OpenID 复制进来',
     bad_openid: '有一行不像 OpenID，请只复制 OpenID 那一列',
     too_many: '一次贴的太多了，请分几次处理',
-    self: '不能在这里删除自己的记录'
+    self: '不能在这里删除自己的记录',
+    erase_incomplete: '有人的记录特别多，这次没删完，请再点一次「处理」'
   };
   var errorText = function (e) { return ERRORS[e && e.code] || ERRORS.network; };
   /** 把文字里的 [名称] 这类占位换成值 */
@@ -2832,6 +2833,8 @@
     $('pv-count').textContent = !text ? '' : ids.length ? '认出 ' + ids.length + ' 个 OpenID' : '没有认出 OpenID，请只复制 OpenID 那一列';
     $('pv-check').disabled = privacyBusy;
     $('pv-run').disabled = privacyBusy;
+    // 处理中不能改输入框：处理的是点按钮时的那一批，中途贴进来的不会被处理，处理完还会被清掉
+    $('pv-ids').disabled = privacyBusy;
     Array.prototype.forEach.call($('pv-scope').children, function (b) {
       b.className = 'seg__btn' + (b.getAttribute('data-scope') === privacyScope ? ' seg__btn--on' : '');
       b.disabled = privacyBusy;
@@ -2860,6 +2863,7 @@
       (d.list || []).forEach(function (x) {
         var tr = el('tr');
         tr.appendChild(el('td', '', moment(x.at)));
+        tr.appendChild(el('td', '', x.source === 'push' ? '自动' : '手动'));
         tr.appendChild(el('td', '', (PRIVACY_SCOPES[x.scope] || { name: x.scope }).name));
         tr.appendChild(el('td', '', String(x.total)));
         tr.appendChild(el('td', '', String(x.found)));
@@ -2878,6 +2882,7 @@
     if (!ids.length) { toast(ERRORS.missing_openids, true); $('pv-ids').focus(); return; }
     var scope = privacyScope;
     var sc = PRIVACY_SCOPES[scope];
+    var submitted = $('pv-ids').value;
     if (!check && !window.confirm(tpl(sc.ask, { n: ids.length }))) return;
     var mine = privacySeq;
     var done = 0;
@@ -2903,7 +2908,7 @@
           : ids.length + ' 个里有 ' + found + ' 位是会员。不是会员的不用处理。');
       } else {
         privacyResult(tpl(sc.done, { n: ids.length, found: found }));
-        $('pv-ids').value = '';
+        if ($('pv-ids').value === submitted) $('pv-ids').value = '';
         toast('已处理');
       }
     }).catch(function (e) {

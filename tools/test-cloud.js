@@ -2324,12 +2324,20 @@ async function privacyTests() {
   await admin('adminSetInteractionStatus', { id: ix, status: 'on' });
   const drawn = await as(B, 'draw', { id: ix });
   ok(drawn.data.result.win && cloud.col('draw_codes').length === 1, 'B 抽中了，领奖码占了一条');
-  // B 也当过管理员：给 C 调过积分，取过电脑端的登录码
+  const cDraw = await as(C, 'draw', { id: ix });
+  ok(cDraw.data.result.win, 'C 也抽中了');
+  // B 也当过管理员：给 C 调过积分、取过电脑端的登录码、改过公告和互动、核销过 C 的奖、发过新活动通知
   member(B).admin = true;
   await as(B, 'adminAdjustPoints', { memberNo: member(C).memberNo, delta: 50, reason: '现场补发', operationId: 'op-b-000001' });
   await as(B, 'adminWebCode');
+  await as(B, 'adminSaveNotice', { notice: { title: '公告', content: '周末闭馆', enabled: true } });
+  await as(B, 'adminSetInteractionStatus', { id: ix, status: 'on' });
+  await as(B, 'adminRedeem', { id: ix + '_' + C + '_1' });
+  eq((await as(B, 'adminNotifyEvent', { id: 'race' })).ok, true, 'B 发过新活动通知');
   member(B).admin = false;
   ok(cloud.col('admin_web').some((d) => d.openid === B), 'B 取过登录码');
+  const traces = ['settings', 'interactions', 'events', 'draws'].filter((name) => JSON.stringify(cloud.col(name)).includes(B));
+  eq(traces, ['settings', 'interactions', 'events', 'draws'], '公告、互动、活动、别人的抽奖记录上都记着 B 操作过');
 
   // 输入检查
   eq((await revoke({ scope: 'avatar', openids: [C] })).code, 'bad_scope', '只认三种');
@@ -2377,21 +2385,170 @@ async function privacyTests() {
     eq(mine(name, B).length, 0, '注销后 ' + name + ' 里没有他的记录');
   }
   eq(mine('reminders', D).length, 0, '没加入会员的人点过的提醒也删了');
-  eq(cloud.col('draw_codes').length, 0, '他的领奖码删了');
+  ok(cloud.col('draw_codes').length === 1 && !cloud.col('draw_codes').some((d) => d.drawId.includes(B)), '他的领奖码删了，别人的还在');
   eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 1, '报名人数减一，名额让出来');
   const cLog = cloud.col('point_logs').find((d) => d.openid === C && d.delta === 50);
   ok(cLog && !('by' in cLog), 'B 给 C 调积分的那条还在，只是不再记着是 B 操作的');
   ok(member(C) && mine('signups', C).length === 1, '别人的会员和报名不动');
+  ok(!JSON.stringify(cloud.state.data).includes(B), '注销后整个数据库里找不到他的 OpenID');
+  const cDrawDoc = cloud.col('draws').find((d) => d.openid === C);
+  ok(cDrawDoc.redeemed === true && !('redeemedBy' in cDrawDoc), '他核销过的别人的奖还是已核销，只是不再记着是他核销的');
+  ok(cloud.col('settings').find((d) => d._id === 'notice').content === '周末闭馆' && cloud.col('events').find((e) => e._id === 'race').notifyStatus, '他改过的公告、发过的通知都还在');
   eq((await revoke({ scope: 'cancel', openids: [B] })).data.found, 0, '已经删完的再处理一次不出错');
 
   // 处理记录：新的在前，不记是哪些人
   r = await admin('adminPrivacyLog');
   eq(r.data.list.map((d) => [d.scope, d.total, d.found]), [['cancel', 1, 0], ['cancel', 3, 2], ['nickname', 1, 1], ['phone', 1, 1], ['phone', 2, 1]], '处理记录');
   ok(!JSON.stringify(cloud.col('privacy_log')).match(/oUser|oNobody/), '处理记录里没有 OpenID');
+
+  // 记录特别多的人：一次删不完时不报「处理完了」，会员先留着，再处理一次接着删
+  const E = 'oUserE0000000000000000000EEE';
+  cloud.col('members').push({ _id: E, openid: E, memberNo: '900001', points: 0, createdAt: new Date(cloud.state.now) });
+  for (let i = 0; i < 2001; i++) cloud.col('draws').push({ _id: ix + '_' + E + '_' + i, interactionId: ix, openid: E, n: i, win: false });
+  eq((await revoke({ scope: 'cancel', openids: [E] })).code, 'erase_incomplete', '一次没删完要说');
+  ok(member(E) && mine('draws', E).length === 1, '没删完时会员还在，剩下的下次接着删');
+  eq((await revoke({ scope: 'cancel', openids: [E] })).data.found, 1, '再处理一次删完');
+  ok(!member(E) && !mine('draws', E).length, '全删了');
+}
+
+/** 收微信的消息推送（wxpush）：验签、解密，撤回手机号、昵称、注销自动处理 */
+async function pushTests() {
+  const crypto = require('crypto');
+  const fs = require('fs');
+  const path = require('path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '../cloudfunctions', f), 'utf8');
+  eq(read('api/privacy.js'), read('wxpush/privacy.js'), 'api 和 wxpush 里删数据的文件一致');
+
+  const cloud = createCloud();
+  seed(cloud);
+  const APPID = JSON.parse(fs.readFileSync(path.join(__dirname, '../project.config.json'), 'utf8')).appid;
+  const TOKEN = 'sportsixPushToken2026';
+  const AES = crypto.randomBytes(32).toString('base64').replace(/=+$/, '');
+  const B = 'oUserB0000000000000000000BBB';
+  const C = 'oUserC0000000000000000000CCC';
+  cloud.state.phones = { 'code-b': '13900005678', 'code-c': '13700002222' };
+  const api = cloud.load('api');
+  const push = cloud.load('wxpush');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const member = (id) => cloud.col('members').find((m) => m._id === id);
+  const logs = () => (cloud.state.absent.privacy_log ? [] : cloud.col('privacy_log'));
+  // HTTP 网关来的调用没有微信身份
+  const hit = async (event) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = '';
+    try { return await cloud.run(() => push.main(event)); } finally { cloud.state.openid = who; }
+  };
+  const sign = (parts) => crypto.createHash('sha1').update(parts.map(String).sort().join('')).digest('hex');
+  // 按微信文档的做法加密，和云函数里的解密是各写各的
+  function encrypt(text, appid) {
+    const key = Buffer.from(AES + '=', 'base64');
+    const msg = Buffer.from(text);
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(msg.length);
+    let plain = Buffer.concat([crypto.randomBytes(16), len, msg, Buffer.from(appid)]);
+    const pad = 32 - (plain.length % 32);
+    plain = Buffer.concat([plain, Buffer.alloc(pad, pad)]);
+    const c = crypto.createCipheriv('aes-256-cbc', key, key.subarray(0, 16));
+    c.setAutoPadding(false);
+    return Buffer.concat([c.update(plain), c.final()]).toString('base64');
+  }
+  /** 安全模式的一条推送。o 里可以改 appid、签名、格式 */
+  function pushEvent(msg, o) {
+    o = o || {};
+    const timestamp = String(Math.floor(cloud.state.now / 1000));
+    const nonce = 'n' + Math.random().toString(36).slice(2, 10);
+    const text = o.xml ? '<xml>' + Object.keys(msg).map((k) => '<' + k + '><![CDATA[' + msg[k] + ']]></' + k + '>').join('') + '</xml>' : JSON.stringify(msg);
+    const Encrypt = encrypt(text, o.appid || APPID);
+    const body = o.xml ? '<xml><ToUserName><![CDATA[gh_test]]></ToUserName><Encrypt><![CDATA[' + Encrypt + ']]></Encrypt></xml>' : JSON.stringify({ ToUserName: 'gh_test', Encrypt: o.tamper ? Encrypt.slice(0, -4) + 'AAAA' : Encrypt });
+    return {
+      httpMethod: 'POST', path: '/wxpush', headers: {},
+      queryStringParameters: { signature: sign([TOKEN, timestamp, nonce]), timestamp: timestamp, nonce: nonce, openid: msg.OpenID, encrypt_type: 'aes', msg_signature: o.badSign ? 'x'.repeat(40) : sign([TOKEN, timestamp, nonce, Encrypt]) },
+      body: o.base64 ? Buffer.from(body).toString('base64') : body, isBase64Encoded: !!o.base64
+    };
+  }
+  const event = (name, openid, extra) => Object.assign({ ToUserName: 'gh_test', FromUserName: 'o_platform', CreateTime: Math.floor(cloud.state.now / 1000), MsgType: 'event', Event: name, OpenID: openid, AppID: APPID }, extra || {});
+
+  await as(B, 'register', { code: 'code-b' });
+  await as(C, 'register', { code: 'code-c' });
+  await as(B, 'setNickname', { nickname: '老李' });
+  await as(C, 'setNickname', { nickname: '小陈' });
+  await as(B, 'signup', { eventId: 'trial' });
+  await as(B, 'remind', { eventId: 'race', templateId: 'tmpl' });
+
+  // 没配密钥：不处理
+  delete process.env.WX_PUSH_TOKEN;
+  delete process.env.WX_PUSH_AES_KEY;
+  eq((await hit({ httpMethod: 'GET', queryStringParameters: {} })).statusCode, 500, '没配 Token 和 EncodingAESKey 时什么都不做');
+  process.env.WX_PUSH_TOKEN = TOKEN;
+  process.env.WX_PUSH_AES_KEY = AES;
+  try {
+    // 保存配置时的验证
+    const ts = '1764489600';
+    let r = await hit({ httpMethod: 'GET', queryStringParameters: { signature: sign([TOKEN, ts, 'abc']), timestamp: ts, nonce: 'abc', echostr: 'echo-123' } });
+    eq([r.statusCode, r.body], [200, 'echo-123'], '验证地址：签名对就原样返回 echostr');
+    r = await hit({ httpMethod: 'GET', queryStringParameters: { signature: sign(['wrong', ts, 'abc']), timestamp: ts, nonce: 'abc', echostr: 'echo-123' } });
+    eq([r.statusCode, r.body], [403, ''], '签名不对不返回 echostr');
+
+    // 伪造的推送一律不处理
+    const fake = event('user_authorization_cancellation', B);
+    const plainTs = String(Math.floor(cloud.state.now / 1000));
+    r = await hit({ httpMethod: 'POST', queryStringParameters: { signature: sign([TOKEN, plainTs, 'p']), timestamp: plainTs, nonce: 'p' }, body: JSON.stringify(fake) });
+    eq(r.statusCode, 403, '明文模式的推送不收（内容没有签名保护）');
+    eq((await hit(pushEvent(fake, { badSign: true }))).statusCode, 403, 'msg_signature 不对不收');
+    eq((await hit(pushEvent(fake, { tamper: true }))).statusCode, 403, '密文被改过不收');
+    eq((await hit(pushEvent(fake, { appid: 'wx0000000000000000' }))).statusCode, 403, '别的小程序的推送不收');
+    eq((await hit({ httpMethod: 'PUT', queryStringParameters: {} })).statusCode, 405, '只认 GET 和 POST');
+    ok(member(B) && cloud.col('signups').some((s) => s.openid === B) && !logs().length, '伪造的推送什么都没删');
+
+    // 撤回手机号
+    r = await hit(pushEvent(event('user_authorization_revoke', C, { RevokeInfo: '8' })));
+    eq([r.statusCode, r.body], [200, 'success'], '处理完回 success');
+    ok(!('phone' in member(C)) && member(C).nickname === '小陈' && member(C).memberNo, '撤回手机号只删手机号');
+    eq(logs().map((d) => [d.scope, d.total, d.found, d.source]), [['phone', 1, 1, 'push']], '记一条自动处理的记录');
+    // 撤回位置：小程序没存，不用处理
+    r = await hit(pushEvent(event('user_authorization_revoke', B, { RevokeInfo: '13' })));
+    eq([r.body, logs().length, member(B).phone], ['success', 1, '13900005678'], '撤回别的项不动数据，也不记');
+    // 撤回昵称（XML、Base64 也认得）
+    r = await hit(pushEvent(event('user_authorization_revoke', C, { RevokeInfo: '19' }), { xml: true, base64: true }));
+    eq([r.body, member(C).nickname], ['success', ''], '撤回昵称键盘选的微信昵称：昵称清空');
+    // 平台清理了资料
+    await hit(pushEvent(event('user_info_modified', B)));
+    eq(member(B).nickname, '', '平台清理了资料：昵称清空');
+    // 插件的授权不处理
+    await hit(pushEvent(event('user_authorization_cancellation', B, { PluginID: 'wxplugin00000000', OpenPID: 'pid' })));
+    ok(member(B), '插件里的授权撤回和我们的数据无关');
+
+    // 注销：数据库一时出错时不回 success，微信会再推；再推一次就删干净
+    cloud.state.getError = (name) => name === 'signups';
+    r = await hit(pushEvent(event('user_authorization_cancellation', B)));
+    eq([r.statusCode, r.body], [500, ''], '没处理成不回 success');
+    cloud.state.getError = null;
+    ok(member(B), '没处理成时会员还在，下次接着删');
+    r = await hit(pushEvent(event('user_authorization_cancellation', B)));
+    eq(r.body, 'success', '再推一次处理成了');
+    ok(!member(B) && !cloud.col('signups').some((s) => s.openid === B) && !cloud.col('reminders').some((s) => s.openid === B), '注销的人全删了');
+    eq(cloud.col('events').find((e) => e._id === 'trial').signupCount, 0, '报名人数减一');
+    r = await hit(pushEvent(event('user_authorization_cancellation', B)));
+    eq([r.body, logs()[logs().length - 1].found], ['success', 0], '同一条再推一次也不出错');
+    // 不是事件的推送（客服消息等）回 success，不处理
+    eq((await hit(pushEvent({ ToUserName: 'gh_test', MsgType: 'text', Content: '你好', OpenID: C }))).body, 'success', '别的推送照常回 success');
+
+    // 后台的处理记录里分得出是自动处理的
+    cloud.col('members').find((m) => m._id === C).admin = true;
+    r = await as(C, 'adminPrivacyLog');
+    ok(r.data.list.length === logs().length && r.data.list.every((d) => d.source === 'push'), '后台看得到自动处理的记录');
+  } finally {
+    delete process.env.WX_PUSH_TOKEN;
+    delete process.env.WX_PUSH_AES_KEY;
+  }
 }
 
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;

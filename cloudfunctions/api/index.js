@@ -31,7 +31,7 @@
  *   draw_users   抽奖次数  每人在每个互动里抽了几次；第一次用到时云函数自己建
  *   draw_codes   领奖码    每个中奖的领奖码占一条（_id 是「互动id_领奖码」），保证同一个互动里不重复；第一次用到时云函数自己建
  *
- *   privacy_log  撤回授权的处理记录  每处理一次一条（哪一种、几个人、找到几个、谁处理的），不记是哪些人；第一次用到时云函数自己建
+ *   privacy_log  撤回授权的处理记录  每处理一次一条（哪一种、几个人、找到几个、自动还是谁手动处理的），不记是哪些人；第一次用到时云函数自己建
  *
  * 报名表存在活动的 form 上，填好的内容存在报名记录的 answers 上（见「报名表」一节）。
  */
@@ -39,10 +39,13 @@ const crypto = require('crypto');
 const cloud = require('wx-server-sdk');
 // 订阅消息的内容。和 remind/template.js 是同一份（云函数之间不能共用文件，改一处要把另一处也改了，npm test 会核对）
 const template = require('./template.js');
+// 撤回授权、注销微信时删数据。和 wxpush/privacy.js 是同一份（改一处要把另一处也改了，npm test 会核对）
+const privacyOf = require('./privacy.js');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 const _ = db.command;
+const privacy = privacyOf(db);
 
 const fail = (code) => { const e = new Error(code); e.code = code; return e; };
 const ms = (d) => (d ? new Date(d).getTime() : null);
@@ -864,22 +867,22 @@ async function myDraws(x, openid) {
 /**
  * 用户在微信里撤回了给小程序的授权，或者注销了微信，开发者要主动删掉相应的信息。
  * 微信每天发一封「微信用户撤回授权信息通知」邮件，附件里有 OpenID 和撤回了哪一项（数字）。
- * 运营在电脑端后台的「撤回授权」里选是哪一种、贴进 OpenID，由 adminRevokeAuth 处理：
+ * 两条路，删法一样（都用 privacy.js）：
+ *   - 自动：小程序后台的消息推送指到 wxpush 云函数，微信推一条处理一条；
+ *   - 手动：运营在电脑端后台的「撤回授权」里选是哪一种、贴进 OpenID，由 adminRevokeAuth 处理（补处理推送没收到的）：
  *   phone    撤回了手机号（8）：删掉会员记录上的手机号。会员、会员编号、积分、报名都留着，
  *            它们是按 openid 记的业务记录，不是撤回的那项授权信息；
  *   nickname 撤回了昵称（6 昵称和头像、19 昵称键盘里选的微信昵称）：昵称清空。
  *            分不清是自己打的还是一键选的微信昵称，一律清空，会员可以再填；
- *   cancel   注销了微信：这个人在小程序里的东西全删（eraseUser）。
+ *   cancel   注销了微信：这个人在小程序里的东西全删（privacy.js 的 eraseUser）。
  * 小程序没有用头像、位置、相册等，撤回别的项不用处理。
- * 每处理一次在 privacy_log 记一条：哪一种、几个人、找到几个、谁处理的。不记是哪些人。
- * 新加了按 openid 存东西的集合，要在 eraseUser 里一起删。
+ * 每处理一次在 privacy_log 记一条：哪一种、几个人、找到几个、自动还是谁手动处理的。不记是哪些人。
+ * 新加了按 openid 存东西的集合，要在 privacy.js 的 eraseUser 里一起删。
  */
 const REVOKE_SCOPES = ['phone', 'nickname', 'cancel'];
 /** 一次最多处理几个人：清手机号、昵称是批量改；注销要逐人删很多集合，一次少一些，页面分几次调 */
 const REVOKE_MAX = 200;
 const ERASE_MAX = 10;
-/** 注销时一个集合最多读几轮（每轮 100 条），防止数据异常时转个不停 */
-const ERASE_ROUNDS = 20;
 
 /** 交上来的 OpenID：去掉重复的，有一个格式不对就整批不处理（不会只处理一部分） */
 function revokeIds(list, max) {
@@ -892,68 +895,6 @@ function revokeIds(list, max) {
   }
   if (ids.length > max) throw fail('too_many');
   return ids;
-}
-
-const missingCollection = (e) => /collection.*(?:not exist|does not exist)/i.test(String(e && (e.errMsg || e.message)));
-/** 下面几个在集合还没建时当作没有记录；别的错误照抛 */
-async function listWhere(name, cond) {
-  try { return (await db.collection(name).where(cond).limit(100).get()).data; }
-  catch (e) { if (missingCollection(e)) return []; throw e; }
-}
-async function removeWhere(name, cond) {
-  try { return (await db.collection(name).where(cond).remove()).stats.removed || 0; }
-  catch (e) { if (missingCollection(e)) return 0; throw e; }
-}
-async function removeDoc(name, id) {
-  try { return (await db.collection(name).doc(id).remove()).stats.removed || 0; }
-  catch (e) { if (missingCollection(e)) return 0; throw e; }
-}
-async function updateWhere(name, cond, data) {
-  try { await db.collection(name).where(cond).update({ data: data }); }
-  catch (e) { if (!missingCollection(e)) throw e; }
-}
-
-/**
- * 注销了微信的人：把他在小程序里的东西全删，返回删了几条记录（0 是本来就没有这个人）。
- * 报名逐条在事务里删，同时把活动的报名人数减一，名额让出来；不退积分（会员记录也删了），不发消息。
- * 会员记录最后删：中途出错再处理一次，会接着删剩下的。
- */
-async function eraseUser(openid) {
-  let removed = 0;
-  for (let round = 0; round < ERASE_ROUNDS; round++) {
-    const list = await listWhere('signups', { openid: openid });
-    if (!list.length) break;
-    for (const s of list) {
-      let gone = false;
-      await db.runTransaction(async (t) => {
-        gone = false;
-        const now = await transactionDoc(t, 'signups', s._id);
-        if (!now) return;
-        await t.collection('signups').doc(s._id).remove();
-        const ev = now.eventId ? await transactionDoc(t, 'events', now.eventId) : null;
-        if (ev && ev.signupCount >= 1) await t.collection('events').doc(now.eventId).update({ data: { signupCount: _.inc(-1) } });
-        gone = true;
-      });
-      if (gone) removed += 1;
-    }
-  }
-  // 抽奖记录：中了的领奖码在 draw_codes 里还占着一条（记着是哪一次抽的），一起删
-  for (let round = 0; round < ERASE_ROUNDS; round++) {
-    const list = await listWhere('draws', { openid: openid });
-    if (!list.length) break;
-    for (const d of list) {
-      if (d.code && d.interactionId) await removeDoc('draw_codes', d.interactionId + '_' + d.code);
-      removed += await removeDoc('draws', d._id);
-    }
-  }
-  for (const name of ['draw_users', 'reminders', 'news_subs', 'subscription_batches', 'plans', 'inbox', 'point_logs', 'admin_web']) {
-    removed += await removeWhere(name, { openid: openid });
-  }
-  // 他当过管理员的话，别人的积分记录和撤回授权的处理记录上记着是他操作的：只去掉这一项，记录本身留着
-  await updateWhere('point_logs', { by: openid }, { by: _.remove() });
-  await updateWhere('privacy_log', { by: openid }, { by: _.remove() });
-  removed += await removeDoc('members', openid);
-  return removed;
 }
 
 const actions = {
@@ -1854,19 +1795,11 @@ const actions = {
     // 管理员不能在这里把自己删了：网页还登录着，删到一半人就没了
     if (scope === 'cancel' && ids.indexOf(openid) >= 0) throw fail('self');
     let found = 0;
-    if (check || scope !== 'cancel') {
-      for (let i = 0; i < ids.length; i += 100) {
-        const cond = { _id: _.in(ids.slice(i, i + 100)) };
-        found += (await db.collection('members').where(cond).count()).total;
-        if (!check) await db.collection('members').where(cond).update({ data: scope === 'phone' ? { phone: _.remove(), countryCode: _.remove() } : { nickname: '' } });
-      }
-    } else {
-      for (const id of ids) if (await eraseUser(id)) found += 1;
-    }
-    if (!check) {
-      await ensureCollection('privacy_log');
-      await db.collection('privacy_log').add({ data: { scope: scope, total: ids.length, found: found, by: openid, createdAt: db.serverDate() } });
-    }
+    if (check) found = await privacy.countMembers(ids);
+    else if (scope === 'phone') found = await privacy.clearPhone(ids);
+    else if (scope === 'nickname') found = await privacy.clearNickname(ids);
+    else for (const id of ids) if (await privacy.eraseUser(id)) found += 1;
+    if (!check) await privacy.log({ scope: scope, total: ids.length, found: found, source: 'admin', by: openid });
     return { scope: scope, check: check, total: ids.length, found: found };
   },
 
@@ -1877,9 +1810,9 @@ const actions = {
     try {
       list = (await db.collection('privacy_log').orderBy('createdAt', 'desc').limit(30).get()).data;
     } catch (e) {
-      if (!missingCollection(e)) throw e;
+      if (!privacy.missingCollection(e)) throw e;
     }
-    return { list: list.map((d) => ({ scope: d.scope, total: d.total || 0, found: d.found || 0, at: ms(d.createdAt) })) };
+    return { list: list.map((d) => ({ scope: d.scope, total: d.total || 0, found: d.found || 0, source: d.source === 'push' ? 'push' : 'admin', at: ms(d.createdAt) })) };
   },
 
   /** 「提醒我」：用户授权了一次性订阅消息之后登记，报名开放时由 remind 云函数发送 */
