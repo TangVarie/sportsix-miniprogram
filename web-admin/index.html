@@ -3494,9 +3494,12 @@
 
   /* 加兑换码、发给会员 */
   function giftResult(id, text) { $(id).textContent = text; $(id).hidden = !text; }
+  /** 兑换码原样保留，只去掉首尾空白：不能像会员编号那样把 123.0 改成 123、去掉开头的单引号，那会把码改错 */
+  function codeText(v) { return String(v == null ? '' : v).trim(); }
+  /** 输入框里的兑换码：一行一个（码中间不能有空白，所以按空白拆），去掉重复。逗号这类字符算码的一部分 */
   function giftCodesIn() {
     var out = [];
-    $('gf-codes').value.split(/[\s,，;；]+/).forEach(function (s) { s = cellText(s); if (s && out.indexOf(s) < 0) out.push(s); });
+    $('gf-codes').value.split(/\s+/).forEach(function (s) { s = codeText(s); if (s && out.indexOf(s) < 0) out.push(s); });
     return out;
   }
   function giftRecipients() {
@@ -3579,19 +3582,19 @@
   function pickCodes(tables) {
     var out = [];
     var column = false;
-    var add = function (v) { var s = cellText(v); if (s && out.indexOf(s) < 0) out.push(s); };
+    var add = function (v) { var s = codeText(v); if (s && out.indexOf(s) < 0) out.push(s); };
     tables.forEach(function (rows) {
       for (var r = 0; r < Math.min(rows.length, 20); r++) {
         var row = rows[r] || [];
         for (var c = 0; c < row.length; c++) {
-          if (!/^(兑换码|优惠码|券码|code)$/i.test(cellText(row[c]).replace(/\s/g, ''))) continue;
+          if (!/^(兑换码|优惠码|券码|code)$/i.test(codeText(row[c]).replace(/\s/g, ''))) continue;
           column = true;
           for (var k = r + 1; k < rows.length; k++) add((rows[k] || [])[c]);
           return;
         }
       }
     });
-    if (!column) tables.forEach(function (rows) { rows.forEach(function (row) { add((row || []).filter(function (v) { return cellText(v); })[0]); }); });
+    if (!column) tables.forEach(function (rows) { rows.forEach(function (row) { add((row || []).filter(function (v) { return codeText(v); })[0]); }); });
     return { codes: out, column: column };
   }
   function importInto(fileInput, apply) {

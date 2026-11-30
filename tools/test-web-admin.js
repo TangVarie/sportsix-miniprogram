@@ -1118,6 +1118,13 @@ function makeXlsx(files) {
     eq(await page.textContent('#gf-codes-result'), '加了 3 个码。', '加码的结果');
     await page.waitForFunction(() => document.querySelector('#gf-rows tr td + td').textContent.indexOf('共 3 个') >= 0);
     ok(true, '列表里的码数跟着更新');
+    // 码原样保留：123.0 和 123 是两个码，开头的单引号、中间的逗号都是码的一部分
+    await page.fill('#gf-codes', "123.0\n123\n'A1,B");
+    eq(await page.textContent('#gf-codes-count'), '认出 3 个码', '码不像会员编号那样被整理');
+    await page.click('#gf-codes-add');
+    await page.waitForFunction(() => document.getElementById('gf-codes-result').textContent.indexOf('加了 3') === 0);
+    eq(cloud.col('gift_codes').map((c) => c.code).filter((c) => !/^PRO/.test(c)).sort(), ["'A1,B", '123', '123.0'], '加进去的码和填的一模一样');
+    await page.waitForFunction(() => document.querySelector('#gf-rows tr td + td').textContent.indexOf('共 6 个') >= 0);
     // 发给会员：检查再发，同时留站内消息
     await page.fill('#gf-to', '100002\n13800001234\n999999');
     eq(await page.textContent('#gf-to-count'), '认出 2 个会员编号、1 个手机号', '认会员编号和手机号');
@@ -1135,7 +1142,7 @@ function makeXlsx(files) {
     const giftBoot = await as('user-b', 'bootstrap');
     eq([giftBoot.data.gifts, giftBoot.data.inbox.filter((m) => m.link === 'gifts').length], [1, 1], '会员打开小程序：一份待领，一条带「去看看」的消息');
     const claimedGift = (await as('user-b', 'claimGift', { id: giftId })).data.gift;
-    ok(/^PRO-00[123]$/.test(claimedGift.code), '会员领到一个码');
+    ok(['PRO-001', 'PRO-002', 'PRO-003', '123.0', '123', "'A1,B"].includes(claimedGift.code), '会员领到一个码');
     // 换一条消息再发给同样的人：已经有的不再发
     await page.fill('#gf-msg-title', '礼品提醒');
     page.once('dialog', (d) => d.accept());
@@ -1143,7 +1150,7 @@ function makeXlsx(files) {
     await page.waitForFunction(() => document.getElementById('gf-result').textContent.indexOf('之前已经有这份礼品') >= 0);
     eq(cloud.col('gift_grants').length, 2, '没有多发');
     await page.waitForFunction(() => document.querySelector('#gf-rows tr').textContent.indexOf('1 人') >= 0);
-    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 3 个，剩 2 个', '不限', '2 人', '1 人'], '列表：发了 2 人，领了 1 人，码剩 2 个');
+    eq(await page.$$eval('#gf-rows tr td', (tds) => tds.slice(1, 5).map((td) => td.textContent)), ['每人不同，共 6 个，剩 5 个', '不限', '2 人', '1 人'], '列表：发了 2 人，领了 1 人，码剩 5 个');
     // 导出名单
     const giftDownload = page.waitForEvent('download');
     await page.click('#gf-rows [data-op="export"]');

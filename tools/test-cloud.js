@@ -2981,6 +2981,14 @@ async function giftEdgeTests() {
   ok(after && after !== before, '重新加入后领到的是另一个码');
   ok(!JSON.stringify(cloud.col('gift_codes')).includes(E), '码上不记 openid');
 
+  // 一批 50 个手机号对上的会员账号超过 100 个（有人用好几个微信号加入）：一个不落
+  for (let i = 0; i < 101; i++) {
+    const id = 'oManyPhone' + String(i).padStart(18, '0');
+    cloud.col('members').push({ _id: id, openid: id, phone: String(13300000000 + (i % 50)), countryCode: '86', memberNo: String(300000 + i), points: 0, createdAt: new Date(cloud.state.now) });
+  }
+  const wide = await admin('adminSendInbox', { phones: Array.from({ length: 50 }, (v, i) => String(13300000000 + i)), check: true });
+  eq([wide.data.found, wide.data.missingPhones], [101, []], '50 个手机号对上 101 个账号，都算上');
+
   // 锁没放（请求中断了）：没过期时等一会儿还没领好，提示稍后再试；过期了，下一个请求接手领到
   const stuck = (await save({ title: '中断券' })).data.gift.id;
   await admin('adminAddGiftCodes', { id: stuck, codes: ['K1'] });

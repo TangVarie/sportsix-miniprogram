@@ -601,12 +601,18 @@ function phoneList(list, max) {
   return phones;
 }
 
-/** 按手机号找会员。同一个手机号可能有两个会员账号（同一个人用两个微信号加入），都找出来 */
+/**
+ * 按手机号找会员。同一个手机号可能有好几个会员账号（同一个人用几个微信号加入），都找出来：
+ * 每批手机号一页页读到读完，不假设一个手机号最多几个账号
+ */
 async function membersByPhone(phones) {
   const found = [];
   for (let i = 0; i < phones.length; i += 50) {
-    const res = await db.collection('members').where({ phone: _.in(phones.slice(i, i + 50)) }).limit(100).get();
-    found.push(...res.data);
+    for (let page = 0; ; page++) {
+      const res = await db.collection('members').where({ phone: _.in(phones.slice(i, i + 50)) }).orderBy('_id', 'asc').skip(page * 100).limit(100).get();
+      found.push(...res.data);
+      if (res.data.length < 100) break;
+    }
   }
   return found;
 }
