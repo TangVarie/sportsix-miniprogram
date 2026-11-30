@@ -17,7 +17,7 @@ module.exports = function privacyOf(db) {
    */
   const OPERATOR_FIELDS = [
     ['point_logs', 'by'], ['privacy_log', 'by'], ['settings', 'updatedBy'], ['interactions', 'updatedBy'],
-    ['events', 'notifyBy'], ['draws', 'redeemedBy']
+    ['events', 'notifyBy'], ['draws', 'redeemedBy'], ['inbox_sends', 'by']
   ];
   const incomplete = () => Object.assign(new Error('erase_incomplete'), { code: 'erase_incomplete' });
 
@@ -126,7 +126,7 @@ module.exports = function privacyOf(db) {
       for (const name of ['draw_users', 'reminders', 'news_subs', 'subscription_batches', 'plans', 'inbox', 'point_logs', 'admin_web']) {
         removed += await removeWhere(name, { openid: openid });
       }
-      // 他当过管理员的话，公告、互动、活动通知、积分记录、领奖核销、撤回授权的处理记录上记着是他操作的
+      // 他当过管理员的话，公告、互动、活动通知、积分记录、领奖核销、撤回授权的处理记录、站内消息的发送记录上记着是他操作的
       for (const [name, field] of OPERATOR_FIELDS) await updateWhere(name, { [field]: openid }, { [field]: _.remove() });
       removed += await removeDoc('members', openid);
       return removed;

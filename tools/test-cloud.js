@@ -2334,10 +2334,11 @@ async function privacyTests() {
   await as(B, 'adminSetInteractionStatus', { id: ix, status: 'on' });
   await as(B, 'adminRedeem', { id: ix + '_' + C + '_1' });
   eq((await as(B, 'adminNotifyEvent', { id: 'race' })).ok, true, 'B 发过新活动通知');
+  eq((await as(B, 'adminSendInbox', { memberNos: [member(C).memberNo], title: '领奖通知', content: '请到服务台领奖', operationId: 'op-b-inbox-01' })).data.sent, 1, 'B 给 C 发过站内消息');
   member(B).admin = false;
   ok(cloud.col('admin_web').some((d) => d.openid === B), 'B 取过登录码');
-  const traces = ['settings', 'interactions', 'events', 'draws'].filter((name) => JSON.stringify(cloud.col(name)).includes(B));
-  eq(traces, ['settings', 'interactions', 'events', 'draws'], '公告、互动、活动、别人的抽奖记录上都记着 B 操作过');
+  const traces = ['settings', 'interactions', 'events', 'draws', 'inbox_sends'].filter((name) => JSON.stringify(cloud.col(name)).includes(B));
+  eq(traces, ['settings', 'interactions', 'events', 'draws', 'inbox_sends'], '公告、互动、活动、别人的抽奖记录、站内消息的发送记录上都记着 B 操作过');
 
   // 输入检查
   eq((await revoke({ scope: 'avatar', openids: [C] })).code, 'bad_scope', '只认三种');
@@ -2394,6 +2395,8 @@ async function privacyTests() {
   const cDrawDoc = cloud.col('draws').find((d) => d.openid === C);
   ok(cDrawDoc.redeemed === true && !('redeemedBy' in cDrawDoc), '他核销过的别人的奖还是已核销，只是不再记着是他核销的');
   ok(cloud.col('settings').find((d) => d._id === 'notice').content === '周末闭馆' && cloud.col('events').find((e) => e._id === 'race').notifyStatus, '他改过的公告、发过的通知都还在');
+  ok(cloud.col('inbox_sends').length === 1 && !('by' in cloud.col('inbox_sends')[0]) && mine('inbox', C).some((m) => m.title === '领奖通知'),
+    '他发的站内消息还在 C 那里，发送记录只是不再记着是他发的');
   eq((await revoke({ scope: 'cancel', openids: [B] })).data.found, 0, '已经删完的再处理一次不出错');
 
   // 处理记录：新的在前，不记是哪些人
@@ -2547,8 +2550,103 @@ async function pushTests() {
   }
 }
 
+/** 运营按会员编号发站内消息：只有管理员能发，同一次发送重试不会让人收到两条，对方打开小程序时弹出来 */
+async function inboxTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  cloud.state.phones = { 'code-a': '13800001234', 'code-b': '13900005678', 'code-c': '13700002222' };
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const A = 'user-a';
+  const B = 'user-b';
+  // 后面要按 OpenID 注销他，用一个像样的 OpenID
+  const C = 'oInboxUserC0000000000000000';
+  const admin = (action, data) => as(A, action, data);
+  const msg = { title: '中奖通知', content: '恭喜你在周末路跑抽中能量胶PRO 一盒。\n请在 12 月 10 日前到门店领取。' };
+  const send = (nos, op, extra) => admin('adminSendInbox', Object.assign({ memberNos: nos, operationId: op }, msg, extra));
+  const inboxOf = (id) => (cloud.state.absent.inbox ? [] : cloud.col('inbox').filter((m) => m.openid === id));
+
+  for (const action of ['adminSendInbox', 'adminInboxSends']) eq((await admin(action, {})).code, 'forbidden', '没加入的人不能用 ' + action);
+  await as(A, 'register', { code: 'code-a' });
+  await as(B, 'register', { code: 'code-b' });
+  await as(C, 'register', { code: 'code-c' });
+  const no = (id) => cloud.col('members').find((m) => m._id === id).memberNo;
+  eq([no(A), no(B), no(C)], ['100001', '100002', '100003'], '三位会员的编号');
+  for (const action of ['adminSendInbox', 'adminInboxSends']) {
+    eq((await as(B, action, Object.assign({ memberNos: ['100003'], operationId: 'inbox-op-b' }, msg))).code, 'forbidden', '普通会员不能用 ' + action);
+  }
+  cloud.col('members').find((m) => m._id === A).admin = true;
+
+  // 输入检查
+  eq((await send(['100002'], 'inbox-op-0001', { title: '' })).code, 'missing_message', '要有标题');
+  eq((await send(['100002'], 'inbox-op-0001', { content: '  ' })).code, 'missing_message', '要有内容');
+  eq((await send([], 'inbox-op-0001')).code, 'missing_member_nos', '要有会员编号');
+  eq((await send(['100002', '13900005678'], 'inbox-op-0001')).code, 'bad_member_no', '手机号不是会员编号，整批不发');
+  eq((await send(Array.from({ length: 201 }, (v, i) => String(100001 + i)), 'inbox-op-0001')).code, 'too_many', '一次最多 200 个');
+  eq((await send(['100002'], 'bad op')).code, 'bad_input', '操作编号格式不对');
+  ok(cloud.state.absent.inbox && cloud.state.absent.inbox_sends, '没发成的什么都没写');
+
+  // 检查：只数，不写
+  let r = await admin('adminSendInbox', { memberNos: ['100002', ' 100003 ', 100002, '199999'], check: true });
+  eq(r.data, { total: 3, found: 2, missing: ['199999'] }, '检查：还没写消息也能查，重复的只算一个，数字也认，没找到的列出来');
+  ok(cloud.state.absent.inbox && cloud.state.absent.inbox_sends, '检查不写消息，也不记发送记录');
+
+  // 一个都不是会员：不发，也不留发送记录
+  r = await send(['199999'], 'inbox-op-none');
+  eq(r.data, { total: 1, found: 0, missing: ['199999'], sent: 0, already: 0 }, '没有会员可发');
+  ok(cloud.state.absent.inbox_sends, '没发给任何人时不记发送记录');
+
+  // 发送
+  r = await send(['100002', '100003', '199999'], 'inbox-op-0001');
+  eq(r.data, { total: 3, found: 2, missing: ['199999'], sent: 2, already: 0 }, '两位会员收到，没找到的列出来');
+  eq([inboxOf(B).length, inboxOf(C).length, inboxOf(A).length], [1, 1, 0], '每人一条，没选的人没有');
+  r = await as(B, 'bootstrap');
+  eq(r.data.inbox.map((m) => [m.title, m.content]), [[msg.title, msg.content]], '他下次打开小程序时弹出来，换行保留');
+
+  // 重试：同一个编号再交一遍，不会多一条
+  r = await send(['100002', '100003', '199999'], 'inbox-op-0001');
+  eq([r.data.sent, r.data.already, cloud.col('inbox').length], [0, 2, 2], '同一次发送重试，谁都不会收到第二条');
+  await as(B, 'readInbox', { ids: [inboxOf(B)[0]._id] });
+  await send(['100002'], 'inbox-op-0001');
+  eq([inboxOf(B)[0].read, (await as(B, 'bootstrap')).data.inbox], [true, []], '看过的再交一遍也还是看过的，不会再弹');
+  eq((await send(['100002'], 'inbox-op-0001', { content: '改了内容' })).code, 'operation_conflict', '同一个编号换了内容不认');
+  eq(inboxOf(B)[0].content, msg.content, '内容没被改掉');
+
+  // 同一次发送后来补上一个人
+  r = await send(['100001', '100002'], 'inbox-op-0001');
+  eq([r.data.sent, r.data.already, inboxOf(A).length], [1, 1, 1], '补上的人收到，已经发过的不重复');
+
+  // 两批同时交（页面分批时请求可能重叠）：发送记录只有一条，每人一条消息
+  cloud.state.now += 1000;
+  await Promise.all([send(['100002'], 'inbox-op-0002'), send(['100003'], 'inbox-op-0002')]);
+  eq([cloud.col('inbox_sends').length, inboxOf(B).length, inboxOf(C).length], [2, 2, 2], '第二次发送：一条发送记录，每人多一条');
+
+  // 发送记录：新的在前，发给了几人、几人看过；不记发给了谁
+  await as(C, 'readInbox', { ids: inboxOf(C).map((m) => m._id) });
+  r = await admin('adminInboxSends');
+  eq(r.data.list.map((d) => [d.title, d.total, d.read]), [[msg.title, 2, 1], [msg.title, 3, 2]], '每次发送一行：发给几人、几人看过');
+  ok(![B, C].some((id) => JSON.stringify(cloud.col('inbox_sends')).includes(id)), '发送记录上不记收件人');
+
+  // 收件人注销了：他的消息跟着删，发送记录里的人数跟着少
+  eq((await admin('adminRevokeAuth', { scope: 'cancel', openids: [C] })).data.found, 1, 'C 注销了');
+  r = await admin('adminInboxSends');
+  eq(r.data.list.map((d) => d.total), [1, 2], '注销的人的消息删了，人数跟着少');
+
+  // 电脑端后台（没有微信身份，带登录凭证）能用这两个接口
+  const code = (await admin('adminWebCode')).data.code;
+  const token = (await as('', 'webLogin', { code: code })).data.token;
+  r = await as('', 'adminSendInbox', Object.assign({ webToken: token, memberNos: ['100002'], operationId: 'inbox-op-web1' }, msg));
+  eq([r.data.sent, cloud.col('inbox_sends').find((d) => d.operationId === 'inbox-op-web1').by], [1, A], '网页上发的记在这位管理员名下');
+  eq((await as('', 'adminInboxSends', { webToken: token })).data.list.length, 3, '网页上能看发送记录');
+  eq((await as('', 'adminSendInbox', Object.assign({ memberNos: ['100002'], operationId: 'inbox-op-web2' }, msg))).code, 'web_expired', '没登录调不了');
+}
+
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;
