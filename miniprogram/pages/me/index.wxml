@@ -10,7 +10,7 @@
           <text class="me-head__name">{{profile.nickname}}</text>
           <image class="me-head__edit" src="/assets/icons/edit-white.svg" />
         </view>
-        <text class="me-head__phone">{{profile.phone}}</text>
+        <text wx:if="{{profile.phone}}" class="me-head__phone">{{profile.phone}}</text>
       </view>
     </view>
 

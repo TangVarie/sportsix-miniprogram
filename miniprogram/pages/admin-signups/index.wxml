@@ -24,7 +24,7 @@
           <text class="as-card__name">{{item.name}}</text>
           <text class="as-card__meta">{{item.noText}}</text>
           <text class="as-card__meta">{{item.at}}{{item.costText ? ' · ' + item.costText : ''}}</text>
-          <view class="as-card__phone" data-phone="{{item.phone}}" bindtap="onCall">
+          <view wx:if="{{item.phone}}" class="as-card__phone" data-phone="{{item.phone}}" bindtap="onCall">
             <text class="as-card__phone-num sx-num" user-select="{{true}}">{{item.phone}}</text>
             <text class="as-card__phone-call">{{copy.call}}</text>
           </view>

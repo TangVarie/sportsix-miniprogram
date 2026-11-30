@@ -49,4 +49,5 @@ async function check(name) {
 (async () => {
   await check('api');
   await check('remind');
+  await check('wxpush');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

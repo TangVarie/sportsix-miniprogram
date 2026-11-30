@@ -76,6 +76,7 @@
   .head__tools { display: flex; align-items: center; gap: 10px; }
   .panel { padding: 24px; border-radius: 18px; background: var(--white); }
   .panel + .panel { margin-top: 16px; }
+  .pv-btns { display: flex; gap: 10px; }
   .panel__title { margin: 0 0 16px; font-size: 17px; line-height: 26px; font-weight: 900; color: var(--navy); }
   .muted { color: var(--sub); }
   .hint { margin: 8px 0 0; font-size: 13px; line-height: 20px; color: var(--sub); }
@@ -252,6 +253,7 @@
       <button class="nav__item" data-tab="notice" type="button">公告</button>
       <button class="nav__item" data-tab="members" type="button">会员</button>
       <button class="nav__item" data-tab="points" type="button">积分</button>
+      <button class="nav__item" data-tab="privacy" type="button">撤回授权</button>
     </nav>
     <div class="side__foot">
       <div id="who" class="side__who"></div>
@@ -428,6 +430,41 @@
         </div>
         <button id="adj-submit" class="btn" type="submit">确认调整</button>
       </form>
+    </section>
+
+    <!-- 撤回授权：用户在微信里撤回授权或注销了微信，按微信每天发的邮件删掉相应的信息 -->
+    <section id="tab-privacy" hidden>
+      <div class="head"><h1 class="head__title">撤回授权</h1></div>
+      <form id="pv-form" class="panel">
+        <p class="hint" style="margin: 0 0 16px">配好微信的消息推送以后，用户撤回授权、注销微信都会自动处理，下面的处理记录里显示「自动」。这里用来补处理推送没收到的，比如配好之前的邮件。<br>微信每天发一封「微信用户撤回授权信息通知」邮件。打开附件，只看 SPORTSIX 这个小程序的行，按撤回的是哪一项分开处理。撤回其他几项（头像、位置、相册等）不用处理，小程序没有存这些。</p>
+        <div class="field"><span class="field__label">撤回的是</span>
+          <div class="seg" id="pv-scope">
+            <button class="seg__btn seg__btn--on" data-scope="phone" type="button">手机号（8）</button>
+            <button class="seg__btn" data-scope="nickname" type="button">昵称（6、19）</button>
+            <button class="seg__btn" data-scope="cancel" type="button">注销微信</button>
+          </div>
+          <p id="pv-scope-hint" class="hint"></p>
+        </div>
+        <label class="field"><span class="field__label">OpenID</span>
+          <textarea id="pv-ids" class="textarea" placeholder="把附件里 OpenID 那一列整列复制进来，一行一个"></textarea>
+          <span id="pv-count" class="hint" style="display: block"></span></label>
+        <div class="pv-btns">
+          <button id="pv-check" class="btn btn--navy" type="button">检查</button>
+          <button id="pv-run" class="btn" type="submit">处理</button>
+        </div>
+        <p id="pv-result" class="hint" hidden></p>
+        <p class="hint">从后台导出过的报名名单、中奖名单表格里也有手机号，要在电脑上把这些人的那一行删掉。</p>
+      </form>
+      <div class="panel">
+        <div class="panel__title">处理记录</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>时间</th><th>方式</th><th>撤回的是</th><th>几个人</th><th>处理了几个</th></tr></thead>
+            <tbody id="pv-rows"></tbody>
+          </table>
+          <div id="pv-empty" class="empty" hidden>还没有处理过</div>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -747,7 +784,14 @@
     prize_below_won: '奖品数量不能比已经抽中的少',
     prize_has_winners: '已经有人抽中的奖品不能删，有人中过奖的大转盘也不能改成别的类型。不想再抽出来的话，把数量改成已经抽中的数',
     code_failed: '小程序码没生成出来。正式版要等带互动页面的版本发布后才能生成',
-    closed: '这个互动已经关掉了'
+    closed: '这个互动已经关掉了',
+    // 撤回授权
+    bad_scope: '请选择撤回的是哪一项',
+    missing_openids: '请把 OpenID 复制进来',
+    bad_openid: '有一行不像 OpenID，请只复制 OpenID 那一列',
+    too_many: '一次贴的太多了，请分几次处理',
+    self: '不能在这里删除自己的记录',
+    erase_incomplete: '有人的记录特别多，这次没删完，请再点一次「处理」'
   };
   var errorText = function (e) { return ERRORS[e && e.code] || ERRORS.network; };
   /** 把文字里的 [名称] 这类占位换成值 */
@@ -873,6 +917,7 @@
     ixFailed = false;
     ixLoading = false;
     $('ix-rows').textContent = '';
+    resetPrivacy();
   }
 
   function showLogin(message) {
@@ -920,7 +965,7 @@
   });
 
   /* ---------- 切换分区 ---------- */
-  var TABS = ['events', 'interact', 'past', 'notice', 'members', 'points'];
+  var TABS = ['events', 'interact', 'past', 'notice', 'members', 'points', 'privacy'];
   function switchTab(tab) {
     TABS.forEach(function (t) { $('tab-' + t).hidden = t !== tab; });
     Array.prototype.forEach.call($('nav').children, function (b) {
@@ -931,6 +976,7 @@
     if (tab === 'notice' && !noticeDirty()) loadNotice(true);
     if (tab === 'past') loadPast();
     if (tab === 'members') loadMembers();
+    if (tab === 'privacy') loadPrivacyLog();
   }
   $('nav').addEventListener('click', function (e) {
     var tab = e.target.getAttribute && e.target.getAttribute('data-tab');
@@ -1140,7 +1186,7 @@
     return !$('drawer').hidden && (uploading || drawerBaseline !== drawerSnapshot());
   }
   function hasUnsaved() {
-    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() ||
+    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() || privacyBusy || !!$('pv-ids').value.trim() ||
       (!$('adjust-form').hidden && !!($('adj-amount').value || $('adj-reason').value));
   }
   window.addEventListener('beforeunload', function (e) {
@@ -2757,6 +2803,137 @@
     }).catch(function (err) { if (err.code !== 'web_expired') toast(errorText(err), true); })
       .then(function () { adjusting = false; btn.disabled = false; });
   });
+
+  /* ---------- 撤回授权 ---------- */
+  var PRIVACY_SCOPES = {
+    phone: { name: '手机号', hint: '删掉这些会员记录上的手机号。会员编号、积分、报名都留着。', max: 200,
+      ask: '删掉这 [n] 个人的手机号？', done: '处理完了，[n] 个里有 [found] 位会员的手机号已删掉。' },
+    nickname: { name: '昵称', hint: '把这些会员的昵称清空，他们可以再填。', max: 200,
+      ask: '清空这 [n] 个人的昵称？', done: '处理完了，[n] 个里有 [found] 位会员的昵称已清空。' },
+    cancel: { name: '注销微信', hint: '把这些人在小程序里的东西全删，包括会员记录、积分和积分记录、报名和报名表、提醒、补给计划、站内消息、抽奖记录。报了还没开始的活动，名额让出来。删了找不回来。', max: 10,
+      ask: '把这 [n] 个人在小程序里的东西全部删除？删了找不回来。', done: '处理完了，[n] 个里有 [found] 个人的记录已全部删除。' }
+  };
+  var privacyScope = 'phone';
+  var privacyBusy = false;
+  var privacySeq = 0;
+  /** 贴进来的文字 → OpenID 列表：挑出像 OpenID 的串（字母数字和 _ -，16 到 64 位），去掉重复；小程序的 AppID（wx 开头）不算 */
+  function privacyIds() {
+    var out = [];
+    ($('pv-ids').value.match(/[A-Za-z0-9_-]{16,64}/g) || []).forEach(function (s) {
+      if (/^wx[0-9a-f]{16}$/.test(s) || /^\d+$/.test(s) || out.indexOf(s) >= 0) return;
+      out.push(s);
+    });
+    return out;
+  }
+  function syncPrivacy() {
+    var sc = PRIVACY_SCOPES[privacyScope];
+    $('pv-scope-hint').textContent = sc.hint;
+    var ids = privacyIds();
+    var text = $('pv-ids').value.trim();
+    $('pv-count').textContent = !text ? '' : ids.length ? '认出 ' + ids.length + ' 个 OpenID' : '没有认出 OpenID，请只复制 OpenID 那一列';
+    $('pv-check').disabled = privacyBusy;
+    $('pv-run').disabled = privacyBusy;
+    // 处理中不能改输入框：处理的是点按钮时的那一批，中途贴进来的不会被处理，处理完还会被清掉
+    $('pv-ids').disabled = privacyBusy;
+    Array.prototype.forEach.call($('pv-scope').children, function (b) {
+      b.className = 'seg__btn' + (b.getAttribute('data-scope') === privacyScope ? ' seg__btn--on' : '');
+      b.disabled = privacyBusy;
+    });
+  }
+  function privacyResult(text) {
+    $('pv-result').textContent = text;
+    $('pv-result').hidden = !text;
+  }
+  function resetPrivacy() {
+    privacySeq += 1;
+    privacyBusy = false;
+    privacyScope = 'phone';
+    $('pv-ids').value = '';
+    $('pv-rows').textContent = '';
+    $('pv-empty').hidden = true;
+    privacyResult('');
+    syncPrivacy();
+  }
+  function loadPrivacyLog() {
+    var mine = privacySeq;
+    call('adminPrivacyLog').then(function (d) {
+      if (mine !== privacySeq) return;
+      var rows = $('pv-rows');
+      rows.textContent = '';
+      (d.list || []).forEach(function (x) {
+        var tr = el('tr');
+        tr.appendChild(el('td', '', moment(x.at)));
+        tr.appendChild(el('td', '', x.source === 'push' ? '自动' : '手动'));
+        tr.appendChild(el('td', '', (PRIVACY_SCOPES[x.scope] || { name: x.scope }).name));
+        tr.appendChild(el('td', '', String(x.total)));
+        tr.appendChild(el('td', '', String(x.found)));
+        rows.appendChild(tr);
+      });
+      $('pv-empty').hidden = (d.list || []).length > 0;
+    }).catch(function (e) { if (mine === privacySeq && e.code !== 'web_expired') toast(errorText(e), true); });
+  }
+  /**
+   * 分批交给云端：清手机号、昵称一批 200 个，注销一批 10 个。中途出错停下，已经处理的不用撤回，
+   * 再点一次会从头再来一遍（处理过的再处理一次不会出错）。
+   */
+  function runPrivacy(check) {
+    if (privacyBusy) return;
+    var ids = privacyIds();
+    if (!ids.length) { toast(ERRORS.missing_openids, true); $('pv-ids').focus(); return; }
+    var scope = privacyScope;
+    var sc = PRIVACY_SCOPES[scope];
+    var submitted = $('pv-ids').value;
+    if (!check && !window.confirm(tpl(sc.ask, { n: ids.length }))) return;
+    var mine = privacySeq;
+    var done = 0;
+    var found = 0;
+    privacyBusy = true;
+    privacyResult(check ? '正在检查…' : '正在处理…');
+    syncPrivacy();
+    var next = function () {
+      if (done >= ids.length) return Promise.resolve();
+      var batch = ids.slice(done, done + sc.max);
+      return call('adminRevokeAuth', { scope: scope, openids: batch, check: check }).then(function (d) {
+        if (mine !== privacySeq) return new Promise(function () {});
+        done += batch.length;
+        found += d.found;
+        if (!check && ids.length > sc.max) privacyResult('正在处理… ' + done + ' / ' + ids.length);
+        return next();
+      });
+    };
+    next().then(function () {
+      if (check) {
+        privacyResult(scope === 'cancel'
+          ? ids.length + ' 个里有 ' + found + ' 位是会员。没加入会员的人也可能点过「提醒我」，处理时一起删。'
+          : ids.length + ' 个里有 ' + found + ' 位是会员。不是会员的不用处理。');
+      } else {
+        privacyResult(tpl(sc.done, { n: ids.length, found: found }));
+        if ($('pv-ids').value === submitted) $('pv-ids').value = '';
+        toast('已处理');
+      }
+    }).catch(function (e) {
+      if (mine !== privacySeq) return;
+      if (!check && done) privacyResult('处理了 ' + done + ' 个后中断了，请再点一次「处理」，处理过的不会出错。');
+      else privacyResult('');
+      if (e.code !== 'web_expired') toast(errorText(e), true);
+    }).then(function () {
+      if (mine !== privacySeq) return;
+      privacyBusy = false;
+      syncPrivacy();
+      if (!check) loadPrivacyLog();
+    });
+  }
+  $('pv-scope').addEventListener('click', function (e) {
+    var sc = e.target.getAttribute && e.target.getAttribute('data-scope');
+    if (!sc || privacyBusy) return;
+    privacyScope = sc;
+    privacyResult('');
+    syncPrivacy();
+  });
+  $('pv-ids').addEventListener('input', function () { privacyResult(''); syncPrivacy(); });
+  $('pv-check').addEventListener('click', function () { runPrivacy(true); });
+  $('pv-form').addEventListener('submit', function (e) { e.preventDefault(); runPrivacy(false); });
+  syncPrivacy();
 
   /* ---------- 打开页面：有凭证就先问一下还管不管用 ---------- */
   if (!token) {

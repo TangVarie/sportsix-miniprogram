@@ -1,0 +1,9 @@
+{
+  "name": "wxpush",
+  "version": "1.0.0",
+  "description": "SPORTSIX 小程序：收微信的消息推送，用户撤回授权、注销微信时自动删掉相应的信息",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}
