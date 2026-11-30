@@ -133,6 +133,7 @@ async function editorTests() {
   n.page.onDraftClear();
   same([n.page.data.form.title, n.page.data.restored, draft], ['', false, null], '清空重填后回到空表单，草稿清掉');
   n.page.onInput(input('title', '新活动')); n.page.onTime({ currentTarget: { dataset: { field: 'date', part: 'date' } }, detail: { value: '2027-05-20' } });
+  n.page.onTime({ currentTarget: { dataset: { field: 'date', part: 'time' } }, detail: { value: '09:00' } });
   check(draft && draft.form.title === '新活动', '每改一下都存进草稿');
   await n.page.onSave();
   same([created, draft], [1, null], '存成功后草稿清掉');
@@ -141,6 +142,7 @@ async function editorTests() {
   const late = pageFor('admin-event', Object.assign({}, drafts, { saveEvent: () => gate.promise }));
   late.page.onLoad({});
   late.page.onInput(input('title', '第一份')); late.page.onTime({ currentTarget: { dataset: { field: 'date', part: 'date' } }, detail: { value: '2027-05-20' } });
+  late.page.onTime({ currentTarget: { dataset: { field: 'date', part: 'time' } }, detail: { value: '09:00' } });
   const pending = late.page.onSave();
   late.page.onUnload();
   draft = { form: Object.assign({}, late.page.data.form, { title: '第二份' }), times: late.page.data.times };

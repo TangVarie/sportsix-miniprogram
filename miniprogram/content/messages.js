@@ -44,7 +44,8 @@ module.exports = {
   "update": {
     "title": "更新提示",
     "content": "新版本已经准备好，重启后生效。",
-    "confirm": "重启"
+    "confirm": "重启",
+    "cancel": "稍后"
   },
   "signup": {
     "ok": "报名成功",

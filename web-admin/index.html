@@ -750,6 +750,9 @@
     event_ended: '活动已经结束了',
     notified: '这场活动已经通知过了',
     no_subscribers: '还没有人订阅新活动通知',
+    signup_closed: '报名已经截止，通知了也报不了名',
+    full: '名额已满，通知了也报不了名',
+    has_unredeemed: '还有人中了奖没领取，删掉后他们就找不到领奖码了。可以先关掉这个互动',
     missing_content: '请填写公告内容',
     missing_query: '请填写手机号或会员编号',
     bad_delta: '请填写正整数数量',
@@ -815,6 +818,9 @@
     var cell = function (v) {
       var s = String(v == null ? '' : v);
       if (/^[=+\-@]/.test(s)) s = "'" + s;
+      // 很长的数字（18 位证件号码）和 0 开头的数字（座机、区号）写成 ="…"：
+      // 不然 Excel 当成数字，证件号码变成科学计数、后几位变 0，开头的 0 被吃掉
+      else if (/^\d+$/.test(s) && (s.length > 11 || (s.length > 1 && s.charAt(0) === '0'))) s = '="' + s + '"';
       return '"' + s.replace(/"/g, '""') + '"';
     };
     var lines = rows.map(function (r) { return r.map(cell).join(','); });
@@ -1082,10 +1088,15 @@
       toggle.type = 'button';
       toggle.addEventListener('click', function () {
         toggle.disabled = true;
-        call('adminSetEventStatus', { id: e.id, status: pub ? 'draft' : 'published' }).then(function () {
+        // 带上读到时的版本：期间被别人改过（比如刚整场取消）会报 conflict，不会把别人刚取消的活动又上架
+        call('adminSetEventStatus', { id: e.id, status: pub ? 'draft' : 'published', version: e.version }).then(function () {
           toast(pub ? '已下架' : '已上架，小程序里能看到了');
           return loadEvents();
-        }).catch(function (err) { toggle.disabled = false; if (err.code !== 'web_expired') toast(errorText(err), true); });
+        }).catch(function (err) {
+          toggle.disabled = false;
+          if (err.code !== 'web_expired') toast(errorText(err), true);
+          if (err.code === 'conflict') loadEvents();
+        });
       });
       wrap.className = 'ops ops--wrap';
       wrap.appendChild(edit); wrap.appendChild(toggle);
@@ -1130,7 +1141,9 @@
         wrap.appendChild(toPast);
       }
       // 新活动通知：上架着、还没开始、没通知过的活动可以通知一次
-      if (state === 'published' && !e.notify && e.date > Date.now()) {
+      // 报名截止了、名额满了的不通知：通知了也报不了名（和云端 adminNotifyEvent 的规则一样）
+      if (state === 'published' && !e.notify && e.date > Date.now() && Date.now() < Math.min(e.signupEnd || Infinity, e.date) &&
+          !(typeof e.quota === 'number' && (e.signupCount || 0) >= e.quota)) {
         var notify = el('button', 'btn btn--line btn--small', '通知');
         notify.type = 'button';
         notify.title = '通知订阅了新活动通知的人';
@@ -2204,8 +2217,8 @@
       (drawsData.partial ? '。中奖的人太多，这里只列出先中奖的 ' + drawsData.listed + ' 人，输入完整的 6 位领奖码可以查到所有人' : '');
     var q = $('draws-search').value.replace(/\s/g, '');
     var rows = q ? wins.filter(function (w) { return w.code.indexOf(q) >= 0; }) : wins;
-    // 名单没列全、输入了完整的码、名单里又没有：到云端按码查
-    if (drawsData.partial && /^\d{6}$/.test(q) && !rows.length) lookupDraw(q);
+    // 输入了完整的码、名单里又没有：到云端按码查。名单是打开时读的，之后才中奖的人来领奖也找得到
+    if (/^\d{6}$/.test(q) && !rows.length) lookupDraw(q);
     rows.forEach(function (w) {
       var tr = el('tr');
       tr.setAttribute('data-code', w.code);

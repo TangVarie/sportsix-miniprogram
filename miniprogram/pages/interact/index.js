@@ -185,8 +185,9 @@ Page({
         const code = e && e.code;
         if (code === 'not_member') { pendingAction.setInteract(this.id); go('join'); return; }
         toast(errorText(e));
-        // 互动刚被关掉、次数刚用完、条件刚改过：重读一次，页面跟着变
-        if (code === 'closed' || code === 'no_tries' || code === 'not_signed') this.load();
+        // 不管什么错都重读一次：互动刚被关掉、次数刚用完、条件刚改过，页面跟着变；
+        // 网络断了的那一下，云端可能其实已经抽了（甚至抽中了），重读后「我的抽奖记录」里能看到
+        this.load();
       });
   },
 

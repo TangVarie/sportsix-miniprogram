@@ -21,9 +21,12 @@ function notifyEvent(id) {
 function saveEvent(id, event, version) {
   return cloud.call('adminSaveEvent', { id: id || '', event: event, version: version }).then((d) => d.event);
 }
-/** 上架（published）或下架（draft） */
-function setEventStatus(id, status) {
-  return cloud.call('adminSetEventStatus', { id: id, status: status }).then((d) => d.event);
+/**
+ * 上架（published）或下架（draft）。version 是列表上读到时的版本：期间被别人改过（比如刚整场取消）
+ * 云端返回 conflict，不会把别人刚取消的活动又上架
+ */
+function setEventStatus(id, status, version) {
+  return cloud.call('adminSetEventStatus', { id: id, status: status, version: version }).then((d) => d.event);
 }
 /** 一场活动的报名名单：{ event, signups: [{ memberNo, nickname, phone, cost, at }] }，早报的在前 */
 function signups(id) {

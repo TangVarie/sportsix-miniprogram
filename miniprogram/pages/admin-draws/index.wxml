@@ -16,9 +16,11 @@
     <view wx:if="{{loading}}">
       <view wx:for="{{[0, 1, 2]}}" wx:key="*this" class="dw-skel sx-skeleton"></view>
     </view>
-    <view wx:elif="{{list.length}}">
+    <!-- 名单空着也能按完整的领奖码查：打开名单以后才中奖的人来领奖 -->
+    <view wx:elif="{{!loadFailed}}">
       <input class="dw-search" value="{{query}}" type="number" maxlength="6" placeholder="{{copy.search}}" placeholder-class="dw-ph" bindinput="onQuery" />
-      <view wx:if="{{!shown.length}}" class="dw-empty">{{copy.noMatch}}</view>
+      <view wx:if="{{!list.length && !query}}" class="dw-empty">{{copy.empty}}</view>
+      <view wx:elif="{{!shown.length}}" class="dw-empty">{{copy.noMatch}}</view>
       <view wx:for="{{shown}}" wx:key="id" class="dw-card {{item.redeemed ? 'dw-card--done' : ''}}">
         <view class="dw-card__text">
           <view class="dw-card__top">
@@ -34,8 +36,7 @@
         </view>
         <view class="dw-mini sx-pressable {{item.redeemed ? '' : 'dw-mini--on'}}" hover-class="sx-press" data-id="{{item.id}}" bindtap="onRedeem">{{item.redeemed ? copy.undo : copy.redeem}}</view>
       </view>
-      <view class="dw-btn dw-btn--line sx-pressable" hover-class="sx-press" bindtap="onCopy">{{copy.copy}}</view>
+      <view wx:if="{{list.length}}" class="dw-btn dw-btn--line sx-pressable" hover-class="sx-press" bindtap="onCopy">{{copy.copy}}</view>
     </view>
-    <view wx:elif="{{!loadFailed}}" class="dw-empty">{{copy.empty}}</view>
   </view>
 </view>
