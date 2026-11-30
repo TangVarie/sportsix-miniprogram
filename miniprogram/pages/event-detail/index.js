@@ -136,6 +136,8 @@ Page({
       reminded: reminded,
       remindedText: event.actionDone || REMINDED_TEXT,
       signed: signed,
+      // 报了名、还没开始：底栏左边的按钮换成「加到日历」（提醒报名开放已经用不上了）
+      calendar: events.calendarReady(event, signed),
       state: eventState(event, { signed: signed, reminded: reminded }),
       note: signupNote(event, detail),
       form: formCard(event, signed),
@@ -152,6 +154,22 @@ Page({
   onBack() {
     if (getCurrentPages().length > 1) wx.navigateBack();
     else go('events');
+  },
+
+  /** 加到手机日历：要在点击里直接调，系统会弹确认框 */
+  onCalendar() {
+    if (!this.data.event || this.addingCalendar) return;
+    const copy = this.data.detail.calendar;
+    if (!this.data.calendar) { wx.showToast({ title: copy.failed, icon: 'none' }); return; }
+    this.addingCalendar = true;
+    return events.addToCalendar(this.data.event).then((r) => {
+      this.addingCalendar = false;
+      // 用户自己点了取消：不提示
+      if (r === 'added') wx.showToast({ title: copy.added, icon: 'none' });
+      else if (r === 'denied') wx.showToast({ title: copy.denied, icon: 'none' });
+      else if (r === 'failed') wx.showToast({ title: copy.failed, icon: 'none' });
+      return r;
+    });
   },
 
   onRemind() {
