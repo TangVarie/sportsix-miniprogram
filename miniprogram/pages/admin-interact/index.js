@@ -19,9 +19,17 @@ function emptyPrize() {
   return { id: admin.newFieldId('p'), name: '', total: '', chance: '', won: 0, wonText: '' };
 }
 
-/** 填的中奖机会加起来是多少（按万分之几算，避免小数相加的误差） */
+/**
+ * 填的中奖机会加起来是多少（按万分之几算，避免小数相加的误差）。
+ * 正好 100% 时说转盘上只放奖品、发完的改发哪个（机会最大的，一样大取前面的，和云端 backupPrize 一致）
+ */
 function chanceLine(prizes) {
-  const sum = prizes.reduce((s, p) => s + (isFinite(Number(p.chance)) ? Math.round(Number(p.chance) * 100) : 0), 0);
+  const width = (p) => (isFinite(Number(p.chance)) ? Math.round(Number(p.chance) * 100) : 0);
+  const sum = prizes.reduce((s, p) => s + width(p), 0);
+  if (sum === 10000) {
+    const backup = prizes.reduce((best, p) => (!best || width(p) > width(best) ? p : best), null);
+    return c.form.chanceFull.replace('[奖品]', (backup && backup.name.trim()) || c.form.backupAny);
+  }
   const fmt = (bp) => String(bp / 100);
   return c.form.chanceSum.replace('[合计]', fmt(sum)).replace('[剩下]', fmt(Math.max(0, 10000 - sum)));
 }

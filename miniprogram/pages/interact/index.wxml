@@ -29,7 +29,7 @@
         <view class="it-wheel-box sx-pop" style="animation-delay: .15s">
           <view class="it-wheel {{spinning ? 'it-wheel--spin' : ''}}" style="background: {{wheel.background}}; transform: rotate({{rotation}}deg)">
             <view wx:for="{{wheel.labels}}" wx:for-item="seg" wx:key="key" class="it-label" style="transform: rotate({{seg.deg}}deg)">
-              <text class="it-label__text {{seg.thanks ? 'it-label__text--thanks' : ''}}">{{seg.text}}</text>
+              <text class="it-label__text {{seg.dark ? 'it-label__text--dark' : ''}} {{seg.thanks ? 'it-label__text--thanks' : ''}}">{{seg.text}}</text>
             </view>
           </view>
           <view class="it-hub"></view>

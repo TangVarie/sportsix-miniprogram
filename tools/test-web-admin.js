@@ -465,6 +465,11 @@ function makeXlsx(files) {
     eq(await page.textContent('#ix-chance-sum'), '加起来 110%，谢谢参与 0%', '机会加起来实时算');
     await page.click('#ix-save');
     await expectToast('中奖机会填 0 到 100，最多两位小数，加起来不超过 100', '机会加起来超过 100 不能保存');
+    await pz(1).locator('.pz__chance').fill('70');
+    eq(await page.textContent('#ix-chance-sum'), '加起来 100%，转盘上只放奖品。抽中已发完的奖品时改发能量胶PRO 一支，它也发完了才算谢谢参与', '正好 100% 时说发完的改发机会最大的那个');
+    await pz(1).locator('.pz__name').fill('能量胶PRO 一盒');
+    ok((await page.textContent('#ix-chance-sum')).includes('改发能量胶PRO 一盒'), '改了名称跟着变');
+    await pz(1).locator('.pz__name').fill('能量胶PRO 一支');
     await pz(1).locator('.pz__chance').fill('20.5');
     eq(await page.textContent('#ix-chance-sum'), '加起来 50.5%，谢谢参与 49.5%', '剩下的是谢谢参与');
     await page.click('#ix-aud-seg [data-aud="signed"]');

@@ -758,7 +758,7 @@
         <div id="ix-prizes"></div>
         <button id="ix-add-prize" class="btn btn--line btn--small" type="button">添加奖品</button>
         <p id="ix-chance-sum" class="hint"></p>
-        <p class="hint" style="margin-bottom: 16px">每个奖品单独设机会，加起来不超过 100%，剩下的是谢谢参与。某个奖品发完后，抽中它的机会变成谢谢参与。</p>
+        <p class="hint" style="margin-bottom: 16px">每个奖品单独设机会，加起来不超过 100%，剩下的是谢谢参与，某个奖品发完后抽中它也算谢谢参与。正好 100% 时转盘上只放奖品，抽中已发完的奖品改发机会最大的那个，它也发完了才算谢谢参与。</p>
         <label class="field" style="max-width: 200px"><span class="field__label">每人能抽几次</span><input id="x-tries" class="input" inputmode="numeric" maxlength="2"></label>
       </div>
 
@@ -2176,7 +2176,7 @@
         var n = el('input', 'input ' + cls);
         Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
         n.value = p[key];
-        n.addEventListener('input', function () { p[key] = n.value; if (key === 'chance') updateChanceSum(); });
+        n.addEventListener('input', function () { p[key] = n.value; if (key === 'chance' || key === 'name') updateChanceSum(); });
         return n;
       };
       row.appendChild(input('pz__name', 'name', { maxlength: '12', placeholder: '比如 运动毛巾', 'aria-label': '奖品名称' }));
@@ -2193,19 +2193,27 @@
     });
     updateChanceSum();
   }
-  /** 「加起来 30%，谢谢参与 70%」：按万分之几加，和云端一样不会有小数误差 */
+  /**
+   * 「加起来 30%，谢谢参与 70%」：按万分之几加，和云端一样不会有小数误差。
+   * 正好 100% 时说转盘上只放奖品、发完的改发哪个（机会最大的，一样大取前面的，和云端 backupPrize 一致）
+   */
   function updateChanceSum() {
     var sum = 0;
     var bad = false;
+    var backup = null;
+    var top = -1;
     ixForm.prizes.forEach(function (p) {
       var v = p.chance.trim();
-      if (!v) return;
-      var n = Number(v);
+      var n = v ? Number(v) : 0;
       if (!isFinite(n) || n < 0) { bad = true; return; }
-      sum += Math.round(n * 100);
+      var w = Math.round(n * 100);
+      sum += w;
+      if (w > top) { top = w; backup = p; }
     });
     var line = $('ix-chance-sum');
-    line.textContent = tpl('加起来 [合计]%，谢谢参与 [剩下]%', { 合计: sum / 100, 剩下: Math.max(0, 10000 - sum) / 100 });
+    line.textContent = sum === 10000 && !bad
+      ? tpl('加起来 100%，转盘上只放奖品。抽中已发完的奖品时改发[奖品]，它也发完了才算谢谢参与', { 奖品: (backup && backup.name.trim()) || '机会最大的奖品' })
+      : tpl('加起来 [合计]%，谢谢参与 [剩下]%', { 合计: sum / 100, 剩下: Math.max(0, 10000 - sum) / 100 });
     line.className = 'hint' + (bad || sum > 10000 ? ' hint--bad' : '');
   }
   $('ix-prizes').addEventListener('click', function (e) {
