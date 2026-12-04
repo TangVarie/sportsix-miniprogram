@@ -35,6 +35,18 @@
       <image class="me-card__slogan" src="{{slogan}}" />
     </view>
 
+    <!-- 刚加入、还没订阅新活动通知：点一下弹微信的订阅窗，不点也行 -->
+    <view wx:if="{{newsAsk}}" class="me-news sx-rise">
+      <view class="me-news__text">
+        <text class="me-news__title">{{newsCopy.title}}</text>
+        <text class="me-news__body">{{newsCopy.body}}</text>
+      </view>
+      <view class="me-news__ops">
+        <view class="me-news__go sx-pressable" hover-class="sx-press" bindtap="onNewsAsk" aria-role="button">{{newsCopy.action}}</view>
+        <view class="me-news__later sx-pressable" hover-class="sx-press" bindtap="onNewsLater" aria-role="button">{{newsCopy.later}}</view>
+      </view>
+    </view>
+
     <view class="me-perks sx-rise" style="animation-delay: .25s">
       <view class="me-h2">{{me.perksTitle}}</view>
       <view class="me-perks__grid">

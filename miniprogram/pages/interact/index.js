@@ -168,7 +168,9 @@ Page({
     if (mine && mine.left <= 0) { toast(copy.wheel.noLeft); return; }
     tick();
     this.setData({ spinning: true });
-    interact.draw(this.id)
+    // 顺带问一次「有新活动通知我」（还没订阅时才问，必须是这次点击里最先弹的）。同不同意都照常抽，抽几次、中不中和它无关
+    events.askNewsAlong()
+      .then(() => interact.draw(this.id))
       .then((d) => {
         if (this.disposed) return;
         const rotation = interact.stopAngle(this.segments, d.result, this.data.rotation);

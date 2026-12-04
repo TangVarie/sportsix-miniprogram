@@ -101,6 +101,14 @@
 
 /* 会员权益 */
 .me-perks { padding: 54rpx 38rpx 0; display: flex; flex-direction: column; gap: 27rpx; }
+/* 刚加入后的「有新活动时通知你」：设计稿里没有，用浅灰底圆角块和全局的黄绿主按钮 */
+.me-news { margin: 38rpx 38rpx 0; padding: 31rpx; border-radius: 23rpx; background: #F4F4F5; display: flex; flex-direction: column; gap: 23rpx; }
+.me-news__text { display: flex; flex-direction: column; gap: 8rpx; }
+.me-news__title { font-size: 31rpx; line-height: 46rpx; font-weight: 900; color: #010439; }
+.me-news__body { font-size: 25rpx; line-height: 40rpx; color: #5E6170; }
+.me-news__ops { display: flex; align-items: center; gap: 31rpx; }
+.me-news__go { box-sizing: border-box; height: 77rpx; padding: 0 38rpx; border-radius: 39rpx; background: #C2E541; display: flex; align-items: center; font-size: 27rpx; font-weight: 900; color: #010439; }
+.me-news__later { height: 77rpx; display: flex; align-items: center; font-size: 27rpx; color: #5E6170; }
 .me-perks__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15rpx; }
 .me-perks__item { display: flex; flex-direction: column; align-items: center; gap: 15rpx; font-size: 23rpx; line-height: 35rpx; font-weight: 500; }
 .me-perks__circle { display: flex; align-items: center; justify-content: center; width: 100rpx; height: 100rpx; border-radius: 50rpx; background: #010439; }
