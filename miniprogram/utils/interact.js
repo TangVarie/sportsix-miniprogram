@@ -18,18 +18,26 @@ function draw(id) {
 
 /**
  * 转盘上的格子：每个奖品后面跟一格「谢谢参与」，不到 6 格时整组重复，转盘不会太空。
+ * full 为 true 时（中奖机会加起来正好 100%，云端有保底奖，抽不到谢谢参与）只放奖品，
+ * 同样不到 6 格整组重复；格数是单数时再重复一次，两种颜色隔着排首尾不会撞色。
  * 返回 [{ key, prizeId, label, thanks }]，prizeId 为空的是「谢谢参与」。
  */
-function segments(prizes, thanks) {
+function segments(prizes, thanks, full) {
   const one = [];
   (prizes || []).forEach((p) => {
     one.push({ prizeId: p.id, label: p.name, thanks: false });
-    one.push({ prizeId: '', label: thanks, thanks: true });
+    if (!full) one.push({ prizeId: '', label: thanks, thanks: true });
   });
   if (!one.length) return [];
   let list = one.slice();
-  while (list.length < 6) list = list.concat(one);
+  while (list.length < 6 || list.length % 2) list = list.concat(one);
   return list.map((s, i) => Object.assign({ key: 's' + i }, s));
+}
+
+/** 这个结果在转盘上有没有对应的格子（保底奖刚发完时，只放奖品的转盘上没有「谢谢参与」） */
+function onWheel(list, result) {
+  const want = result && result.win ? result.prizeId : '';
+  return list.some((s) => s.prizeId === want);
 }
 
 /**
@@ -49,4 +57,4 @@ function stopAngle(list, result, current, random) {
   return base + 360 * 6 + target;
 }
 
-module.exports = { fetch, draw, segments, stopAngle };
+module.exports = { fetch, draw, segments, onWheel, stopAngle };

@@ -1094,6 +1094,25 @@ const TRIES_MAX = 20;
 /** 中奖机会按万分之几算（页面上填百分比，最多两位小数） */
 const CHANCE_BASE = 10000;
 const DRAWS_PAGES = 20;
+/** 一个奖品的中奖机会占万分之几 */
+const chanceWidth = (p) => Math.round(((p && p.chance) || 0) * 100);
+/** 奖品还有没有剩 */
+const prizeLeft = (p) => (p.total || 0) - (p.won || 0) > 0;
+/**
+ * 保底奖：中奖机会加起来正好 100% 的转盘才有，是机会最大的那个奖品（一样大的取排在前面的）。
+ * 这种转盘上只放奖品，抽中已发完的奖品时改发保底奖，保底奖也发完了才算谢谢参与。
+ * 不到 100% 的没有保底奖，抽中已发完的奖品照旧算谢谢参与。
+ */
+function backupPrize(prizes) {
+  const list = Array.isArray(prizes) ? prizes : [];
+  if (list.reduce((s, p) => s + chanceWidth(p), 0) !== CHANCE_BASE) return null;
+  return list.reduce((best, p) => (!best || chanceWidth(p) > chanceWidth(best) ? p : best), null);
+}
+/** 转盘上不放「谢谢参与」：保底奖还有剩，就抽不到谢谢参与 */
+function wheelFull(prizes) {
+  const backup = backupPrize(prizes);
+  return !!backup && prizeLeft(backup);
+}
 
 const shortId = () => {
   const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -1166,7 +1185,10 @@ function interactionData(input) {
   return data;
 }
 
-/** 给小程序看的互动。中奖机会和奖品数量不给，只给奖品名称（转盘上要画） */
+/**
+ * 给小程序看的互动。中奖机会和奖品数量不给，只给奖品名称（转盘上要画）和
+ * full（转盘上要不要放「谢谢参与」的格子，见 wheelFull）
+ */
 function interactionView(x) {
   return {
     id: x._id,
@@ -1178,6 +1200,7 @@ function interactionView(x) {
     open: x.status === 'on' && x.deleted !== true,
     tries: x.kind === 'wheel' ? (x.tries || 1) : 0,
     prizes: x.kind === 'wheel' ? (x.prizes || []).map((p) => ({ id: p.id, name: p.name })) : [],
+    full: x.kind === 'wheel' && wheelFull(x.prizes),
     url: x.kind === 'web' ? x.url || '' : '',
     appId: x.kind === 'mini' ? x.appId || '' : '',
     path: x.kind === 'mini' ? x.path || '' : '',
@@ -1548,6 +1571,7 @@ const actions = {
   /**
    * 大转盘抽一次。抽不抽得中、抽中什么都在这里定，页面只负责转到对应的格子。
    * 每个奖品有自己的机会（万分之几）；落在某个奖品上但它已经发完了，算没抽中，机会不挪给别的奖品。
+   * 机会加起来正好 100% 的例外：改发保底奖（见 backupPrize），保底奖也发完了才算没抽中。
    * 「这个人第几次抽」「奖品还剩几个」「这次的结果」在一个事务里写：不会多抽，奖品不会超发。
    */
   async draw(event, openid) {
@@ -1580,11 +1604,16 @@ const actions = {
       const prizes = Array.isArray(cur.prizes) ? cur.prizes : [];
       const r = randomBelow(CHANCE_BASE);
       let from = 0;
-      let hit = null;
+      let landed = null;
       for (const p of prizes) {
-        const width = Math.round((p.chance || 0) * 100);
-        if (r >= from && r < from + width && (p.total || 0) - (p.won || 0) > 0) hit = p;
+        const width = chanceWidth(p);
+        if (r >= from && r < from + width) landed = p;
         from += width;
+      }
+      let hit = landed && prizeLeft(landed) ? landed : null;
+      if (!hit) {
+        const backup = backupPrize(prizes);
+        if (backup && prizeLeft(backup)) hit = backup;
       }
       const n = used + 1;
       if (hit) {

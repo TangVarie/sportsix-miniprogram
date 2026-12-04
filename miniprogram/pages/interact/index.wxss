@@ -32,7 +32,8 @@
   font-size: 23rpx; line-height: 31rpx; font-weight: 900; color: #010439; word-break: break-all;
   max-height: 93rpx;
 }
-.it-label__text--thanks { color: #FFFFFF; font-weight: 700; }
+.it-label__text--dark { color: #FFFFFF; }
+.it-label__text--thanks { font-weight: 700; }
 .it-hub { position: absolute; left: 250rpx; top: 250rpx; width: 120rpx; height: 120rpx; border-radius: 60rpx; background: #010439; box-shadow: 0 0 0 8rpx #FFFFFF; }
 /* 指针：正上方朝下的三角 */
 .it-pointer {

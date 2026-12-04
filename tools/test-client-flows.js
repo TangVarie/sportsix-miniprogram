@@ -435,6 +435,53 @@ async function interactFlow() {
   list.onUnload();
 }
 
+/**
+ * 机会加起来 100% 的转盘（云端给 full）：只放奖品，四个奖品排成八格，两种颜色隔着排；
+ * 保底奖刚发完、这一下没抽中时，换成带谢谢参与的转盘再停到谢谢参与上
+ */
+async function fullWheelFlow() {
+  const s = session({ events: [] });
+  const item = { id: 'w2', kind: 'wheel', title: '幸运大转盘', note: '', eventId: '', audience: 'all', open: true, tries: 2, full: true,
+    prizes: [{ id: 'p1', name: '贴纸' }, { id: 'p2', name: '号码挂带' }, { id: 'p3', name: '抽绳袋' }, { id: 'p4', name: '能量胶PRO 一盒' }] };
+  let results = [];
+  let next = { n: 1, win: true, prizeId: 'p4', prizeName: '能量胶PRO 一盒', code: '234567' };
+  s.handlers.interaction = () => ({ interaction: item, blocked: '', mine: { used: results.length, tries: 2, left: 2 - results.length, results: results } });
+  s.handlers.draw = () => {
+    results = results.concat([{ n: next.n, win: next.win, prizeName: next.prizeName, code: next.code, redeemed: false, at: Date.now() }]);
+    return { result: next, mine: { used: results.length, tries: 2, left: 2 - results.length, results: results } };
+  };
+  const page = s.env.openPage('pages/interact/index', { id: 'w2' });
+  page.onShow();
+  await tick();
+  const labels = page.data.wheel.labels;
+  eq(labels.map((l) => l.text), ['贴纸', '号码挂带', '抽绳袋', '能量胶PRO 一盒', '贴纸', '号码挂带', '抽绳袋', '能量胶PRO 一盒'], '四个奖品排成八格，没有谢谢参与');
+  eq(labels.map((l) => l.dark), [false, true, false, true, false, true, false, true], '两种颜色隔一格换一次');
+  const stopAt = (p) => {
+    const size = 360 / p.segments.length;
+    return p.segments[Math.floor(((360 - (p.data.rotation % 360)) % 360) / size)];
+  };
+  const timers = [];
+  const realTimeout = global.setTimeout;
+  global.setTimeout = (fn) => { timers.push(fn); return 0; };
+  try {
+    page.onDraw();
+    await tick();
+    eq(stopAt(page).prizeId, 'p4', '停在抽中的能量胶上');
+    timers.splice(0).forEach((fn) => fn());
+    next = { n: 2, win: false, prizeId: '', prizeName: '', code: '' };
+    page.onDraw();
+    await tick();
+    eq([page.data.wheel.labels.length, page.data.wheel.labels.filter((l) => l.thanks).length], [8, 4], '保底奖刚发完：换成每个奖品配一格谢谢参与的转盘');
+    eq(stopAt(page).thanks, true, '停在谢谢参与上');
+    timers.splice(0).forEach((fn) => fn());
+  } finally { global.setTimeout = realTimeout; }
+  eq(s.env.wx.__calls.filter((c) => c.api === 'showModal').pop().args.title, page.data.copy.wheel.loseTitle, '转完弹出没抽中');
+  page.onUnload();
+  const interact = require(path.join(ROOT, 'utils/interact.js'));
+  const odd = interact.segments([1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'p' + n, name: 'n' + n })), '谢谢参与', true);
+  eq(odd.length, 14, '七个奖品时重复成十四格，首尾颜色不撞');
+}
+
 /** 手机端后台：按模块拼报名表、建大转盘、核销领奖码，交给云端的数据对不对 */
 async function adminToolsFlow() {
   const admin = { nickname: '运营', points: 0, memberNo: '100001', admin: true };
@@ -492,6 +539,9 @@ async function adminToolsFlow() {
   eq(s.calls.filter((c) => c.action === 'adminSaveInteraction').length, 0, '机会加起来超过 100% 不保存');
   prize(1, 'chance', '12.5');
   ok(ix.data.chanceText.includes('72.5') && ix.data.chanceText.includes('27.5'), '实时算出合计和谢谢参与的机会');
+  prize(1, 'chance', '40');
+  ok(ix.data.chanceText.includes('只放奖品') && ix.data.chanceText.includes('改发毛巾'), '正好 100% 时说转盘上只放奖品、发完的改发机会最大的那个');
+  prize(1, 'chance', '12.5');
   ix.onSave();
   await tick();
   const x = s.calls.filter((c) => c.action === 'adminSaveInteraction').pop().interaction;
@@ -698,6 +748,7 @@ async function newsAlongFlow() {
   await signupFormFlow();
   await signupFormLoadFailure();
   await interactFlow();
+  await fullWheelFlow();
   await activityFailureAndRetry();
   await directDetailAndLoginReturn();
   await historyAndReadOnly();

@@ -10,8 +10,8 @@ const toast = (title) => wx.showToast({ title: title, icon: 'none' });
 const errorText = (e) => copy.errors[e && e.code] || copy.errors.network;
 /** 转盘转多久（毫秒），和 wxss 里 .it-wheel 的 transition 一致 */
 const SPIN_MS = 4200;
-/** 转盘的两种格子颜色：奖品黄绿底深蓝字，谢谢参与深蓝底白字 */
-const COLORS = { prize: '#C2E541', thanks: '#061A70' };
+/** 转盘的两种格子颜色：奖品黄绿底深蓝字，谢谢参与深蓝底白字。只放奖品的转盘两种颜色隔一格换一次 */
+const COLORS = { light: '#C2E541', dark: '#061A70' };
 
 /** 本人的抽奖记录 → 显示用的几行 */
 function mineView(mine) {
@@ -35,10 +35,12 @@ function mineView(mine) {
 /** 转盘的背景（按格子拼的锥形渐变）和每一格文字的角度 */
 function wheelView(segments) {
   const size = 360 / segments.length;
-  const stops = segments.map((s, i) => (s.thanks ? COLORS.thanks : COLORS.prize) + ' ' + (i * size) + 'deg ' + ((i + 1) * size) + 'deg');
+  const full = !segments.some((s) => s.thanks);
+  const dark = (s, i) => (full ? i % 2 === 1 : s.thanks);
+  const stops = segments.map((s, i) => (dark(s, i) ? COLORS.dark : COLORS.light) + ' ' + (i * size) + 'deg ' + ((i + 1) * size) + 'deg');
   return {
     background: 'conic-gradient(from 0deg, ' + stops.join(', ') + ')',
-    labels: segments.map((s, i) => ({ key: s.key, text: s.label, thanks: s.thanks, deg: (i + 0.5) * size }))
+    labels: segments.map((s, i) => ({ key: s.key, text: s.label, dark: dark(s, i), thanks: s.thanks, deg: (i + 0.5) * size }))
   };
 }
 
@@ -112,7 +114,7 @@ Page({
         if (mine !== this.loadSeq || this.disposed) return;
         const item = d.interaction;
         if (item.title) wx.setNavigationBarTitle({ title: item.title });
-        const segments = item.kind === 'wheel' ? interact.segments(item.prizes, copy.wheel.thanks) : [];
+        const segments = item.kind === 'wheel' ? interact.segments(item.prizes, copy.wheel.thanks, item.full) : [];
         this.segments = segments;
         this.setData({
           loading: false, error: '',
@@ -173,6 +175,11 @@ Page({
       .then(() => interact.draw(this.id))
       .then((d) => {
         if (this.disposed) return;
+        // 保底奖刚发完、这一下没抽中：只放奖品的转盘上没有「谢谢参与」，换成带「谢谢参与」的转盘再转
+        if (!interact.onWheel(this.segments, d.result)) {
+          this.segments = interact.segments(this.data.item.prizes, copy.wheel.thanks, false);
+          this.setData({ wheel: wheelView(this.segments) });
+        }
         const rotation = interact.stopAngle(this.segments, d.result, this.data.rotation);
         this.setData({ rotation: rotation });
         this.timer = setTimeout(() => {

@@ -674,6 +674,38 @@ async function interactTests() {
   r = await call('adminDraws', { id: many._id, code: '202000' });
   eq([r.data.wins.map((w) => w.code), r.data.partial, r.data.winsTotal], [['202000'], false, 2001], '按领奖码直接查到');
   eq((await call('adminRedeem', { id: r.data.wins[0].id })).data.redeemed, true, '查到的就能核销');
+
+  // 机会加起来正好 100%：转盘上只放奖品；抽中已发完的改发保底奖（机会最大的），保底奖也发完了才算谢谢参与
+  r = await call('adminSaveInteraction', { interaction: Object.assign({}, wheel, { audience: 'all', tries: 1, prizes: [
+    { id: 'p1', name: '贴纸', total: 2, chance: 60 }, { id: 'p2', name: '号码挂带', total: 1, chance: 20 },
+    { id: 'p3', name: '抽绳袋', total: 1, chance: 15 }, { id: 'p4', name: '能量胶PRO 一盒', total: 1, chance: 5 }] }) });
+  const full = r.data.interaction.id;
+  await call('adminSetInteractionStatus', { id: full, status: 'on' });
+  eq([(await as('user-f1', 'interaction', { id: full })).data.interaction.full, (await as('user-f1', 'interaction', { id: once })).data.interaction.full], [true, false],
+    '加起来 100% 的转盘不放谢谢参与，不到 100% 的照旧');
+  const roll = async (who, at) => { rolls.push(at); return (await as(who, 'draw', { id: full })).data.result; };
+  let got = await roll('user-f1', 9600);
+  eq([got.win, got.prizeName], [true, '能量胶PRO 一盒'], '落在最后 5% 上抽中能量胶');
+  got = await roll('user-f2', 9999);
+  eq([got.win, got.prizeId, got.prizeName], [true, 'p1', '贴纸'], '能量胶发完了，落在它上面改发保底的贴纸');
+  ok(/^[1-9]\d{5}$/.test(got.code), '改发的也有领奖码');
+  got = await roll('user-f3', 0);
+  eq([got.win, got.prizeName], [true, '贴纸'], '贴纸发完最后一份');
+  eq((await as('user-f3', 'interaction', { id: full })).data.interaction.full, false, '保底奖发完了，转盘上要放谢谢参与');
+  got = await roll('user-f4', 6000);
+  eq([got.win, got.prizeName], [true, '号码挂带'], '还有剩的奖照常抽中');
+  got = await roll('user-f5', 100);
+  eq([got.win, got.prizeId, got.code], [false, '', ''], '落在发完的保底奖上算谢谢参与');
+  got = await roll('user-f6', 9500);
+  eq(got.win, false, '能量胶和保底奖都发完了算谢谢参与');
+  eq(cloud.col('interactions').find((x) => x._id === full).prizes.map((p) => p.won), [2, 1, 0, 1], '改发的记在保底奖上，没有超发');
+  // 机会一样大时保底奖取排在前面的
+  r = await call('adminSaveInteraction', { interaction: Object.assign({}, wheel, { audience: 'all', tries: 1, prizes: [
+    { id: 'a', name: '帽子', total: 5, chance: 50 }, { id: 'b', name: '毛巾', total: 0, chance: 50 }] }) });
+  const tie = r.data.interaction.id;
+  await call('adminSetInteractionStatus', { id: tie, status: 'on' });
+  rolls.push(7000);
+  eq((await as('user-f1', 'draw', { id: tie })).data.result.prizeId, 'a', '一样大时改发排在前面的');
   require('crypto').randomInt = realRandom;
 }
 
