@@ -177,6 +177,9 @@ Page({
     packGel: assetUrl('assets/product/energy-gel-grape-v2.png'),
     packPro: assetUrl('assets/product/energy-gel-pro-pineapple-v2.png'),
     agreed: false,
+    // 刚加入会员、还没订阅新活动通知时出现的「有新活动时通知你」
+    newsAsk: false,
+    newsCopy: messages.news.ask,
     // 改昵称的弹层
     nameEditing: false,
     nameDraft: '',
@@ -294,6 +297,9 @@ Page({
       wx.showToast({ title: interactCopy.loginContinue, icon: 'none' });
       return;
     }
+    // 留在会员页的：还没订阅新活动通知的，会员卡下面出一块「有新活动时通知你」，点一下就订上。
+    // 订阅弹窗必须由点击直接弹出，手机号授权完成后不能自动接着弹，所以要他再点这一下
+    if (config.subscribeTemplateId && !store.hasNews()) this.setData({ newsAsk: true });
 
     // 从计算页点「保存到我的」过来的：把那份输入存下，成功后回到计算页，由它按刚存下的输入还原
     const pending = store.getPendingPlan();
@@ -308,6 +314,23 @@ Page({
       // 没存上：待保存的输入留着，计算页里还是那份输入，可以回去再点一次保存
       wx.showToast({ title: messages.plan.saveFailed, icon: 'none' });
     });
+  },
+
+  /** 「有新活动通知我」：弹微信的订阅窗。订上了说一句，没订上由 subscribeNews 提示；这一块都收起来 */
+  onNewsAsk() {
+    if (this.newsAsking) return;
+    this.newsAsking = true;
+    return events.subscribeNews().then((ok) => {
+      this.newsAsking = false;
+      if (this.disposed) return;
+      this.setData({ newsAsk: false });
+      if (ok) wx.showToast({ title: messages.news.ask.done, icon: 'none' });
+    });
+  },
+
+  /** 「以后再说」：收起这一块。以后报名、抽奖时还会顺带问 */
+  onNewsLater() {
+    this.setData({ newsAsk: false });
   },
 
   /** 我的补给计划：有保存的计划时让计算页按它还原输入，没有时只是进入计算页 */

@@ -346,9 +346,50 @@ function askSubscribe() {
   return new Promise((resolve) => {
     wx.requestSubscribeMessage({
       tmplIds: [tmpl],
-      success: (res) => resolve(accepted(res[tmpl]) ? tmpl : ''),
+      success: (res) => {
+        const ok = accepted(res[tmpl]);
+        // 同一个模板「活动动态通知」：同意了也算订上「有新活动通知我」，不用再去活动页点一次
+        if (ok) addNewsAlong(tmpl);
+        resolve(ok ? tmpl : '');
+      },
       fail: () => resolve('')
     });
+  });
+}
+
+/**
+ * 用户在报名、抽奖、加入会员后同意了订阅：顺带登记成「有新活动通知我」。已经订阅着的不再登记（一个人只留一条）。
+ * 登记失败不提示，不影响报名和抽奖；下次再同意时会再登记。
+ * 一次同意只能发一条：报名时同意的这一次，同时记在报名上（报名被取消时用）和新活动通知上，先发的那条用掉它，
+ * 后发的会发不出去（站内消息照样留）
+ */
+function addNewsAlong(tmpl) {
+  if (!tmpl || store.hasNews()) return;
+  const batchId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  store.subscribeNews(tmpl, batchId).catch(() => {});
+}
+
+/**
+ * 抽奖这类点击顺带问一次「有新活动通知我」：要在这次点击里最先调用（先等别的接口就弹不出来）。
+ * 已经订阅着、没配模板时不问。不管同不同意都 resolve，调用的地方照常往下走：订阅不能当成条件，也不能换抽奖机会。
+ * 用户在弹窗里勾过「总是保持以上选择，不再询问」并同意的，以后这一下不再弹窗，直接续上。
+ * @returns {Promise<boolean>} 这次是否订阅上了
+ */
+function askNewsAlong() {
+  const tmpl = config.subscribeTemplateId;
+  if (!tmpl || store.hasNews()) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    try {
+      wx.requestSubscribeMessage({
+        tmplIds: [tmpl],
+        success: (res) => {
+          const ok = accepted(res[tmpl]);
+          if (ok) addNewsAlong(tmpl);
+          resolve(ok);
+        },
+        fail: () => resolve(false)
+      });
+    } catch (e) { resolve(false); }
   });
 }
 
@@ -424,6 +465,6 @@ module.exports = {
   canCalendar, calendarReady, calendarEvent, addToCalendar,
   getLive, getLiveFor, getSignupForm, setSignupForm,
   listUpcoming, isFirstLoad, refresh, listPast, refreshPast, getEmpty, getEvent, getDetail, remind, hasReminder: store.hasReminder, hasSignup: store.hasSignup,
-  getNews, subscribeNews, hasNews: store.hasNews, askSubscribe,
+  getNews, subscribeNews, hasNews: store.hasNews, askSubscribe, askNewsAlong,
   onChange, getLoadState, setPast, fetchEvent, fetchMyEvents, getMyEvents
 };

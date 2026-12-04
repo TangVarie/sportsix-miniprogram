@@ -149,6 +149,7 @@ tools/
 - 用户撤回授权、注销微信：云函数 `wxpush` 经 HTTP 网关收微信的消息推送自动处理（只收安全模式，Token 和 EncodingAESKey 在它的环境变量里）；推送没收到的，运营在电脑端后台的「撤回授权」里贴 OpenID 补（`adminRevokeAuth`）；找客服要求注销的会员，在同一处按会员编号删。说明和配置步骤见 `cloudfunctions/README.md`。撤回手机号只删手机号，撤回昵称只清昵称，会员、积分、报名留着；注销的人全删（`privacy.js` 的 `eraseUser`）。`api/privacy.js` 和 `wxpush/privacy.js` 是同一份，改一处要改另一处（`npm test` 会核对）。新加了按 openid 存东西的集合，要在 `eraseUser` 里一起删，并在 `tools/test-cloud.js` 的 `privacyTests` 里补一项。
 - 公告：`settings` 集合里 `_id` 为 `notice` 的那条。从活动「发公告」发出的带 `eventId`，活动结束（开始后 24 小时）、取消或下架后 `bootstrap` 就不下发了，不用运营记着去关（`api/index.js` 的 `noticeEventOver`）；公告页上关掉「活动结束后不再弹」再保存，改成一直弹。
 - 站内消息：`inbox` 集合，进小程序时由 `app.js` 的 `showInbox` 弹出。除了取消报名、取消活动时自动写的，运营在电脑端后台「站内消息」里按会员编号或手机号发（`adminSendInbox` 的 `memberNos`、`phones`，手机号在云端对上会员；可以从 .xlsx、CSV 导入，表格在浏览器里读，不引外部库）。同一次发送带操作编号，重试和补人不会让人收到两条。发送记录在 `inbox_sends`，不记发给了谁。不要拿订阅消息的额度发这类通知。
+- 「有新活动通知我」除了活动页那个按钮，还在这几处顺带订上（同一个模板，`utils/events.js` 的 `askNewsAlong`、`addNewsAlong`）：加入后会员页的「有新活动时通知你」、报名时的那次订阅（`askSubscribe` 同意了也登记新活动通知）、抽奖那一下（没订阅时先问，同不同意都照常抽）。订阅弹窗只能在点击里最先调，前面不能先等别的接口；手机号授权完成后也弹不出来。不能把订阅当条件，不能换抽奖机会或礼品，领礼品时不问。
 - 礼品：`gifts`（礼品）、`gift_codes`（每人一个不同的码）、`gift_grants`（发给了谁）。运营在电脑端后台「礼品」里建、加码、按会员编号或手机号发（可以同时留一条带「去看看」的站内消息，`inbox` 的 `link: 'gifts'`）；会员在 `pages/gifts` 里领（`store.fetchGifts` / `claimGift`），码在领取时才分，分码靠条件更新，不用事务。领礼品不能和订阅消息挂钩（运营规范 2.5.21），礼品页上不放订阅按钮。以后加别的领取方式在礼品的 `claim` 上加。说明见 `cloudfunctions/README.md` 的「礼品」。
 - 电脑端后台（`web-admin/index.html`）没有微信身份，调的也是 `api`。新加的后台接口要让网页能用，把名字加进 `api/index.js` 的 `WEB_ACTIONS`；不在这个名单里的接口，没有微信身份一律调不通，不要为了省事放宽。改了网页跑 `npm run test:web`。
 

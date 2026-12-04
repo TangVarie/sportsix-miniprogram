@@ -593,7 +593,105 @@ async function giftsFlow() {
   me.onUnload();
 }
 
+/** 有新活动通知我：加入后会员页上点一下就订上；报名、抽奖时顺带订上，同不同意都照常报名、抽奖 */
+async function newsAlongFlow() {
+  const subs = (s) => s.env.wx.__calls.filter((c) => c.api === 'requestSubscribeMessage').length;
+  const reject = (s) => { s.env.wx.requestSubscribeMessage = (o) => { s.env.wx.__calls.push({ api: 'requestSubscribeMessage', args: o }); o.success({ tmpl: 'reject' }); }; };
+
+  // 加入会员后：会员卡下面出现「有新活动时通知你」，点一下弹订阅窗，订上后收起；「以后再说」也收起
+  const s = session({ member: null });
+  s.handlers.subscribeNews = () => ({ news: true });
+  await tick();
+  const me = s.env.openPage('pages/me/index');
+  await tick();
+  ok(!me.data.newsAsk, '还没加入时没有这一块');
+  me.onPhone({ detail: { code: 'phone-code' } });
+  await tick(); await tick();
+  ok(me.data.registered && me.data.newsAsk, '加入后出现「有新活动时通知你」');
+  const html = s.env.renderHtml();
+  ok(html.includes('有新活动时通知你') && html.includes('总是保持以上选择') && html.includes('以后再说'), '写着勾上「总是保持以上选择」以后会自动续上');
+  me.onNewsLater();
+  ok(!me.data.newsAsk, '「以后再说」收起来');
+  me.setData({ newsAsk: true });
+  const before = subs(s);
+  await me.onNewsAsk();
+  await tick();
+  eq(subs(s) - before, 1, '点一下弹订阅窗');
+  ok(s.calls.some((c) => c.action === 'subscribeNews') && !me.data.newsAsk, '订上了，这一块收起来');
+  eq(s.env.wx.__calls.filter((c) => c.api === 'showToast').pop().args.title, '已订阅，有新活动时通知你', '订上了说一句');
+  me.onUnload();
+
+  // 已经订阅着的：加入后不出这一块
+  const s2 = session({ member: null });
+  s2.handlers.bootstrap = () => ({ member: null, plan: null, reminders: [], signups: [], news: true, notice: null, inbox: [] });
+  await tick();
+  const me2 = s2.env.openPage('pages/me/index');
+  me2.onPhone({ detail: { code: 'phone-code' } });
+  await tick(); await tick();
+  ok(me2.data.registered && !me2.data.newsAsk, '已经订阅着的不再问');
+  me2.onUnload();
+
+  // 报名时同意了订阅：报名记着模板（取消时通知），同时订上新活动通知；拒绝了也照常报名
+  const event = record('na1');
+  const s3 = session({ member: { nickname: '会员', points: 500, memberNo: '100001' }, events: [event] });
+  s3.handlers.subscribeNews = () => ({ news: true });
+  await tick();
+  const detail = s3.env.openPage('pages/event-detail/index', { id: 'na1' });
+  await tick();
+  detail.onSignup();
+  await tick(); await tick();
+  eq([s3.calls.filter((c) => c.action === 'signup').pop().templateId, s3.calls.filter((c) => c.action === 'subscribeNews').length], ['tmpl', 1], '报名时同意一次：报名和新活动通知都订上');
+  detail.onUnload();
+  const s4 = session({ member: { nickname: '会员', points: 500, memberNo: '100001' }, events: [record('na2')] });
+  reject(s4);
+  await tick();
+  const detail4 = s4.env.openPage('pages/event-detail/index', { id: 'na2' });
+  await tick();
+  detail4.onSignup();
+  await tick(); await tick();
+  eq([s4.calls.filter((c) => c.action === 'signup').length, s4.calls.filter((c) => c.action === 'subscribeNews').length], [1, 0], '拒绝订阅也照常报名，不登记新活动通知');
+  detail4.onUnload();
+
+  // 抽奖：没订阅时先弹订阅窗再抽；拒绝了也照常抽；已经订阅着的不再弹
+  const wheel = (s5) => {
+    const item = { id: 'w9', kind: 'wheel', title: '大转盘', note: '', eventId: '', audience: 'all', open: true, tries: 3, prizes: [{ id: 'p1', name: '毛巾' }] };
+    s5.handlers.interaction = () => ({ interaction: item, blocked: '', mine: { used: 0, tries: 3, left: 3, results: [] } });
+    s5.handlers.draw = () => ({ result: { n: 1, win: false }, mine: { used: 1, tries: 3, left: 2, results: [] } });
+  };
+  const s5 = session({ member: { nickname: '会员', points: 500, memberNo: '100001' } });
+  wheel(s5);
+  reject(s5);
+  await tick();
+  const page = s5.env.openPage('pages/interact/index', { id: 'w9' });
+  page.onShow();
+  await tick();
+  const realTimeout = global.setTimeout;
+  global.setTimeout = () => 0;
+  try {
+    page.onDraw();
+    await tick();
+    const order = s5.env.wx.__calls.map((c) => c.api).filter((x) => x === 'requestSubscribeMessage');
+    eq([order.length, s5.calls.filter((c) => c.action === 'draw').length, s5.calls.filter((c) => c.action === 'subscribeNews').length], [1, 1, 0], '没订阅时先问一次；拒绝了照常抽，不登记');
+  } finally { global.setTimeout = realTimeout; }
+  page.onUnload();
+  const s6 = session({ member: { nickname: '会员', points: 500, memberNo: '100001' } });
+  wheel(s6);
+  s6.handlers.bootstrap = () => ({ member: s6.options.member, plan: null, reminders: [], signups: [], news: true, notice: null, inbox: [] });
+  await tick();
+  const page6 = s6.env.openPage('pages/interact/index', { id: 'w9' });
+  page6.onShow();
+  await tick();
+  global.setTimeout = () => 0;
+  try {
+    page6.onDraw();
+    await tick();
+    eq([subs(s6), s6.calls.filter((c) => c.action === 'draw').length], [0, 1], '已经订阅着的直接抽，不弹订阅窗');
+  } finally { global.setTimeout = realTimeout; }
+  page6.onUnload();
+}
+
 (async () => {
+  await newsAlongFlow();
   await giftsFlow();
   await calendarFlow();
   await adminToolsFlow();
