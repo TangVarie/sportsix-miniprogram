@@ -963,19 +963,24 @@ async function productCatalogFlow() {
   const navs = () => s.env.wx.__calls.filter((c) => c.api === 'navigateTo').map((c) => c.args.url);
   const lineupOf = (page) => page.data.stages.reduce((all, st) => all.concat(st.products), []);
   const GELS = ['energy-gel', 'energy-gel-pro'];
+  const OPEN = ['booster-gel', 'energy-gel', 'energy-gel-pro'];
 
-  eq(catalog.all().filter((p) => catalog.hasDetail(p.id)).map((p) => p.id), GELS, '现在能点开的是两款能量胶');
+  eq(catalog.all().filter((p) => catalog.hasDetail(p.id)).map((p) => p.id), OPEN, '现在能点开的是焕能凝胶和两款能量胶');
   let home = s.env.openPage('pages/home/index');
   await tick();
-  eq(home.data.picks.map((p) => p.id), GELS, '首屏下面的入口卡是两款能量胶');
-  eq(lineupOf(home).filter((p) => p.detail).map((p) => p.id), GELS, '产品线上只有能点开的带箭头');
+  eq(home.data.picks.map((p) => p.id), GELS, '首屏下面的入口卡还是两款能量胶');
+  eq(lineupOf(home).filter((p) => p.detail).map((p) => p.id), OPEN, '产品线上只有能点开的带箭头');
   if (home.onUnload) home.onUnload();
-  const before = navs().length;
-  go('booster-gel');
-  eq(navs().length, before, '还没上线的产品：go 不跳');
-  let page = s.env.openPage('pages/product/index', { id: 'booster-gel' });
-  eq(page.data.id, 'energy-gel', '旧链接打开还没上线的产品：显示能量胶BASIC');
-  page.onUnload();
+  // 还没上线的：CLEAR SHOT 在产品线上但 detail 是 false；电解质冲饮粉写好了内容，还没放进产品线
+  let page;
+  for (const id of ['clear-shot', 'hydration-mix']) {
+    const before = navs().length;
+    go(id);
+    eq(navs().length, before, '还没上线的产品：go 不跳 ' + id);
+    page = s.env.openPage('pages/product/index', { id });
+    eq(page.data.id, 'energy-gel', '旧链接打开还没上线的产品：显示能量胶BASIC ' + id);
+    page.onUnload();
+  }
 
   // 两款能量胶：分区的进场顺序（对应 id="rv-<key>"）和改成按模块拼之前写死的一样，速选对比照旧
   page = s.env.openPage('pages/product/index', { id: 'energy-gel' });
@@ -987,24 +992,36 @@ async function productCatalogFlow() {
   eq([page.data.packs, page.data.usage.map((x) => x.type)], [null, ['steps', 'qa']], '能量胶PRO：一支包装的首屏，食用指南和 Q&A 用通用模块');
   page.onUnload();
 
-  // 上线：只把 content 里的 detail 改成 true
-  const entry = products.lineup.reduce((all, st) => all.concat(st.products), []).find((p) => p.id === 'booster-gel');
+  // 焕能凝胶：只用通用模块拼
+  go('booster-gel');
+  eq(navs().pop(), '/pages/product/index?id=booster-gel', '焕能凝胶：go 能跳过去');
+  page = s.env.openPage('pages/product/index', { id: 'booster-gel' });
+  eq([page.data.id, page.data.packs, page.data.compare], ['booster-gel', null, false], '焕能凝胶：一支包装的首屏，不在速选对比里');
+  eq([page.data.body.map((x) => x.type), page.data.usage.map((x) => x.type)], [['grid', 'grid', 'grid', 'grid'], ['steps']], '焕能凝胶：POINT.01 到 04 用四格，食用方法用 steps');
+  eq(page.data.reveal, ['facts', 'keyPoints', 'slow', 'energyUp', 'easy', 'formula', 'scenes', 'usage', 'nutrition'], '焕能凝胶：进场顺序跟着 sections 走');
+  let html = s.env.renderHtml().split('<body>')[1]; // 只看 body：样式表里也有这些类名
+  ok(page.data.reveal.every((key) => html.indexOf('id="rv-' + key + '"') >= 0), '焕能凝胶：每个分区都摆出来了');
+  ok(html.indexOf('id="rv-compare"') < 0 && html.indexOf('product-scenes__link') < 0, '焕能凝胶：没有速选对比，场景推荐不带补给计算的按钮');
+  ok(html.indexOf('product-scenes__body') < 0, '焕能凝胶：使用建议只有一句的，不摆空的说明');
+  ok(!/\[[^\]]*\]/.test(html.replace(/<[^>]*>/g, '')), '焕能凝胶：页面上没有方括号占位');
+  page.onUnload();
+
+  // 上线：只把 content 里的 detail 改成 true（拿 CLEAR SHOT 的占位骨架试）
+  const entry = products.lineup.reduce((all, st) => all.concat(st.products), []).find((p) => p.id === 'clear-shot');
   entry.detail = true;
   try {
-    go('booster-gel');
-    eq(navs().pop(), '/pages/product/index?id=booster-gel', '上线后 go 能跳到这一款');
-    page = s.env.openPage('pages/product/index', { id: 'booster-gel' });
-    eq([page.data.id, page.data.packs, page.data.compare], ['booster-gel', null, false], '一支包装的首屏，不在速选对比里');
+    go('clear-shot');
+    eq(navs().pop(), '/pages/product/index?id=clear-shot', '上线后 go 能跳到这一款');
+    page = s.env.openPage('pages/product/index', { id: 'clear-shot' });
+    eq([page.data.id, page.data.packs, page.data.compare], ['clear-shot', null, false], '一支包装的首屏，不在速选对比里');
     eq([page.data.body.map((x) => x.type), page.data.usage.map((x) => x.type)], [['grid'], ['steps', 'qa']], '成分与原理、食用方法按 sections 里的模块拼');
     eq(page.data.reveal, ['facts', 'keyPoints', 'points', 'scenes', 'usage', 'qa', 'nutrition'], '进场顺序跟着 sections 走，没有速选对比');
-    // 只看 body：样式表里也有这些类名
-    const html = s.env.renderHtml().split('<body>')[1];
+    html = s.env.renderHtml().split('<body>')[1];
     ok(page.data.reveal.every((key) => html.indexOf('id="rv-' + key + '"') >= 0), '每个分区都摆出来了');
-    ok(html.indexOf('id="rv-compare"') < 0 && html.indexOf('product-scenes__link') < 0, '没有速选对比，场景推荐不带补给计算的按钮');
     page.onUnload();
     home = s.env.openPage('pages/home/index');
     await tick();
-    ok(lineupOf(home).find((p) => p.id === 'booster-gel').detail, '首页产品线上这一款能点开了');
+    ok(lineupOf(home).find((p) => p.id === 'clear-shot').detail, '首页产品线上这一款能点开了');
     eq(home.data.picks.map((p) => p.id), GELS, '首屏入口卡不变（pick 没开）');
     if (home.onUnload) home.onUnload();
   } finally {

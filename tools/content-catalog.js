@@ -37,7 +37,7 @@ const SECTIONS = {
     hero: '首屏', stats: '三个数字', keywords: '三个词', fuelEntry: '补给计算入口', lineup: '产品线', dualCarb: '双碳',
     specs: '规格', certification: '认证', races: '赞助赛事', brand: '品牌', film: '品牌片', memberCta: '加入会员'
   },
-  products: { lineup: '产品线', compare: '两款对比', energyGel: '能量胶BASIC', energyGelPro: '能量胶PRO', boosterGel: '增效凝胶', clearShot: 'CLEAR SHOT' },
+  products: { lineup: '产品线', compare: '两款对比', energyGel: '能量胶BASIC', energyGelPro: '能量胶PRO', boosterGel: '焕能凝胶', clearShot: 'CLEAR SHOT', hydrationMix: '电解质冲饮粉' },
   events: { empty: '没有活动时', news: '新活动通知', detail: '活动详情' },
   member: { join: '加入页', me: '会员页', tabBar: '底部导航' },
   messages: {

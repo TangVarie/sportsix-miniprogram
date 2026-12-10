@@ -45,7 +45,7 @@
       <text>介绍</text>
     </view>
 
-    <view class="pd-hero__text {{packs ? '' : 'pd-hero__text--single'}}">
+    <view class="pd-hero__text {{packs ? '' : 'pd-hero__text--single pd-hero__text--' + id}}">
       <text class="pd-hero__tag sx-slant sx-rise">{{p.tag}}</text>
       <view class="pd-hero__h1 sx-rise" style="animation-delay: .1s">{{nameCn}}<text wx:if="{{nameEn}}" class="pd-hero__en sx-num">{{nameEn}}</text></view>
       <view class="pd-hero__lead sx-rise" style="animation-delay: .2s">

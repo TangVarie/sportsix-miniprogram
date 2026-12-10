@@ -37,10 +37,11 @@
 .pd-hero__img--back { height: 577rpx; transform: rotate(24deg); }
 .pd-hero__img--front { height: 635rpx; transform: rotate(10deg); }
 .pd-hero__img--single { height: 673rpx; transform: rotate(12deg); }
-/* 各款包装的形状不一样，按 id 微调（没有设计稿，先按预览摆在不压字的位置）：增效凝胶是偏宽的吸嘴袋，CLEAR SHOT 是细长条 */
+/* 各款包装的形状不一样，按 id 微调（没有设计稿，先按预览摆在不压字的位置）：焕能凝胶是偏宽的吸嘴袋，CLEAR SHOT、电解质冲饮粉是细长条 */
 .pd-hero__pack--booster-gel { left: 404rpx; top: calc(250rpx + var(--sx-safe-top)); }
 .pd-hero__img--booster-gel { height: 520rpx; transform: rotate(8deg); }
 .pd-hero__pack--clear-shot { left: 500rpx; }
+.pd-hero__pack--hydration-mix { left: 545rpx; }
 
 .pd-back {
   position: absolute; left: 23rpx; top: calc(15rpx + var(--sx-safe-top));
@@ -54,6 +55,8 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: 19rpx;
 }
 .pd-hero__text--single { width: 404rpx; }
+/* 电解质冲饮粉的名字有 6 个字，放宽到一行摆得下（包装往右挪，见上面） */
+.pd-hero__text--hydration-mix { width: 470rpx; }
 .pd-hero__tag { display: inline-block; padding: 8rpx 31rpx; background: #C2E541; color: #010439; font-size: 23rpx; line-height: 35rpx; font-weight: 700; }
 .pd-hero__h1 { margin-top: 8rpx; font-size: 77rpx; line-height: 92rpx; font-weight: 900; }
 .pd-hero__en { color: #C2E541; }
@@ -253,9 +256,10 @@
 /* ---------- 通用模块 grid：四格（能量胶PRO 的 85 千卡） ---------- */
 .pd-grid { padding: 77rpx 38rpx 38rpx; }
 .pd-grid__list { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 19rpx; margin-top: 23rpx; }
+/* 能量胶PRO 的字短，四格都是 185rpx 高；别的产品字多时跟着撑高，同一行一样高 */
 .pd-quad {
   display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;
-  width: 327rpx; height: 185rpx; padding: 27rpx; border-radius: 23rpx; background: #F5F5F5;
+  width: 327rpx; min-height: 185rpx; gap: 8rpx; padding: 27rpx; border-radius: 23rpx; background: #F5F5F5;
 }
 .pd-quad__title { font-size: 33rpx; line-height: 46rpx; font-weight: 900; color: #061A70; }
 .pd-quad__body { font-size: 23rpx; line-height: 35rpx; color: #5E6170; }
