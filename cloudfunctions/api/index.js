@@ -11,7 +11,7 @@
  *   reminders  提醒      _id 用 openid_活动id
  *   plans      补给计划  _id 用 openid，只保存最近一份
  *   point_logs 积分记录  每次加减积分记一条；第一次用到时云函数自己建这个集合
- *   settings   设置      目前只有一条 _id 为 notice 的记录（公告）；第一次用到时云函数自己建这个集合
+ *   settings   设置      _id 为 notice 的是公告，_id 为 content 的是后台改过的文字和图片；第一次用到时云函数自己建这个集合
  *
  *   admin_web  电脑端后台的登录码、登录凭证；第一次用到时云函数自己建这个集合
  *   inbox      给某位用户的站内消息（报名被取消、活动取消、运营按会员编号或手机号发的）；下次打开小程序时弹出来。第一次用到时云函数自己建这个集合
@@ -182,7 +182,8 @@ const WEB_ACTIONS = ['webMe', 'webLogout', 'adminEvents', 'adminSaveEvent', 'adm
   'adminFindMember', 'adminAdjustPoints', 'adminMemberStats', 'adminMembers', 'adminUploadCover', 'adminFileUrls',
   'adminInteractions', 'adminSaveInteraction', 'adminSetInteractionStatus', 'adminDeleteInteraction', 'adminDraws', 'adminRedeem', 'adminInteractionCode',
   'adminRevokeAuth', 'adminPrivacyLog', 'adminSendInbox', 'adminInboxSends',
-  'adminGifts', 'adminSaveGift', 'adminAddGiftCodes', 'adminIssueGift', 'adminGiftGrants'];
+  'adminGifts', 'adminSaveGift', 'adminAddGiftCodes', 'adminIssueGift', 'adminGiftGrants',
+  'adminContent', 'adminSaveText', 'adminSaveImage'];
 
 /** admin_web 集合里的一条记录。集合还没建时当作没有 */
 async function webDoc(id) {
@@ -553,6 +554,89 @@ async function noticeAdminView(n) {
     view.eventOver = noticeEventOver(e, Date.now());
   }
   return view;
+}
+
+/* ---------- 文字和图片 ---------- */
+
+/**
+ * 运营在电脑端后台「文字和图片」里改小程序上的字、换照片和产品图，不用发版本。
+ * 能改哪些由 tools/sync-content.js 生成在 content-catalog.json：文字的 key 是「文件.路径」（home.hero.headline.0），
+ * 图片是 content 里的路径（assets/photos/...）。改动存在 settings 集合 _id 为 content 的那条：
+ *   texts   [{ key, text, base, at }]  base 是改的时候的原文。小程序只在打包进来的原文还是 base 时才换上，
+ *           以后发版本改了这句原文，旧的改动自动不再生效（后台上标出来，可以删掉）
+ *   images  [{ path, file, at }]       file 是传到云存储 assets/custom/ 下的新图，和原图同一个前缀，小程序照原来的办法显示
+ *   version 每保存一次加一，保存时按它做条件更新，两个人同时改不会互相盖掉；updatedAt、updatedBy
+ * 小程序进来时由 bootstrap 带回去（content），存在本机，下次打开第一屏就是改过的。
+ * 换下来的旧图不删：开着的小程序和本机缓存里可能还在用它，删了会出现裂图。
+ */
+const CONTENT_CATALOG = require('./content-catalog.json');
+const CONTENT_TEXTS = new Map(CONTENT_CATALOG.texts.map((t) => [t.key, t]));
+const CONTENT_IMAGES = new Map(CONTENT_CATALOG.images.map((i) => [i.path, i]));
+/** 一句最多多少字 */
+const CONTENT_TEXT_MAX = 500;
+/** 一张图最大多少字节。网页会先压到 500KB 上下，这里只拦明显不对的 */
+const CONTENT_IMAGE_MAX = 2 * 1024 * 1024;
+
+const bracketVars = (s) => (String(s).match(/\[[^\]]+\]/g) || []).sort().join('\n');
+
+async function readContent() {
+  await ensureCollection('settings');
+  return findById('settings', 'content');
+}
+function contentLists(doc) {
+  return {
+    texts: (doc && Array.isArray(doc.texts) ? doc.texts : []).filter((t) => t && typeof t.key === 'string' && typeof t.text === 'string'),
+    images: (doc && Array.isArray(doc.images) ? doc.images : []).filter((i) => i && typeof i.path === 'string' && typeof i.file === 'string')
+  };
+}
+/** 给小程序的：改过的字（带原文 base）和换过的图 */
+function contentView(doc) {
+  const l = contentLists(doc);
+  return {
+    version: (doc && doc.version) || 0,
+    texts: l.texts.map((t) => ({ key: t.key, text: t.text, base: String(t.base || '') })),
+    images: l.images.map((i) => ({ path: i.path, file: i.file }))
+  };
+}
+/** 给后台的：再标上哪些已经不生效（原文后来改了，或者这句已经没有了） */
+function contentAdminView(doc) {
+  const l = contentLists(doc);
+  return {
+    version: (doc && doc.version) || 0,
+    texts: l.texts.map((t) => {
+      const c = CONTENT_TEXTS.get(t.key);
+      return { key: t.key, text: t.text, base: String(t.base || ''), at: t.at || 0, stale: !c || c.text !== t.base };
+    }),
+    images: l.images.map((i) => ({ path: i.path, file: i.file, at: i.at || 0, stale: !CONTENT_IMAGES.has(i.path) }))
+  };
+}
+
+/**
+ * 改一条：change(现在的 { texts, images }) 返回改好的，返回 null 表示已经是想要的样子（重试时上一次其实已经存上了）。
+ * 按 version 做条件更新，中间被别人改了就重读再来，最多几次。
+ */
+async function saveContent(openid, change) {
+  await ensureCollection('settings');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const doc = await findById('settings', 'content');
+    const next = change(contentLists(doc));
+    if (!next) return doc;
+    const version = doc ? (doc.version || 0) : 0;
+    const data = { texts: next.texts, images: next.images, version: version + 1, updatedAt: db.serverDate(), updatedBy: openid };
+    if (!doc) {
+      try {
+        await db.collection('settings').add({ data: Object.assign({ _id: 'content' }, data) });
+        return Object.assign({ _id: 'content' }, data);
+      } catch (e) {
+        // 同时有人建了这条，或者其实建成了只是结果没传回来：重读再按条件改
+        if (await findById('settings', 'content')) continue;
+        throw e;
+      }
+    }
+    const res = await db.collection('settings').where({ _id: 'content', version: version }).update({ data: data });
+    if (res.stats.updated) return Object.assign({}, doc, data);
+  }
+  throw fail('busy');
 }
 
 /* ---------- 按会员编号或手机号发站内消息 ---------- */
@@ -1329,7 +1413,12 @@ const actions = {
         INBOX_LINKS.indexOf(m.link) >= 0 ? { link: m.link } : {}));
     } catch (e) { /* 集合还没建：没有消息 */ }
     const notice = await readNotice();
+    // 运营在后台改过的字和图。读不到时不给，小程序先用上次存下的
+    let content;
+    try { content = contentView(await readContent()); } catch (e) { console.error('content', e); }
     return {
+      // 后台「文字和图片」里改过的（见「文字和图片」一节）
+      content: content,
       // 还没领、也还没过截止时间的礼品有几份：「我的」菜单上显示
       gifts: await giftsWaiting(openid),
       inbox: inbox,
@@ -2118,6 +2207,83 @@ const actions = {
       await db.collection('settings').doc('notice').set({ data: data });
     }
     return { notice: await noticeAdminView(data) };
+  },
+
+  /**
+   * 后台「文字和图片」：能改的字和图（catalog，原文和原图的宽高）、已经改过的（overrides）。
+   * 见「文字和图片」一节
+   */
+  async adminContent(event, openid) {
+    await requireAdmin(openid);
+    return { catalog: { texts: CONTENT_CATALOG.texts, images: CONTENT_CATALOG.images }, overrides: contentAdminView(await readContent()) };
+  },
+
+  /**
+   * 改一句字。text 为 null 是恢复原文。prev 是页面上看到的改动（没改过是 null），
+   * 和云端现在的对不上说明别人刚改过，返回 conflict，页面重读。
+   * 句子里的方括号（[积分]）是代码填的值，要原样留着，少了多了都不收（bad_vars）。
+   */
+  async adminSaveText(event, openid) {
+    await requireAdmin(openid);
+    const key = String(event.key || '');
+    const item = CONTENT_TEXTS.get(key);
+    const reset = event.text == null;
+    let text = '';
+    if (!reset) {
+      if (!item) throw fail('not_found');
+      text = String(event.text).replace(/\r\n?/g, '\n').trim();
+      // 原文是一行的，改了也是一行：小程序上这些地方不认换行
+      if (item.text.indexOf('\n') < 0) text = text.replace(/\s*\n\s*/g, '');
+      if (!text) throw fail('missing_text');
+      if (text.length > CONTENT_TEXT_MAX) throw fail('too_long');
+      if (bracketVars(text) !== bracketVars(item.text)) throw fail('bad_vars');
+    }
+    // 改回和原文一样，就是恢复原文
+    const want = reset || text === item.text ? null : text;
+    const prev = event.prev == null ? null : String(event.prev);
+    const doc = await saveContent(openid, (cur) => {
+      const now = cur.texts.find((t) => t.key === key);
+      // 已经是想要的样子（重试时上一次其实存上了）：恢复原文时没有这条，改字时这条就是这句、原文也对得上
+      if (want === null ? !now : (now && now.text === want && now.base === item.text)) return null;
+      if ((now ? now.text : null) !== prev) throw fail('conflict');
+      const texts = cur.texts.filter((t) => t.key !== key);
+      if (want !== null) texts.push({ key: key, text: want, base: item.text, at: Date.now() });
+      texts.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      return { texts: texts, images: cur.images };
+    });
+    return { overrides: contentAdminView(doc) };
+  },
+
+  /**
+   * 换一张图。data 是图片的 base64（只收 JPEG、PNG），为 null 是恢复原图。prev 是页面上看到的新图（没换过是 null），
+   * 对不上返回 conflict。新图按内容取名放在云存储 assets/custom/ 下，同一张图传两次是同一个文件。
+   */
+  async adminSaveImage(event, openid) {
+    await requireAdmin(openid);
+    const p = String(event.path || '');
+    const reset = event.data == null;
+    if (!reset && !CONTENT_IMAGES.has(p)) throw fail('not_found');
+    let file = null;
+    if (!reset) {
+      const buf = Buffer.from(String(event.data), 'base64');
+      if (!buf.length) throw fail('missing_file');
+      if (buf.length > CONTENT_IMAGE_MAX) throw fail('file_too_large');
+      const ext = imageExt(buf);
+      if (ext !== 'jpg' && ext !== 'png') throw fail('bad_file');
+      file = 'assets/custom/' + crypto.createHash('sha256').update(buf).digest('hex').slice(0, 24) + '.' + ext;
+      await cloud.uploadFile({ cloudPath: file, fileContent: buf });
+    }
+    const prev = event.prev == null ? null : String(event.prev);
+    const doc = await saveContent(openid, (cur) => {
+      const now = cur.images.find((i) => i.path === p);
+      if ((now ? now.file : null) === file) return null;
+      if ((now ? now.file : null) !== prev) throw fail('conflict');
+      const images = cur.images.filter((i) => i.path !== p);
+      if (file) images.push({ path: p, file: file, at: Date.now() });
+      images.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      return { texts: cur.texts, images: images };
+    });
+    return { overrides: contentAdminView(doc) };
   },
 
   /**

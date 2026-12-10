@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/products.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('products', {
   "_note": "文案取自 SPORTSIX 电商详情页、折页和《SPORTSIX产品介绍文档（教练版）》。keyPoints、scenes、compare 三块来自教练版文档：点名其他品牌的对比没有收录，绝对化和医疗化的用词改成了平实说法，功效说法照原文保留并标 confirm。标 confirm 的条目上线前需要品牌方确认。产品款名统一用「能量胶」「能量胶PRO」，不用颜色区分。",
   "lineup": [
     {
@@ -35,7 +35,7 @@ module.exports = {
       {"label": "规格与热量", "energyGel": "45g / 120 kcal", "energyGelPro": "45g / 85 kcal"},
       {"label": "能量密度", "energyGel": "2.67 kcal/g", "energyGelPro": "1.89 kcal/g"},
       {"label": "碳水方案", "energyGel": "麦芽糊精 + 帕拉金糖", "energyGelPro": "HBCD + 麦芽糊精 + 果糖"},
-      {"label": "渗透压", "energyGel": "中低渗，水感良好，甜度适中", "energyGelPro": "超低渗，胃排空快"},
+      {"label": "渗透压", "energyGel": "等渗，水感良好，甜度适中", "energyGelPro": "超低渗，胃排空快"},
       {"label": "功能复方", "energyGel": "瓜拉纳咖啡因 + VB3 + 氨基酸", "energyGelPro": "谷氨酰胺 + 精氨酸 + 胶原蛋白肽 + BCAA"},
       {"label": "口感", "energyGel": "顺滑果汁感，清爽不齁甜、不糊喉咙", "energyGelPro": "近似水感果冻，易下咽"},
       {"label": "咖啡因", "energyGel": "约 45mg / 支", "energyGelPro": "0 咖啡因，晚课 / 敏感人群友好"}
@@ -274,4 +274,4 @@ module.exports = {
     },
     "crossLink": { "to": "energy-gel", "title": "能量胶BASIC", "sub": "45mg 咖啡因 · 青葡萄味 / 桃子味" }
   }
-};
+});

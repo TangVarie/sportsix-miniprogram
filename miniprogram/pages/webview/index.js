@@ -1,6 +1,7 @@
 const interact = require('../../utils/interact.js');
 const clientCopy = require('../../content/client-state.js');
 const { shareCard } = require('../../utils/page.js');
+const overrides = require('../../utils/overrides.js');
 
 /**
  * 现场互动里的网页（web-view）。参数 id 是互动，地址每次按 id 从云端取，不从参数里拿，
@@ -13,6 +14,8 @@ Page({
 
   onLoad(query) {
     this.id = query.id || '';
+    // 读取失败时的那几个字后台能改，页面开着时才到也换上（重试会再走一次 onLoad，只订一次）
+    if (!this.offContent) this.offContent = overrides.onChange(() => this.setData({ clientCopy: clientCopy }));
     interact.fetch(this.id)
       .then((d) => {
         const item = d.interaction;
@@ -31,6 +34,10 @@ Page({
   onRetry() {
     this.setData({ failed: false });
     this.onLoad({ id: this.id });
+  },
+
+  onUnload() {
+    if (this.offContent) this.offContent();
   },
 
   onShareAppMessage() {

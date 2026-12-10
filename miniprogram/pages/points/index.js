@@ -4,6 +4,7 @@ const format = require('../../utils/format.js');
 const clientCopy = require('../../content/client-state.js');
 const { baseData, go, navTone, headerTone, shareCard, TABS } = require('../../utils/page.js');
 const pendingAction = require('../../utils/pending-action.js');
+const overrides = require('../../utils/overrides.js');
 
 const COPY = member.me.points;
 
@@ -42,6 +43,8 @@ Page({
     this.toneAt = headerTone(216);
     // 这一页是个人信息，不让转发
     try { wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) { /* 旧基础库忽略 */ }
+    // 后台改的字在页面开着时才到：当场换上（积分记录的原因说法也跟着换）
+    this.offContent = overrides.onChange(() => this.setData({ copy: COPY, clientCopy: clientCopy, logs: rows(this.rawLogs) }));
     this.onRetry();
   },
 
@@ -49,13 +52,20 @@ Page({
     if (this.fetching) return this.fetching;
     this.setData({ loading: true, loadError: false });
     this.fetching = store.fetchPoints()
-      .then((d) => { if (!this.disposed) this.setData({ points: String(d.points), logs: rows(d.logs), loading: false, pointsLoaded: true }); })
+      .then((d) => {
+        if (this.disposed) return;
+        this.rawLogs = d.logs;
+        this.setData({ points: String(d.points), logs: rows(d.logs), loading: false, pointsLoaded: true });
+      })
       .catch(() => { if (!this.disposed) this.setData({ loading: false, loadError: true }); })
       .then(() => { this.fetching = null; });
     return this.fetching;
   },
 
-  onUnload() { this.disposed = true; },
+  onUnload() {
+    this.disposed = true;
+    if (this.offContent) this.offContent();
+  },
 
   onPageScroll(e) {
     navTone(this, e.scrollTop, this.toneAt);

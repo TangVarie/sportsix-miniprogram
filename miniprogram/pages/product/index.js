@@ -2,6 +2,7 @@ const products = require('../../content/products.js');
 const { baseData, watchReveal, navTone, measureDarkZones, go, imgLoaded, shareCard } = require('../../utils/page.js');
 const { assetUrl, withAssets } = require('../../utils/assets.js');
 const pendingAction = require('../../utils/pending-action.js');
+const overrides = require('../../utils/overrides.js');
 
 const PRODUCTS = { 'energy-gel': products.energyGel, 'energy-gel-pro': products.energyGelPro };
 
@@ -99,6 +100,15 @@ Page({
     let width = 390;
     try { width = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth || 390; } catch (e) { /* 取不到就按设计宽度 */ }
     this.heroHeight = Math.round((HERO_H * width) / 390);
+    // 后台改过的字和图同步到了（从转发卡片直接进来时，这一页可能先于同步显示）：重新摆一遍，口味、展开的问答和动效不动
+    this.offContent = overrides.onChange(() => {
+      const v = build(this.data.id);
+      delete v.seen;
+      delete v.qaOpen;
+      if (v.flavor && this.data.flavor) { v.flavor = this.data.flavor; v.packs = heroPacks(v.p.flavors, v.flavor); }
+      this.setData(v);
+      wx.setNavigationBarTitle({ title: v.p.name });
+    });
   },
 
   /** 转发出去的是这一款的详情页，标题用款名 */
@@ -118,6 +128,7 @@ Page({
   },
 
   onUnload() {
+    if (this.offContent) this.offContent();
     if (this.stopReveal) this.stopReveal();
     if (this.stopMeasure) this.stopMeasure();
   },

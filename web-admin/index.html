@@ -232,6 +232,25 @@
   /* 礼品 */
   .gf-manage__title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); cursor: pointer; }
+
+  /* 文字和图片 */
+  .ct-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .ct-where { min-width: 150px; max-width: 220px; white-space: normal; font-size: 12px; line-height: 18px; color: var(--sub); }
+  .ct-where .chip { margin-top: 6px; }
+  .ct-text { min-width: 320px; max-width: 600px; white-space: pre-wrap; word-break: break-word; }
+  .ct-text .chip { margin-left: 6px; vertical-align: 1px; }
+  .ct-was { margin-top: 4px; font-size: 12px; line-height: 18px; color: var(--sub); white-space: pre-wrap; }
+  .ct-text .textarea { height: auto; min-height: 88px; }
+  .ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .ct-img { padding: 18px; border-radius: 18px; background: var(--white); }
+  .ct-img__name { font-weight: 700; word-break: break-all; }
+  .ct-img__pics { display: flex; gap: 12px; margin: 12px 0 8px; }
+  .ct-img__pic { flex: 1; min-width: 0; margin: 0; }
+  .ct-img__box { height: 170px; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: #EEF0F6 repeating-conic-gradient(#E3E6EF 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .ct-img__box img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+  .ct-img__cap { margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--sub); }
+  .ct-img .ops { margin-top: 12px; align-items: center; }
 </style>
 </head>
 <body>
@@ -260,6 +279,7 @@
       <button class="nav__item" data-tab="interact" type="button">现场互动</button>
       <button class="nav__item" data-tab="past" type="button">往期赛事</button>
       <button class="nav__item" data-tab="notice" type="button">公告</button>
+      <button class="nav__item" data-tab="content" type="button">文字和图片</button>
       <button class="nav__item" data-tab="inbox" type="button">站内消息</button>
       <button class="nav__item" data-tab="gifts" type="button">礼品</button>
       <button class="nav__item" data-tab="members" type="button">会员</button>
@@ -386,6 +406,53 @@
             <div class="modal__btn">知道了</div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 文字和图片：改小程序上的字、换照片和产品图，不用发版本 -->
+    <section id="tab-content" hidden>
+      <div class="head">
+        <div>
+          <h1 class="head__title">文字和图片</h1>
+          <p class="hint" style="margin-top: 4px; max-width: 760px">改小程序上显示的字，换照片和产品图，不用发新版本。保存后，用户下次打开小程序就是新的，正开着的页面退出重进后更新。这里改的内容不经过微信审核，产品功效和数据这类说法，改之前先和品牌方确认。协议、隐私政策、按钮上的字和图表不在这里改。</p>
+        </div>
+        <div class="head__tools">
+          <div class="seg" id="ct-mode">
+            <button class="seg__btn seg__btn--on" data-mode="texts" type="button">文字</button>
+            <button class="seg__btn" data-mode="images" type="button">图片</button>
+          </div>
+        </div>
+      </div>
+      <div id="ct-state" class="panel" hidden>
+        <p id="ct-state-text" class="muted" style="margin: 0"></p>
+        <button id="ct-retry" class="btn btn--line btn--small" type="button" style="margin-top: 12px" hidden>重新读取</button>
+      </div>
+      <div id="ct-stale" class="panel" style="margin-bottom: 16px" hidden>
+        <h2 class="panel__title">这些改动已经不生效</h2>
+        <p class="hint" style="margin-top: 0">后来发的新版本改了这几处的原文，或者这几处已经没有了。小程序上显示的是新版本的字，这些改动可以删掉。</p>
+        <div id="ct-stale-list"></div>
+      </div>
+      <div id="ct-texts" hidden>
+        <div class="ct-tools">
+          <input id="ct-q" class="input" style="width: 320px" placeholder="搜小程序上看到的字，比如 缓释" aria-label="搜文字">
+          <select id="ct-where" class="select" style="width: 140px" aria-label="按页面看"><option value="">全部页面</option></select>
+          <select id="ct-filter" class="select" style="width: 150px" aria-label="只看哪些">
+            <option value="">全部</option><option value="changed">改过的</option><option value="confirm">待品牌方确认的</option>
+          </select>
+          <span id="ct-count" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>在哪</th><th>小程序上显示的字</th><th>操作</th></tr></thead>
+            <tbody id="ct-rows"></tbody>
+          </table>
+          <div id="ct-empty" class="empty" hidden></div>
+        </div>
+      </div>
+      <div id="ct-images" hidden>
+        <p class="hint" style="margin: 0 0 16px; max-width: 760px">新图最好和原图一样比例、不小于原图。产品图的原图是透明底的 PNG，换的图也要透明底。网页会把太大的图压小再传，最长边不超过 1600 像素。</p>
+        <div id="ct-grid" class="ct-grid"></div>
+        <input id="ct-file" type="file" accept="image/png,image/jpeg" hidden>
       </div>
     </section>
 
@@ -1091,6 +1158,7 @@
     resetPrivacy();
     resetInbox();
     resetGifts();
+    resetContent();
   }
 
   function showLogin(message) {
@@ -1138,7 +1206,7 @@
   });
 
   /* ---------- 切换分区 ---------- */
-  var TABS = ['events', 'interact', 'past', 'notice', 'inbox', 'gifts', 'members', 'points', 'privacy'];
+  var TABS = ['events', 'interact', 'past', 'notice', 'content', 'inbox', 'gifts', 'members', 'points', 'privacy'];
   function switchTab(tab) {
     TABS.forEach(function (t) { $('tab-' + t).hidden = t !== tab; });
     Array.prototype.forEach.call($('nav').children, function (b) {
@@ -1152,6 +1220,7 @@
     if (tab === 'privacy') loadPrivacyLog();
     if (tab === 'inbox') loadInboxSends();
     if (tab === 'gifts') loadGifts();
+    if (tab === 'content' && !ctDirty()) loadContent();
   }
   $('nav').addEventListener('click', function (e) {
     var tab = e.target.getAttribute && e.target.getAttribute('data-tab');
@@ -1366,7 +1435,7 @@
     return !$('drawer').hidden && (uploading || drawerBaseline !== drawerSnapshot());
   }
   function hasUnsaved() {
-    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() || privacyBusy || !!$('pv-ids').value.trim() || !!$('pv-nos').value.trim() ||
+    return drawerDirty() || ixDirty() || pastDirty() || noticeDirty() || ctDirty() || privacyBusy || !!$('pv-ids').value.trim() || !!$('pv-nos').value.trim() ||
       (!$('adjust-form').hidden && !!($('adj-amount').value || $('adj-reason').value));
   }
   window.addEventListener('beforeunload', function (e) {
@@ -3764,6 +3833,505 @@
     $('gf-empty').hidden = true;
     closeGiftForm();
     closeGiftManage();
+  }
+
+  /* ---------- 文字和图片 ---------- */
+  // catalog 是能改的字和图（云函数里 content-catalog.json），overrides 是已经改过的。见 api/index.js「文字和图片」一节
+  var ct = { seq: 0, catalog: null, overrides: { texts: [], images: [] }, failed: false, mode: 'texts',
+    editing: '', draft: '', start: '', saving: '', pending: {}, busy: {}, pickFor: '', pickPrev: null, prev: null };
+  var CT_ERRORS = {
+    not_found: '这一处已经不能改了，请刷新页面',
+    missing_text: '不能改成空的。想用回原来的字，点「恢复原文」',
+    too_long: '一句最多 500 个字',
+    bad_vars: '方括号和里面的字要原样留着，小程序会把它换成实际的值',
+    busy: '正好有人也在改，请再点一次保存',
+    bad_file: '只能用 JPG、PNG 图片'
+  };
+  function ctError(e) { return CT_ERRORS[e.code] || errorText(e); }
+  /** 现在这一处的改动（不管生不生效），没改过返回 null */
+  function ctRaw(list, field, value) {
+    for (var i = 0; i < list.length; i++) if (list[i][field] === value) return list[i];
+    return null;
+  }
+  /** 生效的改动：原文还对得上的 */
+  function ctLive(key) {
+    var o = ctRaw(ct.overrides.texts, 'key', key);
+    return o && !o.stale ? o : null;
+  }
+  function ctCatalogText(key) { return ct.catalog ? ctRaw(ct.catalog.texts, 'key', key) : null; }
+  function ctVars(s) { return (String(s).match(/\[[^\]]+\]/g) || []).sort().join(' '); }
+  function ctDirty() {
+    return (!!ct.editing && ct.draft !== ct.start) || Object.keys(ct.pending).length > 0;
+  }
+  function resetContent() {
+    ct.seq += 1;
+    ct.catalog = null;
+    ct.overrides = { texts: [], images: [] };
+    ct.failed = false;
+    ct.editing = ''; ct.draft = ''; ct.start = ''; ct.prev = null; ct.saving = '';
+    ct.pending = {}; ct.busy = {};
+    $('ct-q').value = '';
+    $('ct-filter').value = '';
+    $('ct-rows').textContent = '';
+    $('ct-grid').textContent = '';
+  }
+
+  function loadContent() {
+    var mine = ++ct.seq;
+    if (!ct.catalog) showCtState('正在读取…', false);
+    return call('adminContent').then(function (d) {
+      if (mine !== ct.seq) return;
+      ct.catalog = d.catalog;
+      ct.overrides = d.overrides;
+      ct.failed = false;
+      fillCtWhere();
+      renderContent();
+    }).catch(function (e) {
+      if (mine !== ct.seq || e.code === 'web_expired') return;
+      if (ct.catalog) { toast(errorText(e), true); return; }
+      ct.failed = true;
+      showCtState('没读到：' + errorText(e), true);
+    });
+  }
+  function showCtState(text, retry) {
+    $('ct-state').hidden = false;
+    $('ct-state-text').textContent = text;
+    $('ct-retry').hidden = !retry;
+    $('ct-texts').hidden = true;
+    $('ct-images').hidden = true;
+    $('ct-stale').hidden = true;
+  }
+  $('ct-retry').addEventListener('click', function () { loadContent(); });
+
+  /** 「全部页面」下拉：按位置的第一段（首页、产品……） */
+  function fillCtWhere() {
+    var sel = $('ct-where');
+    var keep = sel.value;
+    var seen = {};
+    while (sel.options.length > 1) sel.remove(1);
+    ct.catalog.texts.forEach(function (t) {
+      var w = t.where.split(' · ')[0];
+      if (seen[w]) return;
+      seen[w] = true;
+      var o = document.createElement('option');
+      o.value = w;
+      o.textContent = w;
+      sel.appendChild(o);
+    });
+    sel.value = seen[keep] ? keep : '';
+  }
+
+  function renderContent() {
+    if (!ct.catalog) return;
+    $('ct-state').hidden = true;
+    $('ct-texts').hidden = ct.mode !== 'texts';
+    $('ct-images').hidden = ct.mode !== 'images';
+    renderCtStale();
+    if (ct.mode === 'texts') renderCtTexts(); else renderCtImages();
+  }
+  $('ct-mode').addEventListener('click', function (e) {
+    var mode = e.target.getAttribute && e.target.getAttribute('data-mode');
+    if (!mode || mode === ct.mode) return;
+    ct.mode = mode;
+    Array.prototype.forEach.call($('ct-mode').children, function (b) {
+      b.className = 'seg__btn' + (b.getAttribute('data-mode') === mode ? ' seg__btn--on' : '');
+    });
+    renderContent();
+  });
+
+  /** 不生效的改动：原文后来改了，或者那一处已经没有了 */
+  function renderCtStale() {
+    var list = $('ct-stale-list');
+    list.textContent = '';
+    var items = ct.overrides.texts.filter(function (t) { return t.stale; }).map(function (t) { return { kind: 'text', id: t.key, text: t.text, was: t.base }; })
+      .concat(ct.overrides.images.filter(function (i) { return i.stale; }).map(function (i) { return { kind: 'image', id: i.path, text: i.path, file: i.file }; }));
+    $('ct-stale').hidden = !items.length;
+    items.forEach(function (x) {
+      var row = el('div', 'ops');
+      row.style.cssText = 'align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line)';
+      var info = el('div', 'cell-text');
+      info.appendChild(el('div', '', x.text));
+      var c = ctCatalogText(x.id);
+      if (x.kind === 'text') info.appendChild(el('div', 'ct-was', c ? '现在的原文：' + c.text + '（' + c.where + '）' : '这一处已经没有了'));
+      var del = el('button', 'link link--danger', '删掉');
+      del.type = 'button';
+      del.disabled = !!ct.busy[x.id];
+      del.addEventListener('click', function () {
+        ct.busy[x.id] = true;
+        renderCtStale();
+        var req = x.kind === 'text' ? call('adminSaveText', { key: x.id, text: null, prev: x.text }) : call('adminSaveImage', { path: x.id, data: null, prev: x.file });
+        req.then(function (d) { ct.overrides = d.overrides; toast('删掉了'); }, function (e) {
+          if (e.code === 'web_expired') return;
+          if (e.code === 'conflict') { loadContent(); toast('别人刚改过这一处，已经重新读取，请再看一下', true); return; }
+          toast(ctError(e), true);
+        }).then(function () { delete ct.busy[x.id]; renderContent(); });
+      });
+      row.appendChild(info);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  /* 文字 */
+  function renderCtTexts() {
+    var q = $('ct-q').value.trim().toLowerCase();
+    var where = $('ct-where').value;
+    var filter = $('ct-filter').value;
+    var rows = $('ct-rows');
+    rows.textContent = '';
+    var shown = 0;
+    ct.catalog.texts.forEach(function (t) {
+      var o = ctLive(t.key);
+      var now = o ? o.text : t.text;
+      if (t.key !== ct.editing) {
+        if (where && t.where.split(' · ')[0] !== where) return;
+        if (filter === 'changed' && !o) return;
+        if (filter === 'confirm' && !t.confirm) return;
+        if (q && (now + '\n' + t.text + '\n' + t.where).toLowerCase().indexOf(q) < 0) return;
+      }
+      shown += 1;
+      rows.appendChild(ctTextRow(t, o));
+    });
+    $('ct-count').textContent = shown + ' 处';
+    $('ct-empty').hidden = shown > 0;
+    $('ct-empty').textContent = q ? '没有找到。这里只有小程序上从文案来的字，按钮上的字、图表里的数要发新版本改' : '没有';
+    var box = $('ct-edit');
+    if (box && document.activeElement !== box && ct.focus) { box.focus(); ct.focus = false; }
+  }
+  var ctSearchTimer = 0;
+  $('ct-q').addEventListener('input', function () { clearTimeout(ctSearchTimer); ctSearchTimer = setTimeout(renderCtTexts, 150); });
+  $('ct-where').addEventListener('change', renderCtTexts);
+  $('ct-filter').addEventListener('change', renderCtTexts);
+
+  /** 原文是一行的用单行输入框，改了也去掉换行（云函数也会去掉） */
+  function ctOneLine(t) { return t.text.indexOf('\n') < 0; }
+
+  function ctTextRow(t, o) {
+    var tr = el('tr');
+    tr.setAttribute('data-key', t.key);
+    var where = el('td', 'ct-where', t.where);
+    if (t.confirm) {
+      where.appendChild(document.createElement('br'));
+      var chip = el('span', 'chip chip--warn', '待品牌方确认');
+      chip.title = t.confirm;
+      where.appendChild(chip);
+    }
+    var text = el('td', 'ct-text');
+    var ops = el('div', 'ops');
+    if (ct.editing === t.key) {
+      var long = !ctOneLine(t) || t.text.length > 40;
+      var box = el(long ? 'textarea' : 'input', long ? 'textarea' : 'input');
+      box.id = 'ct-edit';
+      box.value = ct.draft;
+      box.disabled = ct.saving === t.key;
+      box.setAttribute('aria-label', '改成');
+      box.addEventListener('input', function () { ct.draft = box.value; $('ct-edit-error').textContent = ''; });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); cancelCtEdit(); }
+        if (e.key === 'Enter' && !long) { e.preventDefault(); saveCtText(t.key); }
+      });
+      text.appendChild(box);
+      if (t.vars) text.appendChild(el('p', 'hint', '方括号要原样留着：' + t.vars.join(' ') + '。小程序会把它换成实际的值。'));
+      if (o) text.appendChild(el('p', 'hint', '原文：' + t.text));
+      if (t.confirm) text.appendChild(el('p', 'hint', '这句标着待品牌方确认：' + t.confirm));
+      var err = el('p', 'hint hint--bad');
+      err.id = 'ct-edit-error';
+      text.appendChild(err);
+      var save = el('button', 'btn btn--small', ct.saving === t.key ? '正在保存' : '保存');
+      save.type = 'button';
+      save.setAttribute('data-op', 'save');
+      save.disabled = ct.saving === t.key;
+      var cancel = el('button', 'btn btn--line btn--small', '取消');
+      cancel.type = 'button';
+      cancel.setAttribute('data-op', 'cancel');
+      cancel.disabled = ct.saving === t.key;
+      ops.appendChild(save);
+      ops.appendChild(cancel);
+    } else {
+      text.appendChild(document.createTextNode(o ? o.text : t.text));
+      if (o) {
+        text.appendChild(el('span', 'chip chip--on', '已改'));
+        text.appendChild(el('div', 'ct-was', '原文：' + t.text));
+      }
+      var edit = el('button', 'link', '改');
+      edit.type = 'button';
+      edit.setAttribute('data-op', 'edit');
+      edit.disabled = !!ct.busy[t.key];
+      ops.appendChild(edit);
+      if (o) {
+        var reset = el('button', 'link', '恢复原文');
+        reset.type = 'button';
+        reset.setAttribute('data-op', 'reset');
+        reset.disabled = !!ct.busy[t.key];
+        ops.appendChild(reset);
+      }
+    }
+    var cell = el('td');
+    cell.appendChild(ops);
+    tr.appendChild(where);
+    tr.appendChild(text);
+    tr.appendChild(cell);
+    return tr;
+  }
+
+  $('ct-rows').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-op]');
+    var tr = b && b.closest('tr');
+    if (!b || !tr || b.disabled) return;
+    var key = tr.getAttribute('data-key');
+    var op = b.getAttribute('data-op');
+    if (op === 'edit') {
+      if (ct.editing && ct.editing !== key && ct.draft !== ct.start && !window.confirm('上一句改的还没保存，放弃吗？')) return;
+      var o = ctLive(key);
+      var t = ctCatalogText(key);
+      var raw = ctRaw(ct.overrides.texts, 'key', key);
+      ct.editing = key;
+      ct.draft = ct.start = o ? o.text : t.text;
+      // 开始改的时候云端是什么，保存时就拿它去比：改的过程中别的地方刷新了列表（比如恢复了另一句），
+      // 也不会把别人在这期间改的字当成自己看到的，悄悄盖掉
+      ct.prev = raw ? raw.text : null;
+      ct.focus = true;
+      renderCtTexts();
+    }
+    if (op === 'cancel') cancelCtEdit();
+    if (op === 'save') saveCtText(key);
+    if (op === 'reset') resetCtText(key);
+  });
+  function cancelCtEdit() {
+    ct.editing = '';
+    ct.draft = ct.start = '';
+    ct.prev = null;
+    renderCtTexts();
+  }
+  function saveCtText(key) {
+    var t = ctCatalogText(key);
+    if (!t || ct.saving) return;
+    var value = ct.draft.replace(/\r\n?/g, '\n').trim();
+    if (ctOneLine(t)) value = value.replace(/\s*\n\s*/g, '');
+    var showErr = function (text) { var n = $('ct-edit-error'); if (n) n.textContent = text; };
+    if (!value) { showErr(CT_ERRORS.missing_text); return; }
+    if (value.length > 500) { showErr(CT_ERRORS.too_long); return; }
+    if (ctVars(value) !== ctVars(t.text)) { showErr('方括号要原样留着：' + (t.vars || []).join(' ') + '。不能删，也不能加新的方括号'); return; }
+    var live = ctLive(key);
+    if (value === (live ? live.text : t.text)) { cancelCtEdit(); return; }
+    ct.saving = key;
+    renderCtTexts();
+    call('adminSaveText', { key: key, text: value, prev: ct.prev }).then(function (d) {
+      ct.saving = '';
+      ct.overrides = d.overrides;
+      if (ct.editing === key) { ct.editing = ''; ct.draft = ct.start = ''; ct.prev = null; }
+      renderContent();
+      toast(value === t.text ? '改回原文了' : '保存好了，用户下次打开小程序就能看到');
+    }, function (e) {
+      ct.saving = '';
+      if (e.code === 'web_expired') return;
+      if (e.code === 'conflict') {
+        ct.editing = '';
+        ct.draft = ct.start = '';
+        ct.prev = null;
+        loadContent();
+        toast('别人刚改过这一句，已经重新读取，请再看一下', true);
+        return;
+      }
+      renderCtTexts();
+      showErr(ctError(e));
+    });
+  }
+  function resetCtText(key) {
+    var t = ctCatalogText(key);
+    var raw = ctRaw(ct.overrides.texts, 'key', key);
+    if (!t || !raw || ct.busy[key]) return;
+    if (!window.confirm('改回原文？\n' + t.text)) return;
+    ct.busy[key] = true;
+    renderCtTexts();
+    call('adminSaveText', { key: key, text: null, prev: raw.text }).then(function (d) {
+      ct.overrides = d.overrides;
+      toast('改回原文了');
+    }, function (e) {
+      if (e.code === 'web_expired') return;
+      if (e.code === 'conflict') { loadContent(); toast('别人刚改过这一句，已经重新读取，请再看一下', true); return; }
+      toast(ctError(e), true);
+    }).then(function () { delete ct.busy[key]; renderContent(); });
+  }
+
+  /* 图片 */
+  function ctAsset(p) { return CONFIG.assets.replace(/\/$/, '') + '/' + p; }
+  function renderCtImages() {
+    var grid = $('ct-grid');
+    grid.textContent = '';
+    ct.catalog.images.forEach(function (img) { grid.appendChild(ctImageCard(img)); });
+  }
+  function ctPic(label, src, caption) {
+    var f = el('figure', 'ct-img__pic');
+    var box = el('div', 'ct-img__box');
+    var im = document.createElement('img');
+    im.alt = label;
+    im.src = src;
+    box.appendChild(im);
+    f.appendChild(box);
+    f.appendChild(el('figcaption', 'ct-img__cap', caption));
+    return f;
+  }
+  function ctImageCard(img) {
+    var o = ctRaw(ct.overrides.images, 'path', img.path);
+    var p = ct.pending[img.path];
+    var busy = !!ct.busy[img.path];
+    var card = el('div', 'ct-img');
+    card.setAttribute('data-path', img.path);
+    card.appendChild(el('div', 'ct-img__name', img.path.split('/').pop()));
+    card.appendChild(el('div', 'cell-sub', '用在 ' + img.where.join('，')));
+    var pics = el('div', 'ct-img__pics');
+    pics.appendChild(ctPic('原图', ctAsset(img.path), '原图 ' + img.w + '×' + img.h + (o || p ? '' : '，正在用')));
+    if (p) pics.appendChild(ctPic('换成这张', p.preview, '换成这张 ' + p.w + '×' + p.h + '，还没保存'));
+    else if (o) pics.appendChild(ctPic('现在用的', ctAsset(o.file), '现在用的这张'));
+    card.appendChild(pics);
+    if (p) p.warnings.forEach(function (w) { card.appendChild(el('p', 'hint hint--bad', w)); });
+    var ops = el('div', 'ops');
+    var btn = function (cls, text, op) {
+      var b = el('button', cls, text);
+      b.type = 'button';
+      b.setAttribute('data-op', op);
+      b.disabled = busy;
+      ops.appendChild(b);
+    };
+    if (p) {
+      btn('btn btn--small', busy ? '正在保存' : '保存', 'save');
+      btn('btn btn--line btn--small', '取消', 'cancel');
+    } else {
+      btn('btn btn--line btn--small', '换一张', 'pick');
+      if (o) btn('link', '恢复原图', 'reset');
+    }
+    card.appendChild(ops);
+    return card;
+  }
+  $('ct-grid').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-op]');
+    var card = b && b.closest('[data-path]');
+    if (!b || !card || b.disabled) return;
+    var path = card.getAttribute('data-path');
+    var op = b.getAttribute('data-op');
+    if (op === 'pick') {
+      // 点「换一张」时看到的是哪张，保存时就拿它去比（和改字一样，不拿保存那一刻刷新过的）
+      var now = ctRaw(ct.overrides.images, 'path', path);
+      ct.pickFor = path;
+      ct.pickPrev = now ? now.file : null;
+      $('ct-file').click();
+    }
+    if (op === 'cancel') { delete ct.pending[path]; renderCtImages(); }
+    if (op === 'save') saveCtImage(path);
+    if (op === 'reset') resetCtImage(path);
+  });
+  $('ct-file').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    var path = ct.pickFor;
+    var prev = ct.pickPrev;
+    var img = ct.catalog && ctRaw(ct.catalog.images, 'path', path);
+    this.value = '';
+    if (!file || !img) return;
+    prepareCtImage(file, img).then(function (r) {
+      if (!ct.catalog) return; // 压图的时候退出登录了
+      r.prev = prev;
+      ct.pending[path] = r;
+      renderCtImages();
+    }, function () { toast(CT_ERRORS.bad_file, true); });
+  });
+
+  /**
+   * 选好的图 → 要传的 base64。和原图同一种格式（产品图 PNG 保留透明，照片 JPEG）。
+   * 本来就是这种格式、不大于 500KB、最长边不超过 1800 的原样传，免得重新压一遍变糊；
+   * 不然画到画布上重新存，最长边不超过 1600，还太大就再缩小一点，直到 base64 在约 68 万个字符以内（和活动头图一样）。
+   */
+  function prepareCtImage(file, slot) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\/(png|jpeg)$/.test(file.type)) { reject(new Error('bad_file')); return; }
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        var w = im.naturalWidth;
+        var h = im.naturalHeight;
+        var mime = slot.type === 'png' ? 'image/png' : 'image/jpeg';
+        var done = function (dataUrl, outW, outH) {
+          var warnings = [];
+          var want = slot.w / slot.h;
+          var got = outW / outH;
+          if (Math.abs(got - want) / want > 0.03) warnings.push('比例和原图不一样（原图 ' + slot.w + '×' + slot.h + '，这张 ' + outW + '×' + outH + '），显示出来可能被裁掉一部分或留出空白。');
+          if (outW < slot.w * 0.8) warnings.push('这张比原图小，手机上可能发虚。');
+          if (slot.type === 'png' && file.type !== 'image/png') warnings.push('原图是透明底的 PNG，这张是 JPG，会带着底色显示。');
+          resolve({ data: dataUrl.slice(dataUrl.indexOf(',') + 1), preview: dataUrl, w: outW, h: outH, warnings: warnings });
+        };
+        if (file.type === mime && file.size <= 500 * 1024 && Math.max(w, h) <= 1800) {
+          var reader = new FileReader();
+          reader.onload = function () { done(String(reader.result), w, h); };
+          reader.onerror = function () { reject(new Error('bad_file')); };
+          reader.readAsDataURL(file);
+          return;
+        }
+        var scale = Math.min(1, 1600 / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        var out = '';
+        for (var round = 0; round < 8; round++) {
+          canvas.width = Math.max(1, Math.round(w * scale));
+          canvas.height = Math.max(1, Math.round(h * scale));
+          var ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (mime === 'image/jpeg') {
+            // 透明的图存成 JPEG 会变黑底，先垫一层白
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+          if (mime === 'image/jpeg') {
+            var quality = 0.86;
+            out = canvas.toDataURL(mime, quality);
+            while (out.length > 680000 && quality > 0.5) { quality -= 0.12; out = canvas.toDataURL(mime, quality); }
+          } else {
+            out = canvas.toDataURL(mime);
+          }
+          if (out.length <= 680000) break;
+          scale *= 0.8;
+        }
+        if (out.length > 680000) { reject(new Error('file_too_large')); return; }
+        done(out, canvas.width, canvas.height);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad_file')); };
+      im.src = url;
+    });
+  }
+  function saveCtImage(path) {
+    var p = ct.pending[path];
+    if (!p || ct.busy[path]) return;
+    ct.busy[path] = true;
+    renderCtImages();
+    call('adminSaveImage', { path: path, data: p.data, prev: p.prev }).then(function (d) {
+      ct.overrides = d.overrides;
+      delete ct.pending[path];
+      toast('换好了，用户下次打开小程序就能看到');
+    }, function (e) {
+      if (e.code === 'web_expired') return;
+      if (e.code === 'conflict') {
+        delete ct.pending[path];
+        loadContent();
+        toast('别人刚换过这张图，已经重新读取，请再看一下', true);
+        return;
+      }
+      toast(ctError(e), true);
+    }).then(function () { delete ct.busy[path]; renderContent(); });
+  }
+  function resetCtImage(path) {
+    var o = ctRaw(ct.overrides.images, 'path', path);
+    if (!o || ct.busy[path]) return;
+    if (!window.confirm('换回原图？')) return;
+    ct.busy[path] = true;
+    renderCtImages();
+    call('adminSaveImage', { path: path, data: null, prev: o.file }).then(function (d) {
+      ct.overrides = d.overrides;
+      toast('换回原图了');
+    }, function (e) {
+      if (e.code === 'web_expired') return;
+      if (e.code === 'conflict') { loadContent(); toast('别人刚换过这张图，已经重新读取，请再看一下', true); return; }
+      toast(ctError(e), true);
+    }).then(function () { delete ct.busy[path]; renderContent(); });
   }
 
   /* ---------- 撤回授权 ---------- */

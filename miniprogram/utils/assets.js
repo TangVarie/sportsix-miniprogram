@@ -1,13 +1,15 @@
 const config = require('../config.js');
+const overrides = require('./overrides.js');
 
 /**
  * content 里的资源路径 → 可用的地址。
  * 图标随包（/assets/icons/），其余走统一的资源前缀 config.assetBase。
+ * 运营在后台换过的图（overrides.js），换成云存储里新图的路径，前缀不变。
  */
 function assetUrl(p) {
   if (typeof p !== 'string' || p.indexOf('assets/') !== 0) return p;
   if (p.indexOf('assets/icons/') === 0) return '/' + p;
-  return config.assetBase.replace(/\/$/, '') + '/' + p;
+  return config.assetBase.replace(/\/$/, '') + '/' + (overrides.image(p) || p);
 }
 
 /** 图标地址。name 见 assets/icons/，color: navy | blue | lime | grey | white */

@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/interact.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('interact', {
   "_note": "现场互动（设计稿里没有，后加的）。活动现场的大转盘、网页小游戏、其他小程序，平时没有入口，运营在后台打开后才出现在活动页顶上和对应活动的详情里，也可以扫后台生成的小程序码进来。文字是开发时写的，可以直接在这里改，改完运行 npm run content。",
   "entry": {
     "tag": "现场互动",
@@ -59,4 +59,4 @@ module.exports = {
     "bad_kind": "这个互动不能抽奖",
     "network": "网络异常，请稍后再试"
   }
-};
+});

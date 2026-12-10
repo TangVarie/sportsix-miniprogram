@@ -51,7 +51,7 @@ async function functionTests() {
   eq(await call('nope'), { ok: false, code: 'unknown_action' }, '未知接口');
 
   let r = await call('bootstrap');
-  eq(r.data, { gifts: 0, inbox: [], member: null, news: false, notice: null, plan: null, reminders: [], signups: [] }, '新用户');
+  eq(r.data, { content: { version: 0, texts: [], images: [] }, gifts: 0, inbox: [], member: null, news: false, notice: null, plan: null, reminders: [], signups: [] }, '新用户');
 
   eq((await call('savePlan', { input: input })).code, 'not_member', '未注册不能保存计划');
   eq((await call('points')).code, 'not_member', '未注册不能看积分');
@@ -3032,8 +3032,121 @@ async function giftEdgeTests() {
   eq(grantOf(stuck).claimLock, '', '领完把锁放了');
 }
 
+/** 后台「文字和图片」：谁能改、改什么、怎么检查、两个人同时改、重试、给小程序的样子 */
+async function contentTests() {
+  const cloud = createCloud();
+  seed(cloud);
+  const api = cloud.load('api');
+  const as = async (openid, action, data) => {
+    const who = cloud.state.openid;
+    cloud.state.openid = openid;
+    try { return await cloud.run(() => api.main(Object.assign({ action: action }, data))); } finally { cloud.state.openid = who; }
+  };
+  const A = 'user-a';
+  const B = 'user-b';
+  const admin = (action, data) => as(A, action, data);
+  const ACTIONS = ['adminContent', 'adminSaveText', 'adminSaveImage'];
+  const HEAD = 'home.hero.headline.0';
+  const COST = 'events.detail.signupNote.cost';
+  const PACK = 'assets/product/energy-gel-grape-v2.png';
+  const png = (tag) => Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('mock png ' + tag)]).toString('base64');
+  const doc = () => cloud.col('settings').find((d) => d._id === 'content');
+
+  for (const action of ACTIONS) eq((await admin(action, {})).code, 'forbidden', '没加入的人不能用 ' + action);
+  await as(A, 'register', { code: 'code-a' });
+  await as(B, 'register', { code: 'code-b' });
+  for (const action of ACTIONS) eq((await as(B, action, { key: HEAD, text: '偷改' })).code, 'forbidden', '普通会员不能用 ' + action);
+  cloud.col('members').find((m) => m._id === A).admin = true;
+
+  // 能改哪些
+  let r = await admin('adminContent');
+  const catalog = r.data.catalog;
+  const head = catalog.texts.find((t) => t.key === HEAD);
+  eq(head && head.where, '首页 · 首屏', '首屏主句能改，标着在哪');
+  ok(!catalog.texts.some((t) => /^(admin|legal)\./.test(t.key)), '后台自己的字和协议正文不在里面');
+  ok(!catalog.texts.some((t) => /\.(confirm|_note|source|id|key|icon|to)$/.test(t.key)), '说明和给代码认的值不在里面');
+  ok(!catalog.texts.some((t) => /^events\.(types|upcoming|past)\b|^shop\.links\b/.test(t.key)), '活动类型、示例卡片、往期赛事、店铺链接不在里面');
+  ok(!catalog.texts.some((t) => /^\[[^\]]+\]$/.test(t.text)), '只有一个方括号的是接数据的位置，不在里面');
+  eq(catalog.texts.find((t) => t.key === COST).vars, ['[积分]'], '句子里的方括号记在 vars');
+  const pack = catalog.images.find((i) => i.path === PACK);
+  ok(pack && pack.type === 'png' && pack.w > 0 && pack.where.length > 1, '产品图能换，带原图尺寸和用在哪几处');
+  ok(!catalog.images.some((i) => /graphics|logo|icons/.test(i.path)), '图表、字标、图标不能换');
+  eq(r.data.overrides, { version: 0, texts: [], images: [] }, '还没改过');
+
+  // 改字：检查
+  eq((await admin('adminSaveText', { key: 'home.nope', text: 'x' })).code, 'not_found', '没有这句');
+  eq((await admin('adminSaveText', { key: HEAD, text: '  ' })).code, 'missing_text', '不能改成空的');
+  eq((await admin('adminSaveText', { key: HEAD, text: '字'.repeat(501) })).code, 'too_long', '太长');
+  eq((await admin('adminSaveText', { key: COST, text: '报名需要积分' })).code, 'bad_vars', '方括号少了');
+  eq((await admin('adminSaveText', { key: COST, text: '报名需要 [积分] 积分，[名额]' })).code, 'bad_vars', '方括号多了');
+  eq((await admin('adminSaveText', { key: COST, text: '报名要花 [积分] 积分' })).ok, true, '方括号留着就能改');
+
+  // 改字：存上，小程序拿到
+  r = await admin('adminSaveText', { key: HEAD, text: ' 平稳供能 \r\n', prev: null });
+  eq(r.data.overrides.texts.find((t) => t.key === HEAD).text, '平稳供能', '去掉首尾空白');
+  eq([doc().version, doc().updatedBy], [2, A], '每存一次 version 加一，记下是谁改的');
+  eq((await admin('adminSaveText', { key: 'home.hero.tag', text: '韩国\n原装', prev: null })).data.overrides.texts.find((t) => t.key === 'home.hero.tag').text, '韩国原装', '原文是一行的，换行去掉');
+  await admin('adminSaveText', { key: 'home.hero.tag', text: null, prev: '韩国原装' });
+  r = await as(B, 'bootstrap');
+  eq(r.data.content.texts.find((t) => t.key === HEAD), { key: HEAD, text: '平稳供能', base: head.text }, '小程序拿到改的字和原文');
+
+  // 两个人同时改：后存的看到的是旧的，不盖掉
+  eq((await admin('adminSaveText', { key: HEAD, text: '另一个人改的', prev: null })).code, 'conflict', '页面上看到的不是现在的：conflict');
+  eq((await admin('adminSaveText', { key: HEAD, text: '平稳供能', prev: null })).ok, true, '已经是这句了：重试算成功');
+  eq((await admin('adminSaveText', { key: HEAD, text: '再改一次', prev: '平稳供能' })).ok, true, '带对了 prev 就能改');
+  const before = doc().version;
+  await Promise.all([
+    admin('adminSaveText', { key: 'home.hero.tag', text: '原装进口', prev: null }),
+    admin('adminSaveText', { key: 'home.hero.brandLine', text: '韩国大象集团的运动营养品牌', prev: null })
+  ]);
+  eq([doc().texts.map((t) => t.key).filter((k) => /^home\.hero\.(tag|brandLine)$/.test(k)).sort(), doc().version], [['home.hero.brandLine', 'home.hero.tag'], before + 2], '同时改两句：都存上');
+
+  // 恢复原文：传 null，或者改回和原文一样
+  eq((await admin('adminSaveText', { key: HEAD, text: null, prev: '再改一次' })).ok, true, '恢复原文');
+  ok(!doc().texts.some((t) => t.key === HEAD), '恢复后这条没了');
+  eq((await admin('adminSaveText', { key: HEAD, text: null, prev: null })).ok, true, '已经是原文：重试算成功');
+  await admin('adminSaveText', { key: 'home.hero.tag', text: head ? catalog.texts.find((t) => t.key === 'home.hero.tag').text : '', prev: '原装进口' });
+  ok(!doc().texts.some((t) => t.key === 'home.hero.tag'), '改回和原文一样就是恢复原文');
+
+  // 原文后来改了：后台标出来，小程序自己判断（云端照给）
+  doc().texts.find((t) => t.key === 'home.hero.brandLine').base = '以前的原文';
+  r = await admin('adminContent');
+  eq(r.data.overrides.texts.find((t) => t.key === 'home.hero.brandLine').stale, true, '原文改过的标成不生效');
+  ok((await as(B, 'bootstrap')).data.content.texts.some((t) => t.key === 'home.hero.brandLine'), '小程序照样拿到，打包的原文对不上就不用');
+  eq((await admin('adminSaveText', { key: 'home.hero.brandLine', text: null, prev: '韩国大象集团的运动营养品牌' })).ok, true, '不生效的可以删掉');
+  doc().texts.push({ key: 'home.gone', text: '没有这句了', base: 'x', at: 1 });
+  eq((await admin('adminContent')).data.overrides.texts.find((t) => t.key === 'home.gone').stale, true, '这句已经没有了：也标成不生效');
+  eq((await admin('adminSaveText', { key: 'home.gone', text: null, prev: '没有这句了' })).ok, true, '已经没有的那句也能删掉');
+
+  // 换图
+  eq((await admin('adminSaveImage', { path: 'assets/graphics/hero-arc.svg', data: png('a') })).code, 'not_found', '不在能换的图里');
+  eq((await admin('adminSaveImage', { path: PACK, data: Buffer.from('not an image').toString('base64') })).code, 'bad_file', '不是图片');
+  eq((await admin('adminSaveImage', { path: PACK, data: Buffer.from('RIFF0000WEBPVP8 ').toString('base64') })).code, 'bad_file', 'WebP 不收：安卓上要另外打开才显示');
+  eq((await admin('adminSaveImage', { path: PACK, data: '' })).code, 'missing_file', '空的');
+  eq((await admin('adminSaveImage', { path: PACK, data: Buffer.alloc(2 * 1024 * 1024 + 1).toString('base64') })).code, 'file_too_large', '太大');
+  r = await admin('adminSaveImage', { path: PACK, data: png('a'), prev: null });
+  const file = r.data.overrides.images.find((i) => i.path === PACK).file;
+  ok(/^assets\/custom\/[0-9a-f]{24}\.png$/.test(file) && cloud.state.files['cloud://mock-env/' + file], '新图传到 assets/custom/，按内容取名');
+  eq((await as(B, 'bootstrap')).data.content.images, [{ path: PACK, file: file }], '小程序拿到换过的图');
+  eq((await admin('adminSaveImage', { path: PACK, data: png('b'), prev: null })).code, 'conflict', '别人刚换过：conflict');
+  eq((await admin('adminSaveImage', { path: PACK, data: png('a'), prev: null })).ok, true, '已经是这张：重试算成功');
+  eq((await admin('adminSaveImage', { path: PACK, data: null, prev: file })).ok, true, '恢复原图');
+  eq([doc().images, !!cloud.state.files['cloud://mock-env/' + file]], [[], true], '恢复后这条没了，传上去的图留着（开着的小程序可能还在用）');
+
+  // 电脑端后台能用这三个接口
+  const index = require('fs').readFileSync(require('path').join(__dirname, '../cloudfunctions/api/index.js'), 'utf8');
+  const list = /const WEB_ACTIONS = \[([\s\S]*?)\];/.exec(index)[1];
+  ok(ACTIONS.every((a) => list.indexOf("'" + a + "'") >= 0), '三个接口都在 WEB_ACTIONS 里');
+
+  // 数据库一时读不到：bootstrap 照常，只是不带 content（小程序先用上次存下的）
+  cloud.state.afterGet = async (name, cond) => { if (name === 'settings' && cond._id === 'content') throw new Error('database timeout'); };
+  r = await as(B, 'bootstrap');
+  cloud.state.afterGet = null;
+  ok(r.ok && r.data.content === undefined && r.data.member, '读不到改动时 bootstrap 照常，不给 content（小程序不会把改动清掉）');
+}
+
 (async () => {
-  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests, giftTests, giftEdgeTests,
+  for (const run of [fontTests, shopTests, signupClientTests, functionTests, adminTests, contentTests, formTests, interactTests, webTests, privacyTests, pushTests, inboxTests, giftTests, giftEdgeTests,
     signupFailureTests, remindTests, newsTests, pastTests, signupRecoveryTests, memberBoardTests,
     paidSignupTests, clientTests]) {
     currentStage = run.name;

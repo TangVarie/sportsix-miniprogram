@@ -1,0 +1,3530 @@
+{
+ "_note": "由 tools/sync-content.js 生成，不要手改。后台「文字和图片」能改的文字（key 是 文件.路径）和图片（原图的宽高）。",
+ "texts": [
+  {
+   "key": "client-state.retry",
+   "text": "重新加载",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.loading",
+   "text": "正在加载",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.loadFailed",
+   "text": "暂时没能加载，请重试",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.stale",
+   "text": "刷新失败，当前显示上次加载的内容",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.backToEvents",
+   "text": "返回活动列表",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.eventUnavailable",
+   "text": "这场活动暂时无法查看",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.pastEmpty",
+   "text": "暂无往期赛事",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.historyEmpty",
+   "text": "还没有活动记录",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.historyUnavailable",
+   "text": "活动已不可查看",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.loadMore",
+   "text": "查看更多记录",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.loginContinue",
+   "text": "登录完成，请确认报名",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.back",
+   "text": "返回",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.open",
+   "text": "立即报名",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.not_open",
+   "text": "报名未开放",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.closed",
+   "text": "报名已截止",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.full",
+   "text": "名额已满",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.started",
+   "text": "活动已开始",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.ended",
+   "text": "活动已结束",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.unavailable",
+   "text": "活动已下架",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.states.cancelled",
+   "text": "活动已取消",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.remindOpen",
+   "text": "报名已开放",
+   "where": "读取状态"
+  },
+  {
+   "key": "client-state.events.remind",
+   "text": "提醒我",
+   "where": "读取状态"
+  },
+  {
+   "key": "events.empty.title",
+   "text": "敬请期待",
+   "where": "活动 · 没有活动时"
+  },
+  {
+   "key": "events.news.title",
+   "text": "有新活动通知我",
+   "where": "活动 · 新活动通知"
+  },
+  {
+   "key": "events.news.body",
+   "text": "点一次，有新活动时提醒你一次。",
+   "where": "活动 · 新活动通知"
+  },
+  {
+   "key": "events.news.action",
+   "text": "通知我",
+   "where": "活动 · 新活动通知"
+  },
+  {
+   "key": "events.news.actionDone",
+   "text": "已订阅",
+   "where": "活动 · 新活动通知"
+  },
+  {
+   "key": "events.detail.fields.0.k",
+   "text": "日期",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.fields.1.k",
+   "text": "城市",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.fields.2.k",
+   "text": "名额",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.fields.3.k",
+   "text": "时间",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.fields.4.k",
+   "text": "地点",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.fields.5.k",
+   "text": "报名",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.memberBanner.title",
+   "text": "会员优先报名",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.memberBanner.body",
+   "text": "会员报名 [会员开放时间] 开始",
+   "where": "活动 · 活动详情 · 会员优先报名",
+   "vars": [
+    "[会员开放时间]"
+   ]
+  },
+  {
+   "key": "events.detail.about.eyebrow",
+   "text": "ABOUT",
+   "where": "活动 · 活动详情 · 活动介绍"
+  },
+  {
+   "key": "events.detail.about.title",
+   "text": "活动介绍",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.group.title",
+   "text": "加入活动群",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.group.body",
+   "text": "后续通知在群内发布",
+   "where": "活动 · 活动详情 · 加入活动群"
+  },
+  {
+   "key": "events.detail.group.button",
+   "text": "加群",
+   "where": "活动 · 活动详情 · 加入活动群"
+  },
+  {
+   "key": "events.detail.reminderHint",
+   "text": "点一次“提醒我”，报名开放时收到一条微信提醒。",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.calendar.button",
+   "text": "加到日历",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.calendar.added",
+   "text": "已加到手机日历，活动前会提醒你",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.calendar.denied",
+   "text": "没有日历权限，可以在右上角「…」的设置里打开",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.calendar.failed",
+   "text": "没加上，请稍后再试",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.calendar.description",
+   "text": "在 SPORTSIX 小程序报名的活动，详情在小程序的活动页查看。",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.signupNote.title",
+   "text": "报名须知",
+   "where": "活动 · 活动详情",
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.signupNote.cost",
+   "text": "报名需要 [积分] 积分",
+   "where": "活动 · 活动详情 · 报名须知",
+   "vars": [
+    "[积分]"
+   ],
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.signupNote.noCancel",
+   "text": "报名后不能自行取消，需要调整请联系我们",
+   "where": "活动 · 活动详情 · 报名须知",
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.signupNote.contact",
+   "text": "联系方式",
+   "where": "活动 · 活动详情 · 报名须知",
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.signupNote.confirmTitle",
+   "text": "确认报名",
+   "where": "活动 · 活动详情 · 报名须知",
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.signupNote.confirmFree",
+   "text": "报名后不能自行取消，需要调整请联系我们。",
+   "where": "活动 · 活动详情 · 报名须知",
+   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+  },
+  {
+   "key": "events.detail.buttons.0",
+   "text": "提醒我",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "events.detail.buttons.1",
+   "text": "立即报名",
+   "where": "活动 · 活动详情"
+  },
+  {
+   "key": "fuel-ui.stages",
+   "text": "分段查看时间表",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.stageHint",
+   "text": "每段最多 6 小时，支数和营养统计仍是整场合计。",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.stageCount",
+   "text": "本段 [支数] 支",
+   "where": "补给计算",
+   "vars": [
+    "[支数]"
+   ]
+  },
+  {
+   "key": "fuel-ui.start",
+   "text": "出发",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.range",
+   "text": "[开始] 到 [结束]",
+   "where": "补给计算",
+   "vars": [
+    "[开始]",
+    "[结束]"
+   ]
+  },
+  {
+   "key": "fuel-ui.fixedDay",
+   "text": "超过 24 小时的计划，从出发起按 0 到 24 小时、24 到 48 小时分别计算咖啡因额度。",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.save",
+   "text": "保存到我的",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.saving",
+   "text": "正在保存",
+   "where": "补给计算"
+  },
+  {
+   "key": "fuel-ui.savedSnapshot",
+   "text": "正在查看已保存的时间表。修改任一输入后，会按当前规则重新计算。",
+   "where": "补给计算"
+  },
+  {
+   "key": "gifts.menu",
+   "text": "我的礼品",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.waiting",
+   "text": "[n] 份待领取",
+   "where": "我的礼品",
+   "vars": [
+    "[n]"
+   ]
+  },
+  {
+   "key": "gifts.eyebrow",
+   "text": "GIFTS",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.title",
+   "text": "我的礼品",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.waitingUnit",
+   "text": "份待领取",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.note",
+   "text": "我们送你的礼品会放在这里。点「领取」拿到兑换码，按礼品上写的方法使用。",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.empty",
+   "text": "还没有礼品",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.claim",
+   "text": "领取",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.claiming",
+   "text": "正在领取",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.codeLabel",
+   "text": "兑换码",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.copy",
+   "text": "复制",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.endAt",
+   "text": "[时间] 前领取",
+   "where": "我的礼品",
+   "vars": [
+    "[时间]"
+   ]
+  },
+  {
+   "key": "gifts.expired",
+   "text": "已过领取时间",
+   "where": "我的礼品"
+  },
+  {
+   "key": "gifts.claimedAt",
+   "text": "[时间] 领取",
+   "where": "我的礼品",
+   "vars": [
+    "[时间]"
+   ]
+  },
+  {
+   "key": "gifts.errors.no_codes",
+   "text": "这份礼品暂时领完了，请稍后再来",
+   "where": "我的礼品 · 出错时"
+  },
+  {
+   "key": "gifts.errors.ended",
+   "text": "已过领取时间",
+   "where": "我的礼品 · 出错时"
+  },
+  {
+   "key": "gifts.errors.not_found",
+   "text": "这份礼品已经不在了",
+   "where": "我的礼品 · 出错时"
+  },
+  {
+   "key": "gifts.errors.busy",
+   "text": "领取的人有点多，请稍后再试",
+   "where": "我的礼品 · 出错时"
+  },
+  {
+   "key": "gifts.errors.network",
+   "text": "网络异常，请稍后再试",
+   "where": "我的礼品 · 出错时"
+  },
+  {
+   "key": "home.hero.headline.0",
+   "text": "缓释供能",
+   "where": "首页 · 首屏",
+   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+  },
+  {
+   "key": "home.hero.headline.1",
+   "text": "慢慢来才更快",
+   "where": "首页 · 首屏",
+   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+  },
+  {
+   "key": "home.hero.brandLine",
+   "text": "韩国大象集团旗下专业运动营养品牌",
+   "where": "首页 · 首屏",
+   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+  },
+  {
+   "key": "home.hero.tag",
+   "text": "韩国原装进口",
+   "where": "首页 · 首屏",
+   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+  },
+  {
+   "key": "home.stats.0.value",
+   "text": "60+",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.stats.0.label",
+   "text": "年集团科研积淀",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.stats.1.value",
+   "text": "250",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.stats.1.label",
+   "text": "种禁用成分管理",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.stats.2.value",
+   "text": "5",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.stats.2.label",
+   "text": "款产品全周期覆盖",
+   "where": "首页 · 三个数字"
+  },
+  {
+   "key": "home.keywords.eyebrow",
+   "text": "WHY SPORTSIX",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.title",
+   "text": "三个词，讲清 SPORTSIX",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.0.word",
+   "text": "缓释",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.0.line",
+   "text": "平稳供能，中间不断档",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.0.body",
+   "text": "BASIC 用快慢双碳，即时补能 + 长效续航，告别能量过山车。PRO 用 HBCD，像打点滴一样匀速供能。",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.0.graphicLabels.0",
+   "text": "冲得快，掉得也快",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.0.graphicLabels.1",
+   "text": "平稳供能",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.0.chips.0",
+   "text": "能量胶BASIC",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.0.chips.1",
+   "text": "能量胶PRO",
+   "where": "首页 · 三个词 · 缓释"
+  },
+  {
+   "key": "home.keywords.cards.1.word",
+   "text": "超低渗",
+   "where": "首页 · 三个词",
+   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+  },
+  {
+   "key": "home.keywords.cards.1.line",
+   "text": "快排空，不坠胃",
+   "where": "首页 · 三个词 · 超低渗",
+   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+  },
+  {
+   "key": "home.keywords.cards.1.body",
+   "text": "通过低渗透压快速清空胃部，缓解饱胀感，长距离无“坠重感”。位置为示意。",
+   "where": "首页 · 三个词 · 超低渗",
+   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+  },
+  {
+   "key": "home.keywords.cards.1.chips.0",
+   "text": "能量胶PRO",
+   "where": "首页 · 三个词 · 超低渗",
+   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+  },
+  {
+   "key": "home.keywords.cards.2.word",
+   "text": "HBCD",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.line",
+   "text": "高支链环状糊精",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.body",
+   "text": "被称为“高分子循环型糊精”的碳水化合物成分，是运动员良好的能量来源。",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.trio.0",
+   "text": "快排空",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.trio.1",
+   "text": "慢吸收",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.trio.2",
+   "text": "强实证",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.keywords.cards.2.chips.0",
+   "text": "能量胶PRO",
+   "where": "首页 · 三个词"
+  },
+  {
+   "key": "home.fuelEntry.eyebrow",
+   "text": "FUEL PLAN",
+   "where": "首页 · 补给计算入口"
+  },
+  {
+   "key": "home.fuelEntry.title",
+   "text": "分段补给计算",
+   "where": "首页 · 补给计算入口"
+  },
+  {
+   "key": "home.fuelEntry.body",
+   "text": "选项目和预计时长，算出带几支、什么时候吃",
+   "where": "首页 · 补给计算入口"
+  },
+  {
+   "key": "home.fuelEntry.button",
+   "text": "开始计算",
+   "where": "首页 · 补给计算入口"
+  },
+  {
+   "key": "home.lineup.eyebrow",
+   "text": "LINE-UP",
+   "where": "首页 · 产品线"
+  },
+  {
+   "key": "home.lineup.title",
+   "text": "全周期运动产品线",
+   "where": "首页 · 产品线"
+  },
+  {
+   "key": "home.specs.0.value",
+   "text": "1115",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.0.unit",
+   "text": "KJ/100g",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.0.title",
+   "text": "高配比能量胶",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.0.body",
+   "text": "高碳水储备，续航更持久",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.1.value",
+   "text": "45",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.1.unit",
+   "text": "mg",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.1.title",
+   "text": "轻咖啡因",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.1.body",
+   "text": "瓜拉纳提取物的植物来源咖啡因",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.2.value",
+   "text": "45",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.2.unit",
+   "text": "g",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.2.title",
+   "text": "大容量",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.specs.2.body",
+   "text": "一支适配 30 分钟高强度运动",
+   "where": "首页 · 规格"
+  },
+  {
+   "key": "home.certification.title.0",
+   "text": "Informed Sport",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.certification.title.1",
+   "text": "权威认证产品",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.certification.badge",
+   "text": "Informed Sport 认证",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.certification.body",
+   "text": "Informed Sport 是由全球体育反兴奋剂研究所对产品进行检测，确认其不含运动员禁用物质的认证项目。",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.certification.checks.0",
+   "text": "SPORTSIX 对约 250 种体育禁用成分进行彻底管理",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.certification.checks.1",
+   "text": "生产的所有批次均经过严格分析和管理",
+   "where": "首页 · 认证",
+   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+  },
+  {
+   "key": "home.races.eyebrow",
+   "text": "RACES",
+   "where": "首页 · 赞助赛事"
+  },
+  {
+   "key": "home.races.title.0",
+   "text": "众多专业机构",
+   "where": "首页 · 赞助赛事"
+  },
+  {
+   "key": "home.races.title.1",
+   "text": "选择 SPORTSIX 产品",
+   "where": "首页 · 赞助赛事"
+  },
+  {
+   "key": "home.races.partner.label",
+   "text": "官方合作伙伴",
+   "where": "首页 · 赞助赛事 · 韩华老鹰棒球队 Hanwha Eagles"
+  },
+  {
+   "key": "home.races.partner.name",
+   "text": "韩华老鹰棒球队 Hanwha Eagles",
+   "where": "首页 · 赞助赛事"
+  },
+  {
+   "key": "home.races.hint",
+   "text": "左滑查看更多",
+   "where": "首页 · 赞助赛事"
+  },
+  {
+   "key": "home.brand.eyebrow",
+   "text": "BRAND",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.title.0",
+   "text": "韩国大象集团旗下",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.title.1",
+   "text": "专业运动营养品牌",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.body",
+   "text": "依托集团六十余年科研积淀打造。",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.six.eyebrow",
+   "text": "SIX VALUES",
+   "where": "首页 · 品牌 · 六大运动核心价值"
+  },
+  {
+   "key": "home.brand.six.title",
+   "text": "六大运动核心价值",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.0.text",
+   "text": "原料全球甄选",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.1.text",
+   "text": "韩国本土原厂出品",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.2.text",
+   "text": "线下入驻 Oliveyoung",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.3.text",
+   "text": "原装引进国内",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.4.text",
+   "text": "科学配比碳水电解质",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.brand.values.5.text",
+   "text": "适配长距离运动补给",
+   "where": "首页 · 品牌"
+  },
+  {
+   "key": "home.film.eyebrow",
+   "text": "BRAND FILM",
+   "where": "首页 · 品牌片",
+   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+  },
+  {
+   "key": "home.film.title",
+   "text": "谁说要当职业选手了？",
+   "where": "首页 · 品牌片",
+   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+  },
+  {
+   "key": "home.film.caption",
+   "text": "又不是要当职业选手，却拼了十年。我的热爱，只属于我的快乐。",
+   "where": "首页 · 品牌片",
+   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+  },
+  {
+   "key": "home.memberCta.title",
+   "text": "成为 SPORTSIX 会员",
+   "where": "首页 · 加入会员"
+  },
+  {
+   "key": "home.memberCta.body",
+   "text": "优先报名 · 试用装 · 积分 · 抽奖",
+   "where": "首页 · 加入会员"
+  },
+  {
+   "key": "home.memberCta.button",
+   "text": "立即加入",
+   "where": "首页 · 加入会员"
+  },
+  {
+   "key": "interact.entry.tag",
+   "text": "现场互动",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.entry.action",
+   "text": "去参与",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.title",
+   "text": "现场互动",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.closed",
+   "text": "这个互动现在没有开放",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.missing",
+   "text": "没有找到这个互动",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.noneLive",
+   "text": "现在没有进行中的互动",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.backToEvents",
+   "text": "返回活动",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.loginContinue",
+   "text": "已加入，现在可以参与了",
+   "where": "现场互动"
+  },
+  {
+   "key": "interact.wheel.start",
+   "text": "开始抽奖",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.left",
+   "text": "还能抽 [次数] 次",
+   "where": "现场互动 · 大转盘",
+   "vars": [
+    "[次数]"
+   ]
+  },
+  {
+   "key": "interact.wheel.noLeft",
+   "text": "抽奖次数已经用完",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.thanks",
+   "text": "谢谢参与",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.winTitle",
+   "text": "恭喜抽中",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.winBody",
+   "text": "抽中 [奖品]，领奖码 [领奖码]。请到现场工作人员处出示领奖码领奖。",
+   "where": "现场互动 · 大转盘",
+   "vars": [
+    "[奖品]",
+    "[领奖码]"
+   ]
+  },
+  {
+   "key": "interact.wheel.loseTitle",
+   "text": "谢谢参与",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.loseBody",
+   "text": "这次没有抽中。",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.loseBodyMore",
+   "text": "这次没有抽中，还能再抽 [次数] 次。",
+   "where": "现场互动 · 大转盘",
+   "vars": [
+    "[次数]"
+   ]
+  },
+  {
+   "key": "interact.wheel.ok",
+   "text": "知道了",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.mine",
+   "text": "我的抽奖记录",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.round",
+   "text": "第 [次数] 次",
+   "where": "现场互动 · 大转盘",
+   "vars": [
+    "[次数]"
+   ]
+  },
+  {
+   "key": "interact.wheel.lost",
+   "text": "没有抽中",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.code",
+   "text": "领奖码",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.redeemed",
+   "text": "已领取",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.unredeemed",
+   "text": "待领取",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.wheel.redeemHint",
+   "text": "到现场工作人员处出示领奖码领奖",
+   "where": "现场互动 · 大转盘"
+  },
+  {
+   "key": "interact.web.open",
+   "text": "打开",
+   "where": "现场互动 · 网页互动"
+  },
+  {
+   "key": "interact.mini.open",
+   "text": "前往参与",
+   "where": "现场互动 · 小程序互动"
+  },
+  {
+   "key": "interact.mini.hint",
+   "text": "会打开另一个小程序",
+   "where": "现场互动 · 小程序互动"
+  },
+  {
+   "key": "interact.mini.failed",
+   "text": "没打开，请稍后再试",
+   "where": "现场互动 · 小程序互动"
+  },
+  {
+   "key": "interact.blocked.not_member.title",
+   "text": "加入会员后参与",
+   "where": "现场互动 · 不能参与时"
+  },
+  {
+   "key": "interact.blocked.not_member.body",
+   "text": "这个互动只对会员开放。新会员送 500 积分。",
+   "where": "现场互动 · 不能参与时 · 加入会员后参与"
+  },
+  {
+   "key": "interact.blocked.not_member.button",
+   "text": "手机号快捷登录",
+   "where": "现场互动 · 不能参与时 · 加入会员后参与"
+  },
+  {
+   "key": "interact.blocked.not_signed.title",
+   "text": "报名后参与",
+   "where": "现场互动 · 不能参与时"
+  },
+  {
+   "key": "interact.blocked.not_signed.body",
+   "text": "这个互动只对报名了这场活动的会员开放。",
+   "where": "现场互动 · 不能参与时 · 报名后参与"
+  },
+  {
+   "key": "interact.blocked.not_signed.button",
+   "text": "查看活动",
+   "where": "现场互动 · 不能参与时 · 报名后参与"
+  },
+  {
+   "key": "interact.errors.closed",
+   "text": "这个互动现在没有开放",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.no_tries",
+   "text": "抽奖次数已经用完",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.not_member",
+   "text": "请先加入会员",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.not_signed",
+   "text": "报名这场活动后才能参与",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.not_found",
+   "text": "没有找到这个互动",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.bad_kind",
+   "text": "这个互动不能抽奖",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "interact.errors.network",
+   "text": "网络异常，请稍后再试",
+   "where": "现场互动 · 出错时"
+  },
+  {
+   "key": "member.join.eyebrow",
+   "text": "MEMBER",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.title.0",
+   "text": "成为",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.title.1",
+   "text": "SPORTSIX",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.title.2",
+   "text": "会员",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.perks.0.title",
+   "text": "优先报名",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.perks.0.body",
+   "text": "活动报名对会员先开放",
+   "where": "我的 · 加入页 · 优先报名"
+  },
+  {
+   "key": "member.join.perks.1.title",
+   "text": "试用装",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.perks.1.body",
+   "text": "会员可申领试用装",
+   "where": "我的 · 加入页 · 试用装"
+  },
+  {
+   "key": "member.join.perks.2.title",
+   "text": "积分",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.perks.2.body",
+   "text": "新会员送 500 积分",
+   "where": "我的 · 加入页 · 积分"
+  },
+  {
+   "key": "member.join.perks.3.title",
+   "text": "抽奖",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.join.perks.3.body",
+   "text": "会员专享抽奖",
+   "where": "我的 · 加入页 · 抽奖"
+  },
+  {
+   "key": "member.join.button",
+   "text": "手机号快捷登录",
+   "where": "我的 · 加入页"
+  },
+  {
+   "key": "member.me.profile.nickname",
+   "text": "SPORTSIX 会员",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.profile.edit.title",
+   "text": "修改昵称",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.profile.edit.placeholder",
+   "text": "请输入昵称",
+   "where": "我的 · 会员页 · 修改昵称"
+  },
+  {
+   "key": "member.me.profile.edit.cancel",
+   "text": "取消",
+   "where": "我的 · 会员页 · 修改昵称"
+  },
+  {
+   "key": "member.me.profile.edit.save",
+   "text": "保存",
+   "where": "我的 · 会员页 · 修改昵称"
+  },
+  {
+   "key": "member.me.card.memberNo",
+   "text": "会员编号 [会员编号]",
+   "where": "我的 · 会员页",
+   "vars": [
+    "[会员编号]"
+   ]
+  },
+  {
+   "key": "member.me.card.pointsLabel",
+   "text": "积分",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.card.pointsNote",
+   "text": "后续可用于兑换和参与活动",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.points.eyebrow",
+   "text": "POINTS",
+   "where": "我的 · 会员页 · 我的积分"
+  },
+  {
+   "key": "member.me.points.title",
+   "text": "我的积分",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.points.note",
+   "text": "积分后续可用于兑换和参与活动。",
+   "where": "我的 · 会员页 · 我的积分"
+  },
+  {
+   "key": "member.me.points.logTitle",
+   "text": "积分记录",
+   "where": "我的 · 会员页 · 我的积分"
+  },
+  {
+   "key": "member.me.points.empty",
+   "text": "还没有积分记录",
+   "where": "我的 · 会员页 · 我的积分"
+  },
+  {
+   "key": "member.me.points.reasons.welcome",
+   "text": "新会员赠送",
+   "where": "我的 · 会员页 · 我的积分"
+  },
+  {
+   "key": "member.me.perksTitle",
+   "text": "会员权益",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.perks.0",
+   "text": "优先报名",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.perks.1",
+   "text": "试用装",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.perks.2",
+   "text": "积分",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.perks.3",
+   "text": "抽奖",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.plan.title",
+   "text": "我的补给计划",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.plan.line1",
+   "text": "[项目] · [预计时长]",
+   "where": "我的 · 会员页 · 我的补给计划",
+   "vars": [
+    "[项目]",
+    "[预计时长]"
+   ]
+  },
+  {
+   "key": "member.me.plan.line2",
+   "text": "BASIC [支数] 支 · PRO [支数] 支",
+   "where": "我的 · 会员页 · 我的补给计划",
+   "vars": [
+    "[支数]",
+    "[支数]"
+   ]
+  },
+  {
+   "key": "member.me.events.title",
+   "text": "我的活动",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.events.states.0",
+   "text": "已报名",
+   "where": "我的 · 会员页 · 我的活动"
+  },
+  {
+   "key": "member.me.events.states.1",
+   "text": "已设提醒",
+   "where": "我的 · 会员页 · 我的活动"
+  },
+  {
+   "key": "member.me.menu.0.text",
+   "text": "加入社群",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.menu.1.text",
+   "text": "隐私政策",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.me.menu.2.text",
+   "text": "联系我们",
+   "where": "我的 · 会员页"
+  },
+  {
+   "key": "member.tabBar.0.text",
+   "text": "介绍",
+   "where": "我的 · 底部导航"
+  },
+  {
+   "key": "member.tabBar.1.text",
+   "text": "补给",
+   "where": "我的 · 底部导航"
+  },
+  {
+   "key": "member.tabBar.2.text",
+   "text": "活动",
+   "where": "我的 · 底部导航"
+  },
+  {
+   "key": "member.tabBar.3.text",
+   "text": "我的",
+   "where": "我的 · 底部导航"
+  },
+  {
+   "key": "messages.plan.saved",
+   "text": "已保存到我的",
+   "where": "提示语 · 补给计划"
+  },
+  {
+   "key": "messages.plan.saveFailed",
+   "text": "保存失败，请稍后再试",
+   "where": "提示语 · 补给计划"
+  },
+  {
+   "key": "messages.inbox.go",
+   "text": "去看看",
+   "where": "提示语 · 站内消息",
+   "confirm": "知道了"
+  },
+  {
+   "key": "messages.fuel.minMinutes",
+   "text": "最短算 30 分钟",
+   "where": "提示语 · 补给计算"
+  },
+  {
+   "key": "messages.fuel.maxMinutes",
+   "text": "最长算到 48 小时，更长的赛事请分段算",
+   "where": "提示语 · 补给计算"
+  },
+  {
+   "key": "messages.fuel.minKg",
+   "text": "体重最小填 40 公斤",
+   "where": "提示语 · 补给计算"
+  },
+  {
+   "key": "messages.fuel.maxKg",
+   "text": "体重最大填 110 公斤",
+   "where": "提示语 · 补给计算"
+  },
+  {
+   "key": "messages.fuel.lock.title",
+   "text": "加入会员，看每一支什么时候吃",
+   "where": "提示语 · 补给计算"
+  },
+  {
+   "key": "messages.fuel.lock.body",
+   "text": "完整的时间表和排法说明加入后可看，还能把计划保存到我的。新会员送 500 积分。",
+   "where": "提示语 · 补给计算 · 加入会员，看每一支什么时候吃"
+  },
+  {
+   "key": "messages.fuel.lock.button",
+   "text": "手机号快捷登录",
+   "where": "提示语 · 补给计算 · 加入会员，看每一支什么时候吃"
+  },
+  {
+   "key": "messages.register.needAgree",
+   "text": "请先阅读并同意用户协议和隐私政策",
+   "where": "提示语 · 加入"
+  },
+  {
+   "key": "messages.register.ok",
+   "text": "欢迎加入，已送 500 积分",
+   "where": "提示语 · 加入"
+  },
+  {
+   "key": "messages.register.back",
+   "text": "欢迎回来",
+   "where": "提示语 · 加入"
+  },
+  {
+   "key": "messages.register.failed",
+   "text": "登录失败，请稍后再试",
+   "where": "提示语 · 加入"
+  },
+  {
+   "key": "messages.nickname.saved",
+   "text": "昵称已更新",
+   "where": "提示语 · 昵称"
+  },
+  {
+   "key": "messages.nickname.rejected",
+   "text": "这个昵称不能使用，请换一个",
+   "where": "提示语 · 昵称"
+  },
+  {
+   "key": "messages.nickname.failed",
+   "text": "保存失败，请稍后再试",
+   "where": "提示语 · 昵称"
+  },
+  {
+   "key": "messages.remind.declined",
+   "text": "提醒没设上，请在右上角设置里打开订阅消息",
+   "where": "提示语 · 提醒"
+  },
+  {
+   "key": "messages.remind.failed",
+   "text": "网络异常，请稍后再试",
+   "where": "提示语 · 提醒"
+  },
+  {
+   "key": "messages.news.ask.title",
+   "text": "有新活动时通知你",
+   "where": "提示语 · 新活动通知"
+  },
+  {
+   "key": "messages.news.ask.body",
+   "text": "订阅时勾上「总是保持以上选择，不再询问」，以后报名、抽奖时会自动续上，不用再来这里点。",
+   "where": "提示语 · 新活动通知 · 有新活动时通知你"
+  },
+  {
+   "key": "messages.news.ask.action",
+   "text": "有新活动通知我",
+   "where": "提示语 · 新活动通知 · 有新活动时通知你"
+  },
+  {
+   "key": "messages.news.ask.later",
+   "text": "以后再说",
+   "where": "提示语 · 新活动通知 · 有新活动时通知你"
+  },
+  {
+   "key": "messages.news.ask.done",
+   "text": "已订阅，有新活动时通知你",
+   "where": "提示语 · 新活动通知 · 有新活动时通知你"
+  },
+  {
+   "key": "messages.news.declined",
+   "text": "没订阅上，请在右上角设置里打开订阅消息",
+   "where": "提示语 · 新活动通知"
+  },
+  {
+   "key": "messages.news.failed",
+   "text": "网络异常，请稍后再试",
+   "where": "提示语 · 新活动通知"
+  },
+  {
+   "key": "messages.update.title",
+   "text": "更新提示",
+   "where": "提示语 · 版本更新",
+   "confirm": "重启"
+  },
+  {
+   "key": "messages.update.content",
+   "text": "新版本已经准备好，重启后生效。",
+   "where": "提示语 · 版本更新",
+   "confirm": "重启"
+  },
+  {
+   "key": "messages.update.cancel",
+   "text": "稍后",
+   "where": "提示语 · 版本更新",
+   "confirm": "重启"
+  },
+  {
+   "key": "messages.signup.ok",
+   "text": "报名成功",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.not_open",
+   "text": "报名还没有开放",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.closed",
+   "text": "报名已结束",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.full",
+   "text": "名额已满",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.insufficient_points",
+   "text": "积分不够，这场需要 [积分] 积分",
+   "where": "提示语 · 报名",
+   "vars": [
+    "[积分]"
+   ]
+  },
+  {
+   "key": "messages.signup.cost_changed",
+   "text": "报名所需积分有变化，请再确认一次",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.not_found",
+   "text": "活动已下线",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "messages.signup.network",
+   "text": "网络异常，请稍后再试",
+   "where": "提示语 · 报名"
+  },
+  {
+   "key": "products.lineup.0.stage",
+   "text": "运动前",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.0.stageEn",
+   "text": "BEFORE",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.0.products.0.name",
+   "text": "增效凝胶",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.0.products.0.role",
+   "text": "体能激活",
+   "where": "产品 · 产品线 · 增效凝胶"
+  },
+  {
+   "key": "products.lineup.0.products.1.name",
+   "text": "CLEAR SHOT 电解质活力饮",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.0.products.1.role",
+   "text": "电解质调节 · 运动前、运动后",
+   "where": "产品 · 产品线 · CLEAR SHOT 电解质活力饮"
+  },
+  {
+   "key": "products.lineup.1.stage",
+   "text": "运动中",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.1.stageEn",
+   "text": "DURING",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.1.products.0.name",
+   "text": "能量胶BASIC",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.1.products.0.role",
+   "text": "赛中补给 · 青葡萄味 / 桃子味",
+   "where": "产品 · 产品线 · 能量胶BASIC"
+  },
+  {
+   "key": "products.lineup.1.products.0.fact",
+   "text": "45mg 咖啡因 · 120 千卡",
+   "where": "产品 · 产品线 · 能量胶BASIC"
+  },
+  {
+   "key": "products.lineup.1.products.1.name",
+   "text": "能量胶PRO",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.1.products.1.role",
+   "text": "赛中补给 · 菠萝味",
+   "where": "产品 · 产品线 · 能量胶PRO"
+  },
+  {
+   "key": "products.lineup.1.products.1.fact",
+   "text": "0 咖啡因 · 85 千卡",
+   "where": "产品 · 产品线 · 能量胶PRO"
+  },
+  {
+   "key": "products.lineup.2.stage",
+   "text": "运动后",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.2.stageEn",
+   "text": "AFTER",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.2.products.0.name",
+   "text": "REVITAL DRINK 焕活复原饮品",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.2.products.0.role",
+   "text": "赛后恢复",
+   "where": "产品 · 产品线 · REVITAL DRINK 焕活复原饮品"
+  },
+  {
+   "key": "products.compare.eyebrow",
+   "text": "QUICK PICK",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.title",
+   "text": "产品速选对比",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.columns.0.name",
+   "text": "能量胶BASIC",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.columns.1.name",
+   "text": "能量胶PRO",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.0.label",
+   "text": "一句话定位",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.0.energyGel",
+   "text": "高能续航 + 天然提神",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.0.energyGelPro",
+   "text": "极速排空 + 护胃抗损",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.1.label",
+   "text": "规格与热量",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.1.energyGel",
+   "text": "45g / 120 kcal",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.1.energyGelPro",
+   "text": "45g / 85 kcal",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.2.label",
+   "text": "能量密度",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.2.energyGel",
+   "text": "2.67 kcal/g",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.2.energyGelPro",
+   "text": "1.89 kcal/g",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.3.label",
+   "text": "碳水方案",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.3.energyGel",
+   "text": "麦芽糊精 + 帕拉金糖",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.3.energyGelPro",
+   "text": "HBCD + 麦芽糊精 + 果糖",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.4.label",
+   "text": "渗透压",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.4.energyGel",
+   "text": "等渗，水感良好，甜度适中",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.4.energyGelPro",
+   "text": "超低渗，胃排空快",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.5.label",
+   "text": "功能复方",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.5.energyGel",
+   "text": "瓜拉纳咖啡因 + VB3 + 氨基酸",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.5.energyGelPro",
+   "text": "谷氨酰胺 + 精氨酸 + 胶原蛋白肽 + BCAA",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.6.label",
+   "text": "口感",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.6.energyGel",
+   "text": "顺滑果汁感，清爽不齁甜、不糊喉咙",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.6.energyGelPro",
+   "text": "近似水感果冻，易下咽",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.7.label",
+   "text": "咖啡因",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.7.energyGel",
+   "text": "约 45mg / 支",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.compare.rows.7.energyGelPro",
+   "text": "0 咖啡因，晚课 / 敏感人群友好",
+   "where": "产品 · 两款对比"
+  },
+  {
+   "key": "products.energyGel.name",
+   "text": "能量胶BASIC",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.tag",
+   "text": "运动中 · 赛中补给",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.headline.0",
+   "text": "长距离不撞墙",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.headline.1",
+   "text": "SPORTSIX 双碳能量胶",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.flavors.0.label",
+   "text": "青葡萄味",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.flavors.1.label",
+   "text": "桃子味",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.positioning",
+   "text": "高能续航 + 天然提神",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.keyPoints.eyebrow",
+   "text": "KEY POINTS",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.0.title",
+   "text": "能量超顶且“不倒糖”",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.0.body",
+   "text": "一支 45g 就有 120 千卡。采用缓释帕拉金糖，血糖像平原一样稳定，不容易出现“刚吃完很猛、20 分钟后突然虚脱”的情况。",
+   "where": "产品 · 能量胶BASIC · 能量超顶且“不倒糖”"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.1.title",
+   "text": "温和提神不心慌",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.1.body",
+   "text": "提取自天然瓜拉纳，比人工合成咖啡因起效更柔和、持续时间更长。",
+   "where": "产品 · 能量胶BASIC · 温和提神不心慌"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.2.title",
+   "text": "告别“糊嘴与齁甜”",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.keyPoints.items.2.body",
+   "text": "水感果汁质地，单手撕开吸一口就能咽下，跑动中不需要停下来找水稀释。",
+   "where": "产品 · 能量胶BASIC · 告别“糊嘴与齁甜”"
+  },
+  {
+   "key": "products.energyGel.scenes.eyebrow",
+   "text": "SCENES",
+   "where": "产品 · 能量胶BASIC · 场景推荐",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.title",
+   "text": "场景推荐",
+   "where": "产品 · 能量胶BASIC",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.link.label",
+   "text": "分段补给计算",
+   "where": "产品 · 能量胶BASIC · 场景推荐",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.0.title",
+   "text": "Hyrox 赛场",
+   "where": "产品 · 能量胶BASIC · 场景推荐",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.0.body",
+   "text": "比赛开始前 15~20 分钟喝 1 支，或者在赛程过半时补 1 支。高心率动作转换中迅速唤醒神经，为后半程提供扎实体能底气。",
+   "where": "产品 · 能量胶BASIC · Hyrox 赛场",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.1.title",
+   "text": "公路 / 山地骑行",
+   "where": "产品 · 能量胶BASIC · 场景推荐",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.1.body",
+   "text": "集团巡航或上坡攻坚时，骑行途中单手持把即可无阻力吸入，高热量密度无需在骑行服后兜塞满大包小包。",
+   "where": "产品 · 能量胶BASIC · 公路 / 山地骑行",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.2.title",
+   "text": "越野跑日常拉练 / 半程前段",
+   "where": "产品 · 能量胶BASIC · 场景推荐",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.scenes.items.2.body",
+   "text": "适合起跑前及赛程前 30 公里作为主力快碳来源，维持输出功率稳定。",
+   "where": "产品 · 能量胶BASIC · 越野跑日常拉练 / 半程前段",
+   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+  },
+  {
+   "key": "products.energyGel.facts.0.value",
+   "text": "45",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.0.unit",
+   "text": "g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.0.label",
+   "text": "大容量",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.1.value",
+   "text": "45",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.1.unit",
+   "text": "mg",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.1.label",
+   "text": "温和咖啡因",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.2.value",
+   "text": "30",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.2.unit",
+   "text": "g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.2.label",
+   "text": "快慢碳水",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.3.value",
+   "text": "120",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.3.unit",
+   "text": "kcal",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.facts.3.label",
+   "text": "每支能量",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.sections.0.eyebrow",
+   "text": "5 SOURCES",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.title",
+   "text": "5 维能量方案",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.sections.0.sub",
+   "text": "终结耐力短板",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.items.0",
+   "text": "一水结晶葡萄糖",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.items.1",
+   "text": "玉米糖浆",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.items.2",
+   "text": "天然植物咖啡因",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.items.3",
+   "text": "帕拉金糖",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.0.items.4",
+   "text": "麦芽糊精",
+   "where": "产品 · 能量胶BASIC · 5 维能量方案"
+  },
+  {
+   "key": "products.energyGel.sections.1.eyebrow",
+   "text": "DUAL CARB",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.title.0",
+   "text": "快慢双碳",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.title.1",
+   "text": "告别能量过山车",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.body",
+   "text": "即时补能 + 长效续航双向兼顾，长距离耐力运动不掉速、不撞墙。",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.legend.0",
+   "text": "SPORTSIX 复配：麦芽糊精 + 帕拉金糖，更稳定",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.legend.1",
+   "text": "其他胶：只有单糖，波动大",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.1.footnote",
+   "text": "马拉松 30KM 前后配速稳定性对比，曲线为示意。食用 2 支 SPORTSIX 能量胶BASIC。数据参考自《International Journal of Sport Nutrition and Exercise Metabolism》发表的《Improved Marathon Performance by In-Race Nutritional Strategy Intervention》研究论文。",
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
+   "confirm": "是否在小程序引用这项研究"
+  },
+  {
+   "key": "products.energyGel.sections.2.eyebrow",
+   "text": "ENERGY DENSITY",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.title",
+   "text": "高配比能量胶",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.sections.2.sub",
+   "text": "高碳水储备，续航更持久",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.highlight.label",
+   "text": "单位能量提升约",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.highlight.value",
+   "text": "11%",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.bars.0.label",
+   "text": "常规补水型水胶",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.bars.1.label",
+   "text": "其他能量胶",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.bars.2.label",
+   "text": "SPORTSIX BASIC",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.2.footnote",
+   "text": "单位：KJ/100g。水胶、市面上其他能量胶数据来源市场某品牌，增长幅度来源于 SPORTSIX。",
+   "where": "产品 · 能量胶BASIC · 高配比能量胶"
+  },
+  {
+   "key": "products.energyGel.sections.3.eyebrow",
+   "text": "CAFFEINE",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.title.0",
+   "text": "45mg 轻咖啡因",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.title.1",
+   "text": "稳状态冲 PB",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.body",
+   "text": "瓜拉纳提取物的植物来源咖啡因，每包含有 45mg。",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.0.label",
+   "text": "美式咖啡",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.0.sub",
+   "text": "（规格不一）",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.0.unit",
+   "text": "mg",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.1.label",
+   "text": "罐装咖啡",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.1.sub",
+   "text": "（200ml）",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.1.unit",
+   "text": "mg",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.2.label",
+   "text": "BASIC",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.2.sub",
+   "text": "（2 支）",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.2.unit",
+   "text": "mg",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.3.label",
+   "text": "BASIC",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.3.sub",
+   "text": "（1 支）",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.bars.3.unit",
+   "text": "mg",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.note",
+   "text": "每运动 30 分钟补充 1 支，1 小时最多 2 支，避免咖啡因叠加心慌。",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.3.footnote",
+   "text": "按食品分类的咖啡因平均含量。出处：食品药品安全部。",
+   "where": "产品 · 能量胶BASIC · 45mg 轻咖啡因稳状态冲 PB"
+  },
+  {
+   "key": "products.energyGel.sections.4.eyebrow",
+   "text": "ELECTROLYTES",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.title",
+   "text": "钠钾同补的电解质",
+   "where": "产品 · 能量胶BASIC",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.sub",
+   "text": "缓解高温肌肉不适",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.columns.0",
+   "text": "其他胶",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.columns.1",
+   "text": "SPORTSIX BASIC",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.0.item",
+   "text": "电解质构成",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.0.other",
+   "text": "单一钠元素",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.0.ours",
+   "text": "钠 + 钾 + 柠檬酸钠复配，添加 VB3",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.1.item",
+   "text": "补给方式",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.1.other",
+   "text": "只补细胞外盐分，钾持续缺失",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.1.ours",
+   "text": "细胞内 + 细胞外，两头都补",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.2.item",
+   "text": "高温长跑表现",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.2.other",
+   "text": "电解质配比不全，失衡概率偏高",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.4.compare.rows.2.ours",
+   "text": "贴合汗液流失结构，长效稳定肌肉状态",
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
+   "confirm": "「缓解高温肌肉不适」属于功效说法"
+  },
+  {
+   "key": "products.energyGel.sections.5.eyebrow",
+   "text": "CLEAN LABEL",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.title.0",
+   "text": "全球甄选进口原料",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.title.1",
+   "text": "口感清爽不齁腻",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.zero.0",
+   "text": "人工色素",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.zero.1",
+   "text": "反式脂肪",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.zero.2",
+   "text": "防腐剂",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.zero.3",
+   "text": "人工甜味剂",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.5.body",
+   "text": "拒绝人参 / 灵芝等冗余添加。青葡萄款采用智利进口青葡萄浓缩汁，桃子款采用以色列进口桃子浓缩汁。",
+   "where": "产品 · 能量胶BASIC · 全球甄选进口原料口感清爽不齁腻"
+  },
+  {
+   "key": "products.energyGel.sections.6.eyebrow",
+   "text": "HOW TO FUEL",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.title",
+   "text": "科学补给，续航更稳",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.sections.6.sub",
+   "text": "科学分段补给参考 · 马拉松赛中适配",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.banner.eyebrow",
+   "text": "EVERY 30 MIN",
+   "where": "产品 · 能量胶BASIC · 每运动 30 分钟补充 1 支"
+  },
+  {
+   "key": "products.energyGel.sections.6.banner.title",
+   "text": "每运动 30 分钟补充 1 支",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.timeline.0.label",
+   "text": "补充 1 支",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.timeline.1.label",
+   "text": "累计 2 支",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.timeline.2.label",
+   "text": "累计 3 支",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.timelineNote",
+   "text": "可根据个人体能、出汗量灵活微调补给节奏。",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.title",
+   "text": "比赛时怎么吃",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rule",
+   "text": "每运动 30 分钟补充 1 支",
+   "where": "产品 · 能量胶BASIC · 比赛时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.0.k",
+   "text": "赛前",
+   "where": "产品 · 能量胶BASIC · 比赛时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.0.v",
+   "text": "肠胃适应人群起跑前 15 分钟可吃半支打底",
+   "where": "产品 · 能量胶BASIC · 赛前"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.1.k",
+   "text": "赛中",
+   "where": "产品 · 能量胶BASIC · 比赛时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.1.v",
+   "text": "每 30 分钟补充 1 支",
+   "where": "产品 · 能量胶BASIC · 赛中"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.2.k",
+   "text": "赛后",
+   "where": "产品 · 能量胶BASIC · 比赛时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.race.rows.2.v",
+   "text": "高强度完赛 30 分钟内按需补充，快速恢复体能",
+   "where": "产品 · 能量胶BASIC · 赛后"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.title",
+   "text": "训练时怎么吃",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.rule",
+   "text": "满足任一情况补充 1 支",
+   "where": "产品 · 能量胶BASIC · 训练时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.rows.0",
+   "text": "单次跑步距离 ＞ 10km",
+   "where": "产品 · 能量胶BASIC · 训练时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.rows.1",
+   "text": "单次运动时长 ＞ 60 分钟",
+   "where": "产品 · 能量胶BASIC · 训练时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.rows.2",
+   "text": "高强度间歇 / 爬坡训练 ＞ 30–40 分钟",
+   "where": "产品 · 能量胶BASIC · 训练时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.training.rows.3",
+   "text": "90 分钟以上长距离拉练，每 30 分钟定时补充",
+   "where": "产品 · 能量胶BASIC · 训练时怎么吃"
+  },
+  {
+   "key": "products.energyGel.sections.6.footnote",
+   "text": "初次食用建议先吃半支适应肠胃。咖啡因敏感者减量食用。",
+   "where": "产品 · 能量胶BASIC · 科学补给，续航更稳"
+  },
+  {
+   "key": "products.energyGel.nutrition.per",
+   "text": "每份 45g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.0.0",
+   "text": "能量",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.0.1",
+   "text": "120 千卡",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.1.0",
+   "text": "碳水化合物",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.1.1",
+   "text": "30 g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.2.0",
+   "text": "糖类",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.2.1",
+   "text": "9 g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.3.0",
+   "text": "钠",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.3.1",
+   "text": "20 mg",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.4.0",
+   "text": "脂肪",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.rows.4.1",
+   "text": "0 g",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.nutrition.footnote",
+   "text": "规格：360 克（45 克 / 支 × 8 支）。食品类型：混合饮料。",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.crossLink.title",
+   "text": "能量胶PRO",
+   "where": "产品 · 能量胶BASIC"
+  },
+  {
+   "key": "products.energyGel.crossLink.sub",
+   "text": "0 咖啡因 · 菠萝味",
+   "where": "产品 · 能量胶BASIC · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.name",
+   "text": "能量胶PRO",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.tag",
+   "text": "运动中 · 赛中补给",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.headline.0",
+   "text": "重新定义“零负担”能量胶",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.headline.1",
+   "text": "长跑不胀肚，夜跑不失眠",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.chips.0",
+   "text": "缓释",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.chips.1",
+   "text": "超低渗",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.chips.2",
+   "text": "HBCD",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.flavor",
+   "text": "菠萝味",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.positioning",
+   "text": "极速排空 + 护胃抗损",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.eyebrow",
+   "text": "KEY POINTS",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.0.title",
+   "text": "“秒排空”，胃里不晃荡",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.0.body",
+   "text": "采用 HBCD（高支链环状糊精），分子超大、渗透压极低，像喝清水一样迅速穿过胃部进入肠道，跑步跳跃时胃里没有“水晃荡”和胀气感。",
+   "where": "产品 · 能量胶PRO · “秒排空”，胃里不晃荡",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.1.title",
+   "text": "边跑边修护肠道与关节",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.1.body",
+   "text": "额外添加了谷氨酰胺（防止高温剧烈运动下的肠道黏膜痉挛反胃）与小分子胶原蛋白肽 + BCAA（缓冲下坡冲坠对膝盖软骨与韧带的微损伤）。",
+   "where": "产品 · 能量胶PRO · 边跑边修护肠道与关节",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.2.title",
+   "text": "纯 0 咖啡因，不抢心率",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.keyPoints.items.2.body",
+   "text": "不含咖啡因，晚上训练吃完也不影响睡眠。",
+   "where": "产品 · 能量胶PRO · 纯 0 咖啡因，不抢心率",
+   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.eyebrow",
+   "text": "SCENES",
+   "where": "产品 · 能量胶PRO · 场景推荐",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.title",
+   "text": "场景推荐",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.link.label",
+   "text": "分段补给计算",
+   "where": "产品 · 能量胶PRO · 场景推荐",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.0.title",
+   "text": "越野跑 50km+ 后半程 / 夜赛",
+   "where": "产品 · 能量胶PRO · 场景推荐",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.0.body",
+   "text": "越野跑后程由于脱水、高温，很多跑者肠胃罢工、“闻到甜味就恶心甚至呕吐”。此时能量胶PRO 更容易顺畅吞入。",
+   "where": "产品 · 能量胶PRO · 越野跑 50km+ 后半程 / 夜赛",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.1.title",
+   "text": "Hyrox 晚间大强度团课",
+   "where": "产品 · 能量胶PRO · 场景推荐",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.1.body",
+   "text": "下班后 19:00-21:00 上高强度大课，既需要快速供能，又怕摄入咖啡因导致整夜失眠，可以选能量胶PRO。",
+   "where": "产品 · 能量胶PRO · Hyrox 晚间大强度团课",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.2.title",
+   "text": "长距离下坡与多日耐力挑战",
+   "where": "产品 · 能量胶PRO · 场景推荐",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.scenes.items.2.body",
+   "text": "连续高落差下坡肌肉离心收缩剧烈时，胶原蛋白肽与多种氨基酸能直接在行进间延缓肌肉与结缔组织损伤。",
+   "where": "产品 · 能量胶PRO · 长距离下坡与多日耐力挑战",
+   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.facts.0.value",
+   "text": "0",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.0.label",
+   "text": "咖啡因",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.1.value",
+   "text": "-26",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.1.unit",
+   "text": "%",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.1.label",
+   "text": "甜度，相比 BASIC",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.2.value",
+   "text": "85",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.2.unit",
+   "text": "kcal",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.2.label",
+   "text": "每支能量",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.3.value",
+   "text": "21",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.3.unit",
+   "text": "g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.facts.3.label",
+   "text": "优质碳水",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.eyebrow",
+   "text": "HBCD",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.title.0",
+   "text": "排空快，吸收慢",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.title.1",
+   "text": "肠胃负担小",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.body",
+   "text": "HBCD（高支链环状糊精）被称为“高分子循环型糊精”的碳水化合物成分，是运动员良好的能量来源。",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.0.title",
+   "text": "快排空",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.0.body",
+   "text": "胃里不积食，长距离无“坠重感”",
+   "where": "产品 · 能量胶PRO · 快排空",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.1.title",
+   "text": "慢吸收",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.1.body",
+   "text": "像打点滴一样匀速供能，拒绝血糖骤升骤降",
+   "where": "产品 · 能量胶PRO · 慢吸收",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.2.title",
+   "text": "强实证",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.trio.2.body",
+   "text": "有效降低疲劳值，加速赛后恢复",
+   "where": "产品 · 能量胶PRO · 强实证",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.0.title",
+   "text": "摄入 HBCD",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.1.small",
+   "text": "通过低渗透压快速从上部排出",
+   "where": "产品 · 能量胶PRO · 快速清空胃部，缓解饱胀感",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.1.title",
+   "text": "快速清空胃部，缓解饱胀感",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.2.small",
+   "text": "通过 α-(1,6) 结合缓慢消化",
+   "where": "产品 · 能量胶PRO · 长时间提供能量",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.2.title",
+   "text": "长时间提供能量",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.3.small",
+   "text": "运动所需",
+   "where": "产品 · 能量胶PRO · 快速且持久地提供健康能量",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.flow.3.title",
+   "text": "快速且持久地提供健康能量",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.0.footnote",
+   "text": "此为原料说明，非产品本身。胃排空提速来源于《高支链环状糊精（HBCD）及其对运动员运动表现的增效作用简要综述》。",
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
+   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.eyebrow",
+   "text": "RELEASE",
+   "where": "产品 · 能量胶PRO · 吸收集中，还是持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.title",
+   "text": "吸收集中，还是持续释放",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.0.label",
+   "text": "其他胶",
+   "where": "产品 · 能量胶PRO · 吸收集中"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.0.title",
+   "text": "吸收集中",
+   "where": "产品 · 能量胶PRO · 吸收集中，还是持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.0.body.0",
+   "text": "血糖波动大",
+   "where": "产品 · 能量胶PRO · 吸收集中"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.0.body.1",
+   "text": "肠胃易不适",
+   "where": "产品 · 能量胶PRO · 吸收集中"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.1.label",
+   "text": "SPORTSIX 能量胶PRO",
+   "where": "产品 · 能量胶PRO · 持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.1.title",
+   "text": "持续释放",
+   "where": "产品 · 能量胶PRO · 吸收集中，还是持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.1.body.0",
+   "text": "供能更稳定",
+   "where": "产品 · 能量胶PRO · 持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.columns.1.body.1",
+   "text": "降低疲劳感",
+   "where": "产品 · 能量胶PRO · 持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.1.footnote",
+   "text": "曲线为示意。来源于《高支链环状糊精（HBCD）及其对运动员运动表现的增效作用简要综述》。",
+   "where": "产品 · 能量胶PRO · 吸收集中，还是持续释放"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.eyebrow",
+   "text": "TASTE",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.title.0",
+   "text": "菠萝水感胶",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.title.1",
+   "text": "清爽到忘记它的存在",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.points.0.title",
+   "text": "0 咖啡因 · 全时段友好",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.points.0.body",
+   "text": "专为咖啡因敏感体质、夜跑党、青少年运动员打造。提神靠自己，补能交给我。",
+   "where": "产品 · 能量胶PRO · 0 咖啡因 · 全时段友好"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.points.1.title",
+   "text": "降甜 26% · 顺滑不糊喉",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.points.1.body",
+   "text": "菠萝酸甜口，水感凝胶质地，高强度颠簸中食用也不呛喉，无糖渣残留。",
+   "where": "产品 · 能量胶PRO · 降甜 26% · 顺滑不糊喉"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.bars.0.label",
+   "text": "能量胶PRO",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.bars.0.unit",
+   "text": "Brix",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.bars.1.label",
+   "text": "能量胶BASIC",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.2.bars.1.unit",
+   "text": "Brix",
+   "where": "产品 · 能量胶PRO · 菠萝水感胶清爽到忘记它的存在"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.eyebrow",
+   "text": "85 KCAL",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.title",
+   "text": "85 千卡的精致补给",
+   "where": "产品 · 能量胶PRO",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.sub",
+   "text": "拒绝无效填充，只留有效能量",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.0.title",
+   "text": "21g 优质碳水",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.0.body",
+   "text": "持久续航",
+   "where": "产品 · 能量胶PRO · 21g 优质碳水",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.1.title",
+   "text": "8g 轻糖",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.1.body",
+   "text": "减少身体负担",
+   "where": "产品 · 能量胶PRO · 8g 轻糖",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.2.title",
+   "text": "BCAA / 精氨酸",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.2.body",
+   "text": "补糖、抗疲劳、肌肉保护",
+   "where": "产品 · 能量胶PRO · BCAA / 精氨酸",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.3.title",
+   "text": "电解质钠",
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.3.quad.3.body",
+   "text": "预防长距离抽筋",
+   "where": "产品 · 能量胶PRO · 电解质钠",
+   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.eyebrow",
+   "text": "6 INGREDIENTS",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.title",
+   "text": "SPORTSIX 精心严选",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.sub",
+   "text": "为运动而生的 6 种协同原料",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.0",
+   "text": "胶原蛋白",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.1",
+   "text": "脯氨酸",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.2",
+   "text": "丙氨酸",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.3",
+   "text": "谷氨酰胺",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.4",
+   "text": "支链氨基酸",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.4.items.5",
+   "text": "精氨酸",
+   "where": "产品 · 能量胶PRO · SPORTSIX 精心严选"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.eyebrow",
+   "text": "RACE DAY",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.title",
+   "text": "食用指南",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.0.when",
+   "text": "赛前 30 分钟",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.0.what",
+   "text": "打底储备",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.0.qty",
+   "text": "1 支",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.1.when",
+   "text": "第 20 分钟",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.1.what",
+   "text": "缓释续航",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.1.qty",
+   "text": "1 支",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.2.when",
+   "text": "每 20 分钟",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.2.what",
+   "text": "HBCD 稳血糖",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.2.qty",
+   "text": "1 支",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.3.when",
+   "text": "最后 15 分钟",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.3.what",
+   "text": "不用再补",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.steps.4.when",
+   "text": "完赛",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.5.note",
+   "text": "按比赛每小时约 60g 碳水排，一支能量胶PRO 含 21g。训练强度低，可以隔 30 到 40 分钟 1 支。能量胶PRO 不含咖啡因，全天都能补。",
+   "where": "产品 · 能量胶PRO · 食用指南"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.eyebrow",
+   "text": "Q&A",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.title",
+   "text": "新手吃胶 Q&A",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.0.q",
+   "text": "第一次吃，肠胃会不会抗议？",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.0.a",
+   "text": "HBCD 本身比葡萄糖 / 麦芽糊精温和，建议首次长距离前用一次 LSD（长距离慢跑）试胶。",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.1.q",
+   "text": "要不要配水？",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.1.a",
+   "text": "PRO 是 44Brix 水感凝胶，不需要配水。",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.2.q",
+   "text": "和 BASIC 怎么搭？",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.2.a",
+   "text": "白天比赛用含咖啡因的 BASIC 提神。夜跑、咖啡因敏感、下午比赛怕失眠，用 0 咖啡因的 PRO。也可以前半程用 BASIC，后半程换 PRO。",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.3.q",
+   "text": "一场全马带几支够？",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.3.a",
+   "text": "看完赛时间。4 小时左右完赛，按补给计算是 9 支上下，赛前 1 支，前半程每 30 分钟 1 支 BASIC，后半程每 20 分钟 1 支 PRO。跑得快就少带。自己的情况用分段补给计算排一遍。",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.4.q",
+   "text": "运动时容易反酸、拉肚子，能吃能量胶吗？",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.sections.6.items.4.a",
+   "text": "可以选能量胶PRO。它用的是极低渗透压的 HBCD，还加了谷氨酰胺，喝进胃里负担小。",
+   "where": "产品 · 能量胶PRO · 新手吃胶 Q&A"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.per",
+   "text": "每份 45g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.0.0",
+   "text": "能量",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.0.1",
+   "text": "85 千卡",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.1.0",
+   "text": "碳水化合物",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.1.1",
+   "text": "21 g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.2.0",
+   "text": "糖类",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.2.1",
+   "text": "8 g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.3.0",
+   "text": "钠",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.3.1",
+   "text": "25 mg",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.4.0",
+   "text": "脂肪",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.4.1",
+   "text": "0 g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.5.0",
+   "text": "蛋白质",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.rows.5.1",
+   "text": "0 g",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.nutrition.footnote",
+   "text": "规格：总重 270g（45g × 6 支）。食品类型：混合饮料。",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.crossLink.title",
+   "text": "能量胶BASIC",
+   "where": "产品 · 能量胶PRO"
+  },
+  {
+   "key": "products.energyGelPro.crossLink.sub",
+   "text": "45mg 咖啡因 · 青葡萄味 / 桃子味",
+   "where": "产品 · 能量胶PRO · 能量胶BASIC"
+  },
+  {
+   "key": "shop.card.title",
+   "text": "购买",
+   "where": "购买入口 · 首页卡片",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.card.body",
+   "text": "前往购买 SPORTSIX 能量胶",
+   "where": "购买入口 · 首页卡片",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.card.action",
+   "text": "去购买",
+   "where": "购买入口 · 首页卡片",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.menu",
+   "text": "购买",
+   "where": "购买入口",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.sheet.title",
+   "text": "选一款去购买",
+   "where": "购买入口 · 选择款式",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.sheet.close",
+   "text": "取消",
+   "where": "购买入口 · 选择款式",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "shop.failed",
+   "text": "没打开，请稍后再试",
+   "where": "购买入口",
+   "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
+  },
+  {
+   "key": "signup-form.title",
+   "text": "报名表",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.intro",
+   "text": "带星号的必须填。报名后到活动开始前都可以修改。",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.required",
+   "text": "必填",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.placeholders.text",
+   "text": "请填写",
+   "where": "报名表 · 输入框里的提示"
+  },
+  {
+   "key": "signup-form.placeholders.textarea",
+   "text": "请填写",
+   "where": "报名表 · 输入框里的提示"
+  },
+  {
+   "key": "signup-form.placeholders.phone",
+   "text": "请填写电话号码",
+   "where": "报名表 · 输入框里的提示"
+  },
+  {
+   "key": "signup-form.placeholders.idno",
+   "text": "请填写证件号码",
+   "where": "报名表 · 输入框里的提示"
+  },
+  {
+   "key": "signup-form.placeholders.date",
+   "text": "请选择日期",
+   "where": "报名表 · 输入框里的提示"
+  },
+  {
+   "key": "signup-form.multiHint",
+   "text": "可以选多项",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.agree.before",
+   "text": "我已阅读并同意",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.agree.link",
+   "text": "《隐私政策》",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.agree.after",
+   "text": "，以上信息用于这场活动的组织和联系",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.needAgree",
+   "text": "请先勾选同意隐私政策",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.submit",
+   "text": "提交报名",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.save",
+   "text": "保存修改",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.saved",
+   "text": "已保存",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.closed",
+   "text": "活动已经开始，报名表不能再修改",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.noForm",
+   "text": "这场活动不用填报名表",
+   "where": "报名表"
+  },
+  {
+   "key": "signup-form.errors.missing",
+   "text": "还有必填项没有填",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.phone",
+   "text": "电话号码格式不对，请检查",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.idno",
+   "text": "证件号码格式不对，请检查",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.form_incomplete",
+   "text": "还有必填项没有填",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.form_changed",
+   "text": "报名表刚刚有更新，请检查后再提交",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.bad_answer",
+   "text": "有一项格式不对，请检查",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.form_closed",
+   "text": "活动已经开始，报名表不能再修改",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.not_signed",
+   "text": "你已经不在这场活动的报名名单里",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.no_form",
+   "text": "这场活动不用填报名表",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.errors.network",
+   "text": "网络异常，请稍后再试",
+   "where": "报名表 · 出错时"
+  },
+  {
+   "key": "signup-form.card.title",
+   "text": "报名表",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.done",
+   "text": "已填写，活动开始前可以修改",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.todo",
+   "text": "还有必填项没填，请补填",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.closed",
+   "text": "活动已开始，可以查看填过的内容",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.edit",
+   "text": "查看和修改",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.fill",
+   "text": "去补填",
+   "where": "报名表 · 活动详情里的报名表"
+  },
+  {
+   "key": "signup-form.card.view",
+   "text": "查看",
+   "where": "报名表 · 活动详情里的报名表"
+  }
+ ],
+ "images": [
+  {
+   "path": "assets/photos/web/trail-sunset.jpg",
+   "where": [
+    "活动 · 没有活动时"
+   ],
+   "w": 900,
+   "h": 590,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/product/energy-gel-pro-pineapple-v2.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 能量胶PRO",
+    "产品 · 两款对比 · 能量胶PRO",
+    "产品 · 能量胶PRO",
+    "我的"
+   ],
+   "w": 289,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/energy-gel-grape-v2.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 能量胶BASIC",
+    "产品 · 两款对比 · 能量胶BASIC",
+    "产品 · 能量胶BASIC",
+    "我的"
+   ],
+   "w": 291,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/photos/web/road-silhouettes.jpg",
+   "where": [
+    "首页 · 补给计算入口"
+   ],
+   "w": 900,
+   "h": 600,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/photos/endorsement/factory.jpg",
+   "where": [
+    "首页 · 品牌"
+   ],
+   "w": 750,
+   "h": 300,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/video/brand-film-poster.jpg",
+   "where": [
+    "首页 · 品牌片"
+   ],
+   "w": 960,
+   "h": 540,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/product/booster-gel.png",
+   "where": [
+    "产品 · 产品线 · 增效凝胶"
+   ],
+   "w": 504,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/clear-shot.png",
+   "where": [
+    "产品 · 产品线 · CLEAR SHOT 电解质活力饮"
+   ],
+   "w": 171,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/revital-drink.png",
+   "where": [
+    "产品 · 产品线 · REVITAL DRINK 焕活复原饮品"
+   ],
+   "w": 475,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/energy-gel-peach-v2.png",
+   "where": [
+    "产品 · 能量胶BASIC"
+   ],
+   "w": 289,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/photos/web/race-motion-blur.jpg",
+   "where": [
+    "产品 · 能量胶BASIC · 每运动 30 分钟补充 1 支"
+   ],
+   "w": 900,
+   "h": 750,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/photos/web/marathon-aerial.jpg",
+   "where": [
+    "产品 · 能量胶PRO · 食用指南"
+   ],
+   "w": 900,
+   "h": 597,
+   "type": "jpg"
+  },
+  {
+   "path": "assets/photos/web/mountain-ridge.jpg",
+   "where": [
+    "补给计算"
+   ],
+   "w": 900,
+   "h": 600,
+   "type": "jpg"
+  }
+ ]
+}

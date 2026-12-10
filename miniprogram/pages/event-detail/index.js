@@ -11,13 +11,18 @@ const interactCopy = require('../../content/interact.js');
 const { eventState } = require('../../utils/event-state.js');
 const { baseData, go, navTone, headerTone, imgLoaded, shareCard } = require('../../utils/page.js');
 
+// 下面这些字都在用的时候从 content 现取：后台改过的字可能在页面加载之后才到，不能在模块加载时抄成常量
 // 「已设提醒」的说法：活动自己带 actionDone 就用它（目前只有赛事示例有），否则用会员文案里同一个状态名
-const REMINDED_TEXT = member.me.events.states[1];
+const remindedText = () => member.me.events.states[1];
 // 「已报名」同样用会员文案里的状态名
-const SIGNED_TEXT = member.me.events.states[0];
-
+const signedText = () => member.me.events.states[0];
 // 报名结果的提示（content/messages）。没配云环境时没有地方登记报名，按网络异常提示
-const SIGNUP_TOAST = Object.assign({ no_backend: messages.signup.network }, messages.signup);
+const signupToast = (code) => (code !== 'no_backend' && messages.signup[code]) || messages.signup.network;
+
+/** 页面上来自 content、不随活动变的字 */
+function contentData() {
+  return { clientCopy: clientCopy, remindedText: remindedText(), signedText: signedText(), interactCopy: interactCopy };
+}
 
 /**
  * 报名表那张卡片：报了名、这场有报名表时才显示。
@@ -48,8 +53,7 @@ function signupNote(event, detail) {
 }
 
 Page({
-  data: Object.assign(baseData(), {
-    clientCopy: clientCopy,
+  data: Object.assign(baseData(), contentData(), {
     loading: true,
     loadError: false,
     stale: false,
@@ -61,14 +65,11 @@ Page({
     headFields: [],
     rowFields: [],
     reminded: false,
-    remindedText: REMINDED_TEXT,
     signed: false,
-    signedText: SIGNED_TEXT,
     groupReady: config.groupReady,
     // 报名表的卡片、这场活动正在进行的现场互动（都是设计稿里没有、后加的）
     form: null,
-    live: [],
-    interactCopy: interactCopy
+    live: []
   }),
 
   /** 图片加载完（或加载失败）：让它淡入 */
@@ -123,18 +124,18 @@ Page({
       loadError: !!load.error, stale: !!event && !!load.error,
       unavailable: !event && this.detailLoaded && !load.error
     };
-    if (!event) { this.setData(Object.assign({ event: null }, requestState)); return; }
+    if (!event) { this.setData(Object.assign(contentData(), { event: null }, requestState)); return; }
     if (event.title) wx.setNavigationBarTitle({ title: event.title });
     const detail = events.getDetail(event);
     const signed = events.hasSignup(event.id);
     const reminded = events.hasReminder(event.id);
-    this.setData(Object.assign(requestState, {
+    this.setData(Object.assign(contentData(), requestState, {
       event: event,
       detail: detail,
       headFields: detail.fields.filter((f) => f.head),
       rowFields: detail.fields.filter((f) => !f.head),
       reminded: reminded,
-      remindedText: event.actionDone || REMINDED_TEXT,
+      remindedText: event.actionDone || remindedText(),
       signed: signed,
       // 报了名、还没开始：底栏左边的按钮换成「加到日历」（提醒报名开放已经用不上了）
       calendar: events.calendarReady(event, signed),
@@ -222,7 +223,7 @@ Page({
         if (!done) return;
         this.setData({ signed: true });
         this.render();
-        wx.showToast({ title: SIGNUP_TOAST.ok, icon: 'success' });
+        wx.showToast({ title: signupToast('ok'), icon: 'success' });
       })
       .catch((e) => {
         // 云端说还不是会员（比如换了设备、本机缓存是旧的）：去注册
@@ -235,14 +236,14 @@ Page({
         if (e.code === 'form_incomplete' || e.code === 'form_changed') { this.onRetry(); wx.showToast({ title: formCopy.errors[e.code], icon: 'none' }); return; }
         // 名额刚满、报名刚截止、还没开放、活动下线了：取一次最新的活动，按钮跟着变，不再停在「立即报名」
         if (['full', 'closed', 'not_open', 'not_found'].indexOf(e.code) >= 0) this.onRetry();
-        wx.showToast({ title: SIGNUP_TOAST[e.code] || SIGNUP_TOAST.network, icon: 'none' });
+        wx.showToast({ title: signupToast(e.code), icon: 'none' });
       })
       .then(() => { this.signing = false; });
   },
 
   /** 积分不够：说清楚这场要多少 */
   sayShort(cost) {
-    wx.showToast({ title: SIGNUP_TOAST.insufficient_points.replace('[积分]', cost), icon: 'none' });
+    wx.showToast({ title: signupToast('insufficient_points').replace('[积分]', cost), icon: 'none' });
   },
 
   /** 报名前确认一次（不用积分的也确认，防止误点占名额）：用多少积分、报名后不能自行取消。resolve 是否继续 */

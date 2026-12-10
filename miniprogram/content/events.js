@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/events.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('events', {
   "_note": "past 是电商页上列出的真实赛事。upcoming 是三种卡片样式的示例，方括号内全部是占位，上线后由后台或配置提供。",
   "types": ["赛事", "试用装", "抽奖"],
   "empty": {
@@ -64,4 +64,4 @@ module.exports = {
     { "year": "2026", "name": "蔚州九峰越野赛", "nameEn": "APTRC 亚太越野跑锦标赛", "image": "assets/photos/endorsement/2026-ulju-nine-peaks-trail.jpg" },
     { "year": "2025", "name": "韩国自由跑", "nameEn": "Hangang StyleRun", "image": "assets/photos/endorsement/2025-hangang-stylerun.jpg" }
   ]
-};
+});

@@ -4,6 +4,7 @@ const events = require('../../utils/events.js');
 const clientCopy = require('../../content/client-state.js');
 const { baseData, watchReveal, navTone, measureDarkZones, go, selectTab, imgLoaded, shareCard, TABS } = require('../../utils/page.js');
 const { assetUrl, withAssets } = require('../../utils/assets.js');
+const overrides = require('../../utils/overrides.js');
 
 /*
  * 六大核心价值的断行位置，取自 design/html/01-home.html 里的 <br>。
@@ -27,13 +28,35 @@ const DARK_TOP_PX = 650;
 /** 首屏以下各分区进入视口时触发动效，对应 WXML 里的 id="rv-<key>" */
 const REVEAL_KEYS = ['kw0', 'kw1', 'kw2', 'fuel', 'stage0', 'stage1', 'stage2', 'dualCarb', 'specs', 'cert', 'races', 'brand'];
 
-const brand = withAssets(home.brand);
-// 六大运动核心价值：带上 01–06 的编号
-brand.values = brand.values.map((v, i) => ({ icon: v.icon, text: v.text, no: '0' + (i + 1) }));
-
-// 有详情页的产品（能量胶、能量胶PRO），名称和「咖啡因 · 千卡」那一行取自产品线
-const PICKS = [];
-products.lineup.forEach((stage) => stage.products.forEach((p) => { if (p.detail) PICKS.push({ id: p.id, name: p.name, facts: String(p.fact).split(/\s*·\s*/), image: p.image }); }));
+/**
+ * 页面上跟着文案和图片走的那部分数据。运营在后台「文字和图片」里改过的（utils/overrides.js），
+ * 进小程序同步完才拿到，首页这时往往已经显示出来了，所以收到变化后重新算一遍。
+ */
+function contentData() {
+  const brand = withAssets(home.brand);
+  // 六大运动核心价值：带上 01–06 的编号
+  brand.values = brand.values.map((v, i) => ({ icon: v.icon, text: v.text, no: '0' + (i + 1) }));
+  // 有详情页的产品（能量胶、能量胶PRO），名称和「咖啡因 · 千卡」那一行取自产品线
+  const picks = [];
+  products.lineup.forEach((stage) => stage.products.forEach((p) => { if (p.detail) picks.push({ id: p.id, name: p.name, facts: String(p.fact).split(/\s*·\s*/), image: p.image }); }));
+  return {
+    clientCopy: clientCopy,
+    trackLines: assetUrl('assets/graphics/hero-track-lines.svg'),
+    arc: assetUrl('assets/graphics/hero-arc.svg'),
+    hero: withAssets(home.hero),
+    // 首屏下面两张入口卡：产品线里有详情页的那两款
+    picks: withAssets(picks),
+    keywords: withAssets(home.keywords),
+    fuelEntry: withAssets(home.fuelEntry),
+    lineup: home.lineup,
+    stages: withAssets(products.lineup),
+    specs: home.specs,
+    cert: home.certification,
+    races: home.races,
+    brand: brand,
+    film: withAssets(home.film)
+  };
+}
 
 /** '60+' → 数字部分 60 和后缀 '+' */
 function splitValue(value) {
@@ -48,26 +71,11 @@ function valueAt(value, t) {
 const startValue = (value) => valueAt(value, 0);
 
 Page({
-  data: Object.assign(baseData(), {
-    clientCopy: clientCopy,
+  data: Object.assign(baseData(), contentData(), {
     racesStale: false,
-    trackLines: assetUrl('assets/graphics/hero-track-lines.svg'),
-    arc: assetUrl('assets/graphics/hero-arc.svg'),
-    hero: withAssets(home.hero),
     // shown 是页面上显示的值：进入页面时从 0 数到 value
     stats: home.stats.map((s) => ({ label: s.label, value: s.value, shown: startValue(s.value) })),
-    // 首屏下面两张入口卡：产品线里有详情页的那两款
-    picks: withAssets(PICKS),
-    keywords: withAssets(home.keywords),
-    fuelEntry: withAssets(home.fuelEntry),
-    lineup: home.lineup,
-    stages: withAssets(products.lineup),
-    specs: home.specs,
-    cert: home.certification,
-    races: home.races,
     raceCards: [],
-    brand: brand,
-    film: withAssets(home.film),
     seen: {}
   }),
 
@@ -77,8 +85,12 @@ Page({
   },
 
   onLoad() {
-    this.setData(baseData());
+    this.setData(Object.assign(baseData(), contentData()));
     this.showRaces();
+    // 后台改过的字和图同步到了：重新摆一遍（三个数字直接显示数完的值）
+    this.offContent = overrides.onChange(() => {
+      this.setData(Object.assign(contentData(), { stats: home.stats.map((s) => ({ label: s.label, value: s.value, shown: s.value })) }));
+    });
     // 赞助赛事存在云端，运营在后台加了新的、改了哪些放首页，这里取一次最新的
     this.offEvents = events.onChange(() => this.showRaces());
 
@@ -134,6 +146,7 @@ Page({
 
   onUnload() {
     if (this.offEvents) this.offEvents();
+    if (this.offContent) this.offContent();
     if (this.stopReveal) this.stopReveal();
     if (this.stopCount) this.stopCount();
     if (this.stopMeasure) this.stopMeasure();

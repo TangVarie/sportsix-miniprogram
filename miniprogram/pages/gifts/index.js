@@ -4,6 +4,7 @@ const format = require('../../utils/format.js');
 const clientCopy = require('../../content/client-state.js');
 const { baseData, go, navTone, headerTone, shareCard, tick, TABS } = require('../../utils/page.js');
 const pendingAction = require('../../utils/pending-action.js');
+const overrides = require('../../utils/overrides.js');
 
 /** 一份礼品 → 页面显示用的数据。meta 是卡片最下面一行：领了的写什么时候领的，没领的写领取截止，过了的写已过领取时间 */
 function row(g) {
@@ -39,6 +40,12 @@ Page({
     this.toneAt = headerTone(216);
     // 兑换码是个人的，不让转发
     try { wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) { /* 旧基础库忽略 */ }
+    // 云端读回来的礼品原样记着：后台改的字在页面开着时才到，按它重新整理一遍（正在领的那份保持在领）
+    this.raw = {};
+    this.offContent = overrides.onChange(() => {
+      const gifts = this.data.gifts.map((g) => (this.raw[g.id] ? Object.assign(row(this.raw[g.id]), { claiming: g.claiming }) : g));
+      this.setData({ copy: copy, clientCopy: clientCopy, gifts: gifts });
+    });
     this.onRetry();
   },
 
@@ -48,6 +55,7 @@ Page({
     this.fetching = store.fetchGifts()
       .then((list) => {
         if (this.disposed) return;
+        list.forEach((g) => { this.raw[g.id] = g; });
         const gifts = list.map(row);
         this.setData({ gifts: gifts, waiting: waitingOf(gifts), loading: false, giftsLoaded: true });
       })
@@ -71,6 +79,7 @@ Page({
     store.claimGift(id).then((gift) => {
       if (this.disposed) return;
       tick();
+      this.raw[id] = gift;
       this.replace(id, () => row(gift));
     }).catch((err) => {
       if (this.disposed) return;
@@ -87,7 +96,10 @@ Page({
     if (code) wx.setClipboardData({ data: code });
   },
 
-  onUnload() { this.disposed = true; },
+  onUnload() {
+    this.disposed = true;
+    if (this.offContent) this.offContent();
+  },
 
   onPageScroll(e) {
     navTone(this, e.scrollTop, this.toneAt);
