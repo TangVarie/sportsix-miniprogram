@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/member.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('member', {
   "_note": "会员权益是常规项，规则后续补充；权益下面的一句话说明是设计写的，规则定了再改。注册只取微信身份和手机号。注册按钮原文是「微信手机号一键注册」，平台审核不允许手机号验证的前置页面出现「微信」字样，已按审核建议改为「手机号快捷登录」。昵称由用户自己填（输入框是昵称键盘，可以一键选用微信昵称），可以随时改，没填时显示「SPORTSIX 会员」；会员编号按注册先后发 6 位数字，从 100001 起；注册送 500 积分（数值在 cloudfunctions/api/index.js 的 WELCOME_POINTS，改的时候两边一起改），积分后续用于兑换和参与活动，具体规则还没定。",
   "join": {
     "eyebrow": "MEMBER",
@@ -33,4 +33,4 @@ module.exports = {
     { "key": "events", "text": "活动", "icon": "cal" },
     { "key": "me", "text": "我的", "icon": "user" }
   ]
-};
+});

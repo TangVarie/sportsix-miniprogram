@@ -7,6 +7,7 @@
  * - 没配云环境：只写本机缓存，用来在没有云环境时看页面状态。这时注册不取手机号，提醒不会真的发出。
  */
 const cloud = require('./cloud.js');
+const overrides = require('./overrides.js');
 
 const KEY = { member: 'sx_member', reminders: 'sx_reminders', signups: 'sx_signups', plan: 'sx_plan', pending: 'sx_pending_plan', noticeSeen: 'sx_notice_seen', news: 'sx_news' };
 
@@ -95,6 +96,11 @@ function sync(retries) {
   const revision = ++requestNo;
   const left = retries == null ? 3 : retries;
   return cloud.call('bootstrap').then((d) => {
+    // 后台改过的字和图跟用户自己的写入无关，先换上（同时在路上的两次同步，只认后发出的那次）
+    if (revision >= (revisions.content || 0)) {
+      revisions.content = revision;
+      overrides.update(d.content);
+    }
     // 同步期间用户注册、保存了计划或报了名：这份快照可能还不包含那次写入，丢掉重取
     if (activeWrites || activity !== before) return left > 0 ? sync(left - 1) : false;
     // 两次同步同时在路上时，忽略后返回的旧快照（也不能倒退站内消息和公告）。

@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/fuel-ui.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('fuel-ui', {
   "_note": "补给计划分段展示与保存状态，不改既定营养参数。",
   "stages": "分段查看时间表",
   "stageHint": "每段最多 6 小时，支数和营养统计仍是整场合计。",
@@ -10,4 +10,4 @@ module.exports = {
   "save": "保存到我的",
   "saving": "正在保存",
   "savedSnapshot": "正在查看已保存的时间表。修改任一输入后，会按当前规则重新计算。"
-};
+});

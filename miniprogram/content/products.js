@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/products.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('products', {
   "_note": "文案取自 SPORTSIX 电商详情页、折页和《SPORTSIX产品介绍文档（教练版）》。keyPoints、scenes、compare 三块来自教练版文档：点名其他品牌的对比没有收录，绝对化和医疗化的用词改成了平实说法，功效说法照原文保留并标 confirm。标 confirm 的条目上线前需要品牌方确认。产品款名统一用「能量胶」「能量胶PRO」，不用颜色区分。",
   "lineup": [
     {
@@ -274,4 +274,4 @@ module.exports = {
     },
     "crossLink": { "to": "energy-gel", "title": "能量胶BASIC", "sub": "45mg 咖啡因 · 青葡萄味 / 桃子味" }
   }
-};
+});

@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/client-state.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('client-state', {
   "retry": "重新加载",
   "loading": "正在加载",
   "loadFailed": "暂时没能加载，请重试",
@@ -26,4 +26,4 @@ module.exports = {
     "remindOpen": "报名已开放",
     "remind": "提醒我"
   }
-};
+});

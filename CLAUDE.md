@@ -66,8 +66,9 @@ miniprogram/
   components/<组件>/index.*      member-cta、dual-carb 等
   utils/                         assets.js、page.js、fonts.js、cloud.js、store.js、events.js、format.js、admin.js（运营后台的接口）、fuel-plan.js（原样复制，不改）、
                                  event-state.js（一场活动现在能不能报、按钮上写什么）、pending-action.js（去登录之前想做的事）、
-                                 signup-form.js（报名表的显示和本机检查）、interact.js（现场互动的读取、抽奖和转盘的格子）
-  content/*.js                   由 reference/content/*.json 生成，不要手改
+                                 signup-form.js（报名表的显示和本机检查）、interact.js（现场互动的读取、抽奖和转盘的格子）、
+                                 overrides.js（后台「文字和图片」改过的字和图，换到 content 上）
+  content/*.js                   由 reference/content/*.json 生成，不要手改（能在后台改的文件套了一层 overrides.apply）
   assets/icons/                  图标随包；另补了 chevron-*、back-* 两组箭头
 cloudfunctions/
   api/                           云函数：会员、活动、报名、提醒、补给计划的接口
@@ -76,7 +77,8 @@ cloudfunctions/
 web-admin/
   index.html                     电脑端运营后台：一个网页，传到云开发的静态网站上用。文字直接写在这个文件里
 tools/
-  sync-content.js                改了 reference/content/*.json 之后跑 npm run content
+  sync-content.js                改了 reference/content/*.json 之后跑 npm run content，同时生成 cloudfunctions/api/content-catalog.json
+  content-catalog.js             后台「文字和图片」能改哪些字和图的挑法
   serve-assets.js                npm run assets：把根目录 assets/ 当 CDN，默认 http://127.0.0.1:8787
   pack-assets.js                 npm run cdn：把用到的资源挑到 out/cdn/assets/，用来上传到云存储
   preview/                       本地预览和设计稿对照，见 tools/preview/README.md
@@ -151,6 +153,7 @@ tools/
 - 站内消息：`inbox` 集合，进小程序时由 `app.js` 的 `showInbox` 弹出。除了取消报名、取消活动时自动写的，运营在电脑端后台「站内消息」里按会员编号或手机号发（`adminSendInbox` 的 `memberNos`、`phones`，手机号在云端对上会员；可以从 .xlsx、CSV 导入，表格在浏览器里读，不引外部库）。同一次发送带操作编号，重试和补人不会让人收到两条。发送记录在 `inbox_sends`，不记发给了谁。不要拿订阅消息的额度发这类通知。
 - 「有新活动通知我」除了活动页那个按钮，还在这几处顺带订上（同一个模板，`utils/events.js` 的 `askNewsAlong`、`addNewsAlong`）：加入后会员页的「有新活动时通知你」、报名时的那次订阅（`askSubscribe` 同意了也登记新活动通知）、抽奖那一下（没订阅时先问，同不同意都照常抽）。订阅弹窗只能在点击里最先调，前面不能先等别的接口；手机号授权完成后也弹不出来。不能把订阅当条件，不能换抽奖机会或礼品，领礼品时不问。
 - 礼品：`gifts`（礼品）、`gift_codes`（每人一个不同的码）、`gift_grants`（发给了谁）。运营在电脑端后台「礼品」里建、加码、按会员编号或手机号发（可以同时留一条带「去看看」的站内消息，`inbox` 的 `link: 'gifts'`）；会员在 `pages/gifts` 里领（`store.fetchGifts` / `claimGift`），码在领取时才分，分码靠条件更新，不用事务。领礼品不能和订阅消息挂钩（运营规范 2.5.21），礼品页上不放订阅按钮。以后加别的领取方式在礼品的 `claim` 上加。说明见 `cloudfunctions/README.md` 的「礼品」。
+- 文字和图片：运营在电脑端后台「文字和图片」里改 content 里的字、换照片和产品图，不用发版本（`settings` 集合里 `_id` 为 `content` 的那条，`adminContent`、`adminSaveText`、`adminSaveImage`）。能改哪些由 `npm run content` 生成在 `cloudfunctions/api/content-catalog.json`，挑法在 `tools/content-catalog.js`：不收 `legal.json`、`admin.json`，不收 `_note`、`confirm`、`id`、`key` 这类，整句只是一个方括号的不收，句子里的方括号要原样留着。content 里新加给代码认的值（不是给人看的字），要在挑法里排除。改了 content 要重新上传 `api`。小程序进来时 `bootstrap` 带回改动，`utils/overrides.js` 存在本机、换到 content 上；一条改动只在包里的原文还是它的 `base` 时才用，发版本改了原文，旧改动自动不生效。页面读 content 照旧，能在同步完成前就显示出来的页面（首页、产品页）订阅 `overrides.onChange` 重新摆。换上的图在云存储 `assets/custom/` 下，`assetUrl` 自动换过去。说明见 `cloudfunctions/README.md` 的「文字和图片」。
 - 电脑端后台（`web-admin/index.html`）没有微信身份，调的也是 `api`。新加的后台接口要让网页能用，把名字加进 `api/index.js` 的 `WEB_ACTIONS`；不在这个名单里的接口，没有微信身份一律调不通，不要为了省事放宽。改了网页跑 `npm run test:web`。
 
 ### 只有真机和审核才会暴露的事

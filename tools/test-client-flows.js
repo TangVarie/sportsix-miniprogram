@@ -13,9 +13,9 @@ const record = (id, extra) => Object.assign({ id, type: '赛事', title: '活动
 function session(options) {
   const o = Object.assign({ member: null, events: [], past: [], history: [] }, options);
   const calls = [];
-  const handlers = {};
+  const handlers = Object.assign({}, o.handlers);
   const env = createEnv({
-    storage: o.member ? { sx_member: o.member } : {},
+    storage: Object.assign(o.member ? { sx_member: o.member } : {}, o.storage),
     wx: { cloud: {
       init() {},
       callFunction({ data }) {
@@ -740,7 +740,67 @@ async function newsAlongFlow() {
   page6.onUnload();
 }
 
+/** 后台「文字和图片」改过的：先用本机缓存，同步到云端的改动后首页、产品页当场换上；原文对不上的改动不用 */
+async function contentOverridesFlow() {
+  const home = require(path.join(ROOT, '../reference/content/home.json'));
+  const products = require(path.join(ROOT, '../reference/content/products.json'));
+  const PACK = 'assets/product/energy-gel-grape-v2.png';
+  let content = {
+    version: 3,
+    texts: [
+      { key: 'home.hero.headline.0', text: '云端的字', base: home.hero.headline[0] },
+      { key: 'products.energyGel.tag', text: '云端的标签', base: products.energyGel.tag }
+    ],
+    images: []
+  };
+  let release;
+  // 同步先挂着：首页在同步完成前就显示出来
+  const bootstrap = () => new Promise((r) => { release = () => r({ member: null, plan: null, reminders: [], signups: [], news: false, notice: null, inbox: [], content: content }); });
+  const s = session({
+    handlers: { bootstrap: bootstrap },
+    storage: { sx_content: {
+      texts: [
+        { key: 'home.hero.headline.0', text: '缓存里的字', base: home.hero.headline[0] },
+        { key: 'home.hero.headline.1', text: '旧原文上的改动', base: '发版前的原文' }
+      ],
+      images: [{ path: PACK, file: 'assets/custom/abc.png' }, { path: 'assets/product/x.png', file: '../../evil.png' }]
+    } }
+  });
+  const page = s.env.openPage('pages/home/index');
+  eq(page.data.hero.headline, ['缓存里的字', home.hero.headline[1]], '先用本机缓存里的改动；原文后来改了的那条不用');
+  ok(page.data.picks.some((x) => /\/assets\/custom\/abc\.png$/.test(x.image)), '换过的图用新图的路径，前缀不变');
+  ok(s.env.renderHtml().includes('缓存里的字'), '页面上显示改过的字');
+  ok(!JSON.stringify(page.data).includes('evil'), '不在 assets/custom/ 下的路径不认');
+
+  await tick();
+  release();
+  await tick();
+  eq(page.data.hero.headline[0], '云端的字', '同步到了：首页当场换上');
+  ok(page.data.picks.every((x) => x.image.indexOf('/assets/custom/') < 0 && /energy-gel/.test(x.image)), '云端已经恢复原图：换回原图');
+  eq(page.data.stats.map((x) => x.shown), home.stats.map((x) => x.value), '重摆后三个数字直接显示数完的值');
+  eq(s.env.wx.getStorageSync('sx_content').texts.length, 2, '云端的改动存进本机，下次打开先用');
+  page.onUnload();
+
+  const product = s.env.openPage('pages/product/index', { id: 'energy-gel' });
+  eq(product.data.p.tag, '云端的标签', '之后打开的页面直接是改过的字');
+  content = { version: 4, texts: [], images: [{ path: PACK, file: 'assets/custom/def.jpg' }] };
+  s.handlers.bootstrap = () => ({ member: null, plan: null, reminders: [], signups: [], news: false, notice: null, inbox: [], content: content });
+  product.onFlavor({ currentTarget: { dataset: { key: product.data.p.flavors[1].key } } });
+  const flavor = product.data.flavor;
+  await require(path.join(ROOT, 'utils/store.js')).sync();
+  eq(product.data.p.tag, products.energyGel.tag, '后台恢复原文：产品页当场换回原文');
+  eq(product.data.flavor, flavor, '重摆时选中的口味不变');
+  ok(JSON.stringify(product.data.packs).indexOf('assets/custom/def.jpg') >= 0, '产品页的包装图换成新图');
+
+  // 云函数还是旧版、没带 content：什么也不动
+  s.handlers.bootstrap = () => ({ member: null, plan: null, reminders: [], signups: [], news: false, notice: null, inbox: [] });
+  await require(path.join(ROOT, 'utils/store.js')).sync();
+  eq(s.env.wx.getStorageSync('sx_content').images, [{ path: PACK, file: 'assets/custom/def.jpg' }], '没带 content 时本机的改动留着');
+  product.onUnload();
+}
+
 (async () => {
+  await contentOverridesFlow();
   await newsAlongFlow();
   await giftsFlow();
   await calendarFlow();

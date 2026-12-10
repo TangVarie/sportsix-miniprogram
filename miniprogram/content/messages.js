@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/messages.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('messages', {
   "_note": "操作结果的提示语。设计稿和交接文案里没有这些，是开发时按最平实的说法定的，可以直接在这里改，改完运行 npm run content。",
   "plan": {
     "saved": "已保存到我的",
@@ -66,4 +66,4 @@ module.exports = {
     "not_found": "活动已下线",
     "network": "网络异常，请稍后再试"
   }
-};
+});

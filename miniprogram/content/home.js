@@ -1,5 +1,5 @@
 // 由 tools/sync-content.js 从 reference/content/home.json 生成，不要手改。
-module.exports = {
+module.exports = require('../utils/overrides.js').apply('home', {
   "_note": "首页从上到下的模块与文案。英文小标签（eyebrow）是设计加的装饰，可保留可去掉。标 confirm 的条目上线前需要品牌方确认。",
   "hero": {
     "logo": "assets/logo/sportsix-wordmark-white.svg",
@@ -85,4 +85,4 @@ module.exports = {
     "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
   },
   "memberCta": { "title": "成为 SPORTSIX 会员", "body": "优先报名 · 试用装 · 积分 · 抽奖", "button": "立即加入", "to": "join" }
-};
+});

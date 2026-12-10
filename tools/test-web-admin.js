@@ -1184,6 +1184,94 @@ function makeXlsx(files) {
     ok(await page.isHidden('#gf-codes-panel'), '同一个码的礼品没有加码那一块');
     await shot('gifts');
 
+    // ----- 文字和图片：搜字、改字、方括号检查、两个人同时改、恢复原文、换图 -----
+    // 原图从云存储读：测试里用仓库里的 assets/ 代替
+    await page.route('https://636c-*/**', (route) => {
+      const file = path.resolve(__dirname, '..', decodeURIComponent(new URL(route.request().url()).pathname.slice(1)));
+      if (fs.existsSync(file)) route.fulfill({ body: fs.readFileSync(file) }); else route.fulfill({ status: 404, body: '' });
+    });
+    const HEAD = 'home.hero.headline.0';
+    const contentDoc = () => (cloud.state.data.settings || []).find((d) => d._id === 'content');
+    await page.click('[data-tab="content"]');
+    await page.waitForSelector('#ct-rows tr');
+    await page.fill('#ct-q', '缓释供能');
+    await page.waitForFunction(() => document.querySelectorAll('#ct-rows tr').length === 1);
+    eq(await page.textContent('#ct-rows tr .ct-where'), '首页 · 首屏待品牌方确认', '搜到首屏主句，标着在哪、待品牌方确认');
+    await page.click('#ct-rows tr [data-op="edit"]');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'ct-edit'), '点「改」光标落在输入框里');
+    await page.fill('#ct-edit', '平稳供能');
+    await page.click('#ct-rows [data-op="save"]');
+    await expectToast('保存好了，用户下次打开小程序就能看到', '改字');
+    eq(contentDoc().texts.map((t) => [t.key, t.text]), [[HEAD, '平稳供能']], '云端存上了');
+    eq((await as('user-b', 'bootstrap')).data.content.texts.map((t) => t.text), ['平稳供能'], '小程序打开时拿到');
+    await page.fill('#ct-q', '平稳供能');
+    await page.waitForFunction(() => document.querySelector('#ct-rows tr .chip--on'));
+    ok((await page.textContent('#ct-rows tr .ct-text')).indexOf('原文：缓释供能') > 0, '改过的标「已改」，下面写着原文');
+    // 方括号要原样留着
+    const onlyRow = (key) => page.waitForFunction((k) => { const rows = document.querySelectorAll('#ct-rows tr'); return rows.length === 1 && rows[0].getAttribute('data-key') === k; }, key);
+    await page.fill('#ct-q', '报名需要 [积分]');
+    await onlyRow('events.detail.signupNote.cost');
+    await page.click('#ct-rows tr [data-op="edit"]');
+    await page.fill('#ct-edit', '报名需要积分');
+    await page.click('#ct-rows [data-op="save"]');
+    await page.waitForFunction(() => document.getElementById('ct-edit-error').textContent.length > 0);
+    ok((await page.textContent('#ct-edit-error')).indexOf('方括号要原样留着：[积分]') === 0, '删了方括号当场提示');
+    await page.click('#ct-rows [data-op="cancel"]');
+    // 别人刚改过：不盖掉，重新读取
+    await as('user-a', 'adminSaveText', { key: HEAD, text: '别人改的', prev: '平稳供能' });
+    await page.fill('#ct-q', '缓释供能');
+    await onlyRow(HEAD);
+    await page.click('#ct-rows tr [data-op="edit"]');
+    await page.fill('#ct-edit', '第三版');
+    await page.press('#ct-edit', 'Enter');
+    await expectToast('别人刚改过这一句，已经重新读取，请再看一下', '两个人同时改');
+    await page.waitForFunction(() => document.querySelector('#ct-rows tr .ct-text').textContent.indexOf('别人改的') === 0);
+    eq(contentDoc().texts[0].text, '别人改的', '没有盖掉别人改的');
+    // 只看改过的
+    await page.fill('#ct-q', '');
+    await page.selectOption('#ct-filter', 'changed');
+    await page.waitForFunction(() => document.querySelectorAll('#ct-rows tr').length === 1);
+    ok(true, '「改过的」只列改过的那一句');
+    await shot('content-texts');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#ct-rows tr [data-op="reset"]');
+    await expectToast('改回原文了', '恢复原文');
+    eq(contentDoc().texts, [], '恢复后云端这条没了');
+    await page.waitForSelector('#ct-empty:not([hidden])');
+    await page.selectOption('#ct-filter', '');
+    // 换图：产品图换一张同比例的 PNG，原样传上去
+    await page.click('#ct-mode [data-mode="images"]');
+    const GRAPE = 'assets/product/energy-gel-grape-v2.png';
+    const card = '[data-path="' + GRAPE + '"]';
+    await page.waitForSelector(card);
+    const peach = fs.readFileSync(path.resolve(__dirname, '../assets/product/energy-gel-peach-v2.png'));
+    let [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(card + ' [data-op="pick"]')]);
+    await chooser.setFiles({ name: 'pack.png', mimeType: 'image/png', buffer: peach });
+    await page.waitForFunction((c) => document.querySelector(c).textContent.indexOf('还没保存') >= 0, card);
+    eq(await page.$$eval(card + ' .hint--bad', (n) => n.length), 0, '同比例的 PNG 没有提醒');
+    await page.click(card + ' [data-op="save"]');
+    await expectToast('换好了，用户下次打开小程序就能看到', '换图');
+    const swapped = contentDoc().images[0];
+    ok(swapped.path === GRAPE && /^assets\/custom\/[0-9a-f]{24}\.png$/.test(swapped.file), '云端记下新图');
+    ok(Buffer.compare(cloud.state.files['cloud://mock-env/' + swapped.file], peach) === 0, '没压过的图原样传上去');
+    await page.waitForFunction((c) => document.querySelector(c).textContent.indexOf('现在用的这张') >= 0, card);
+    // 比例不一样、不是透明底的照片：重新压成 PNG，并提醒
+    [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(card + ' [data-op="pick"]')]);
+    await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.resolve(__dirname, '../assets/photos/web/trail-sunset.jpg')) });
+    await page.waitForFunction((c) => document.querySelector(c).textContent.indexOf('还没保存') >= 0, card);
+    const warns = await page.$$eval(card + ' .hint--bad', (n) => n.map((x) => x.textContent));
+    ok(warns.some((w) => w.indexOf('比例和原图不一样') === 0) && warns.some((w) => w.indexOf('透明底') > 0), '比例不对、不是透明底：提醒');
+    ok(await page.$eval(card + ' img[alt="换成这张"]', (im) => im.src.indexOf('data:image/png;base64,') === 0), '照片换到产品图上，存成 PNG');
+    await shot('content-images');
+    await page.click(card + ' [data-op="cancel"]');
+    await page.waitForFunction((c) => document.querySelector(c).textContent.indexOf('还没保存') < 0, card);
+    eq(contentDoc().images[0].file, swapped.file, '取消了就没换');
+    page.once('dialog', (d) => d.accept());
+    await page.click(card + ' [data-op="reset"]');
+    await expectToast('换回原图了', '恢复原图');
+    eq(contentDoc().images, [], '恢复后云端这条没了');
+    await page.click('#ct-mode [data-mode="texts"]');
+
     // ----- 退出登录 -----
     await page.click('#logout');
     await page.waitForSelector('#view-login:not([hidden])');
