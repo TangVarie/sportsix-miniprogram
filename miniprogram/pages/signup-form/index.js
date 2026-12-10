@@ -12,6 +12,7 @@ const toast = (title) => wx.showToast({ title: title, icon: 'none' });
 // 报名结果的提示和活动详情一致（content/messages），报名表自己的几种在 signup-form
 // 报名结果的提示（content/messages）。用的时候现取：后台改过的字可能在页面加载之后才到。没配云环境按网络异常提示
 const signupToast = (code) => (code === 'no_backend' ? messages.signup.network : messages.signup[code]);
+const overrides = require('../../utils/overrides.js');
 const errorText = (e) => copy.errors[e && e.code] || signupToast(e && e.code) || copy.errors.network;
 
 /**
@@ -43,11 +44,17 @@ Page({
     this.toneAt = headerTone(132);
     // 页面上是个人信息，不让转发
     try { wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) { /* 旧基础库忽略 */ }
+    // 后台改的字（标题、输入框里的提示）在页面开着时才到：当场换上，已经填的内容不动
+    this.offContent = overrides.onChange(() => {
+      this.setData({ copy: copy, clientCopy: clientCopy });
+      if (this.fields) this.render();
+    });
     this.load();
   },
 
   onUnload() {
     this.disposed = true;
+    if (this.offContent) this.offContent();
   },
 
   /** 万一触发了转发，转出去的是活动详情 */

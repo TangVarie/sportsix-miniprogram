@@ -4,6 +4,7 @@ const store = require('../../utils/store.js');
 const copy = require('../../content/interact.js');
 const clientCopy = require('../../content/client-state.js');
 const pendingAction = require('../../utils/pending-action.js');
+const overrides = require('../../utils/overrides.js');
 const { baseData, go, navTone, headerTone, shareCard, tick, TABS } = require('../../utils/page.js');
 
 const toast = (title) => wx.showToast({ title: title, icon: 'none' });
@@ -72,6 +73,20 @@ Page({
     this.id = query.id || (query.scene ? decodeURIComponent(query.scene) : '');
     // 头部是深色的，滚过去之后状态栏换成黑字
     this.toneAt = headerTone(560);
+    // 扫码进来时页面常在同步完成前就开着：后台改的字到了当场换上
+    this.offContent = overrides.onChange(() => this.refreshCopy());
+  },
+
+  /**
+   * 换上后台改过的字。转盘只换「谢谢参与」那几格的字，格子的个数、顺序和转到的角度不动，正在转也不受影响
+   */
+  refreshCopy() {
+    const patch = { copy: copy, clientCopy: clientCopy, blockedCopy: this.data.blocked ? copy.blocked[this.data.blocked] || null : null };
+    if (this.mineRaw) patch.mine = mineView(this.mineRaw);
+    const relabel = (list, field) => list.map((x) => (x.thanks ? Object.assign({}, x, { [field]: copy.wheel.thanks }) : x));
+    if (this.segments) this.segments = relabel(this.segments, 'label');
+    if (this.data.wheel) patch['wheel.labels'] = relabel(this.data.wheel.labels, 'text');
+    this.setData(patch);
   },
 
   onShow() {
@@ -82,6 +97,7 @@ Page({
   onUnload() {
     this.disposed = true;
     clearTimeout(this.timer);
+    if (this.offContent) this.offContent();
   },
 
   onShareAppMessage() {
@@ -116,6 +132,7 @@ Page({
         if (item.title) wx.setNavigationBarTitle({ title: item.title });
         const segments = item.kind === 'wheel' ? interact.segments(item.prizes, copy.wheel.thanks, item.full) : [];
         this.segments = segments;
+        this.mineRaw = d.mine;
         this.setData({
           loading: false, error: '',
           item: item,
@@ -184,6 +201,7 @@ Page({
         this.setData({ rotation: rotation });
         this.timer = setTimeout(() => {
           if (this.disposed) return;
+          this.mineRaw = d.mine;
           this.setData({ spinning: false, mine: mineView(d.mine) });
           this.showResult(d.result, d.mine);
         }, SPIN_MS);

@@ -815,10 +815,10 @@ async function contentEverywhereFlow() {
   };
   const event = record('c', { form: FORM, image: 'assets/photos/web/mountain-ridge.jpg' });
   const TABS = ['pages/home/index', 'pages/fuel/index', 'pages/events/index', 'pages/me/index'];
-  const PAGES = TABS.map((r) => [r]).concat([
+  const ALL_PAGES = TABS.map((r) => [r]).concat([
     ['pages/product/index', { id: 'energy-gel' }], ['pages/product/index', { id: 'energy-gel-pro' }],
     ['pages/event-detail/index', { id: 'c' }], ['pages/signup-form/index', { id: 'c' }],
-    ['pages/points/index'], ['pages/gifts/index'], ['pages/interact/index', { scene: 'w1' }], ['pages/doc/index', { type: 'privacy' }]
+    ['pages/points/index', null, true], ['pages/gifts/index', null, true], ['pages/interact/index', { scene: 'w1' }], ['pages/doc/index', { type: 'privacy' }]
   ]);
   const COMPONENTS = [
     ['components/product-compare/index', { current: 'energy-gel' }], ['components/dual-carb/index', { short: true }],
@@ -840,7 +840,8 @@ async function contentEverywhereFlow() {
       member: member,
       events: [event],
       past: [{ name: '往期赛事', year: '2025', image: '', home: true }],
-      storage: late ? {} : { sx_content: { texts: content.texts, images: content.images } },
+      // 两种情况下手机上都已经存着自己的报名（老会员），只有后台改的字和图是早到还是晚到的区别
+      storage: Object.assign(member ? { sx_signups: ['c'] } : {}, late ? {} : { sx_content: { texts: content.texts, images: content.images } }),
       handlers: {
         // 第一次同步挂着，放行以后（同步期间有写入时会重取）直接返回
         bootstrap: late ? () => (release === true ? boot() : new Promise((r) => { release = () => { release = true; r(boot()); }; })) : boot,
@@ -862,6 +863,8 @@ async function contentEverywhereFlow() {
 
   for (const member of [null, { nickname: '会员', points: 500, memberNo: '100001', createdAt: Date.now() }]) {
     const who = member ? '会员' : '没加入的人';
+    // 积分、礼品页只给会员看（没加入的人一进来就被带去加入页）
+    const PAGES = ALL_PAGES.filter((r) => member || !r[2]);
     // 本机早就缓存了改动：这是该有的样子
     const cached = scenario(false, member);
     await tick();
@@ -873,38 +876,36 @@ async function contentEverywhereFlow() {
     }
     const wantComp = COMPONENTS.map((c) => JSON.stringify(cached.s.env.component(c[0], c[1]).data));
 
-    // 改动在页面、组件加载之后才到
+    // 改动在页面、组件加载之后才到：所有页面都先开着（扫码、点转发卡片直接进来的页面，同步完成前就在屏幕上），
+    // 改动到了以后不切页面、不重新 onShow，直接看它们现在摆的样子
     const late = scenario(true, member);
-    const tabs = {};
-    for (const r of PAGES) {
-      const { page } = await render(late.s.env, r[0], r[1]);
-      if (TABS.indexOf(r[0]) >= 0) tabs[r[0]] = page; else if (page.onUnload) page.onUnload();
-    }
+    const open = [];
+    for (const r of PAGES) open.push((await render(late.s.env, r[0], r[1])).page);
     const comps = COMPONENTS.map((c) => late.s.env.component(c[0], c[1]));
     await tick();
     late.release();
     await tick();
-    for (const r of PAGES) {
-      let html;
-      if (tabs[r[0]]) {
-        // 底部导航页切走再切回来：还是原来那个页面实例
-        late.s.env.showPage(tabs[r[0]]);
-        await tick();
-        settle(tabs[r[0]]);
-        html = body(late.s.env);
-      } else {
-        const got = await render(late.s.env, r[0], r[1]);
-        html = got.html;
-        if (got.page.onUnload) got.page.onUnload();
-      }
+    for (let k = 0; k < PAGES.length; k++) {
+      const r = PAGES[k];
+      const page = open[k];
+      Object.assign(late.s.env, { page: page, pages: [page], tabBar: page.__tabBar });
+      settle(page);
+      const html = body(late.s.env);
       const i = firstDiff(html, want[label(r)]);
-      ok(html === want[label(r)], who + '：' + label(r) + ' 加载后才到的改动没换上\n  该是：' + want[label(r)].slice(Math.max(0, i - 80), i + 80) + '\n  实际：' + html.slice(Math.max(0, i - 80), i + 80));
+      ok(html === want[label(r)], who + '：开着的 ' + label(r) + ' 没换上加载后才到的改动\n  该是：' + want[label(r)].slice(Math.max(0, i - 80), i + 80) + '\n  实际：' + html.slice(Math.max(0, i - 80), i + 80));
+    }
+    // 之后再打开的页面（非底部导航页每次进来是新的实例）也是新的
+    for (const r of PAGES) {
+      if (TABS.indexOf(r[0]) >= 0) continue;
+      const got = await render(late.s.env, r[0], r[1]);
+      ok(got.html === want[label(r)], who + '：之后打开的 ' + label(r) + ' 是新的');
+      if (got.page.onUnload) got.page.onUnload();
     }
     COMPONENTS.forEach((c, i) => {
       eq(JSON.stringify(comps[i].data), wantComp[i], who + '：已经摆出来的 ' + c[0] + ' 当场换上');
       eq(JSON.stringify(late.s.env.component(c[0], c[1]).data), wantComp[i], who + '：之后新摆的 ' + c[0] + ' 也是新的');
     });
-    Object.keys(tabs).forEach((k) => { if (tabs[k].onUnload) tabs[k].onUnload(); });
+    open.forEach((page) => { if (page.onUnload) page.onUnload(); });
   }
 }
 
@@ -927,6 +928,22 @@ async function contentLookups() {
   // 首页的双碳脚注去掉「食用…」那一句，和设计稿首页一致
   const short = s.env.component('components/dual-carb/index', { short: true }).data.shortFootnote;
   ok(short.indexOf('食用') < 0 && short.indexOf('曲线为示意。数据参考自') > 0, '首页的双碳脚注不含「食用」那一句');
+  // 转盘正在转的时候改动到了：只换「谢谢参与」那几格的字，格子和转到的角度不动
+  const interactJson = require(path.join(ROOT, '../reference/content/interact.json'));
+  s.handlers.interaction = () => ({ interaction: { id: 'w1', kind: 'wheel', title: '幸运大转盘', note: '', eventId: '', audience: 'all', open: true, tries: 2, prizes: [{ id: 'p1', name: '帽子' }] },
+    blocked: '', mine: { used: 0, tries: 2, left: 2, results: [] } });
+  s.handlers.draw = () => ({ result: { n: 1, win: false }, mine: { used: 1, tries: 2, left: 1, results: [{ n: 1, win: false, at: Date.now() }] } });
+  const wheel = s.env.openPage('pages/interact/index', { id: 'w1' });
+  await tick();
+  wheel.onDraw();
+  await tick();
+  const spun = { rotation: wheel.data.rotation, keys: wheel.data.wheel.labels.map((l) => l.key), background: wheel.data.wheel.background };
+  ok(wheel.data.spinning && spun.rotation !== 0, '转盘在转');
+  require(path.join(ROOT, 'utils/overrides.js')).update({ texts: [{ key: 'interact.wheel.thanks', text: '下次好运', base: interactJson.wheel.thanks }], images: [] });
+  eq([wheel.data.rotation, wheel.data.wheel.labels.map((l) => l.key), wheel.data.wheel.background, wheel.data.spinning], [spun.rotation, spun.keys, spun.background, true], '转着的时候换字，格子和角度不动');
+  ok(wheel.data.wheel.labels.filter((l) => l.thanks).every((l) => l.text === '下次好运') && wheel.data.wheel.labels.some((l) => l.thanks), '「谢谢参与」那几格换成改过的字');
+  wheel.onUnload();
+
   const catalog = require(path.join(ROOT, '../cloudfunctions/api/content-catalog.json'));
   ok(!catalog.texts.some((t) => t.key === 'member.join.agreement'), '协议那句话（书名号里的字是代码认的）不在后台改');
   ok(!catalog.texts.some((t) => /(^|\.)_/.test(t.key) || t.key === 'home.dualCarb.note'), '写给开发看的说明不在后台改');

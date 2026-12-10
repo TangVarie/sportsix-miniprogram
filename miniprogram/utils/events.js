@@ -14,6 +14,7 @@ const store = require('./store.js');
 const format = require('./format.js');
 const { withAssets } = require('./assets.js');
 const messages = require('../content/messages.js');
+const overrides = require('./overrides.js');
 
 const toast = (title) => wx.showToast({ title: title, icon: 'none' });
 
@@ -243,6 +244,14 @@ function setSignupForm(eventId, value) {
 }
 
 function getMyEvents() { return mine.slice(); }
+
+// 后台改的字和图（活动卡片的默认配图、标签这些来自 content）在活动读回来之后才到：
+// 已经整理好的详情和「我的活动」按原始记录重新整理一遍，再通知页面重画
+overrides.onChange(() => {
+  Object.keys(details).forEach((id) => { if (details[id]) details[id] = fromCloud(details[id].raw); });
+  mine = mine.map((r) => (r.event ? Object.assign({}, r, { event: fromCloud(r.event.raw) }) : r));
+  emit();
+});
 /** cursor 留空从第一页重新加载；翻页时保留已有记录，删除活动也保留本人记录。 */
 function fetchMyEvents(cursor) {
   if (!cloud.enabled()) return Promise.resolve({ records: getMyEvents(), nextCursor: null });
