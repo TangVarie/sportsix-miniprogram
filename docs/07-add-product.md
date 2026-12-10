@@ -68,7 +68,7 @@ lineup 里每一条：
 
 **焕能凝胶**（`boosterGel`，已上线）：首屏一支吸嘴袋；中段是资料的 POINT.01 到 POINT.04，都用四格 `grid`；「使用建议」的四种情况放在场景推荐（只有一句，没有说明，组件不摆空的说明）；食用方法用 `steps`。资料里没有问答，没放 `qa`。
 
-**电解质冲饮粉**（`hydrationMix`，还没放进产品线）：和 CLEAR SHOT 电解质活力饮不是同一款（冲饮粉是 3g 粉末、蜜桃味，CLEAR SHOT 是 20mL 液体、西柚味）。文案已写好，缺透明底的包装图，聊天里的详情长图用不了。图到了：
+**电解质冲饮粉**（`hydrationMix`，还没放进产品线）：和 CLEAR SHOT 电解质活力饮不是同一款（冲饮粉是 3g 粉末、蜜桃味，CLEAR SHOT 是 20mL 液体、西柚味）。项目方确认是新加的一款，不替换 CLEAR SHOT。文案已写好，配料照资料的原材料表放在营养成分表下面。缺透明底的包装图，聊天里发的图存不成文件。图到了：
 
 1. 图放到 `assets/product/hydration-mix.png`（透明底 PNG，和这个目录里别的包装图一样高 900px）。
 2. `hydrationMix.image` 填 `assets/product/hydration-mix.png`。
@@ -77,7 +77,7 @@ lineup 里每一条：
 5. 按上面第 6 步看样子，首屏长条的位置在 `.pd-hero__pack--hydration-mix`（名字 6 个字，左边的字已经放宽到一行摆得下）。
 6. 按第 7 步发布，另外 `npm run cdn` 把新图传到云存储。
 
-**CLEAR SHOT**（`clearShot`）：还是方括号占位，`detail` 是 `false`。等品牌方给：
+**CLEAR SHOT**（`clearShot`）：电解质活力饮，项目方说 2026-12-10 还没开卖，先留在产品线上不能点开。还是方括号占位，`detail` 是 `false`。开卖前等品牌方给：
 
 1. 正式中文全称和简称。
 2. 首屏的标签、两行标题、特点标签、口味。
