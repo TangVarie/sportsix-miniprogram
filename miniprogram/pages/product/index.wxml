@@ -1,19 +1,26 @@
 <!--
-  产品详情：一个页面按 id 渲染两款，内容全部来自 content/products.js。
-  两款共用骨架：首屏 → 四个数字 → 直白卖点 → 各自的成分与原理 → 场景推荐 → 食用方法 → 营养成分表 → 速选对比 → 成为会员。
-  各款特有的分区放在同目录的 gel-*.wxml / pro-*.wxml 里，用 include 引入。
+  产品详情：一个页面按 id 渲染产品目录（utils/catalog.js）里能点开的每一款，内容全部来自 content/products.js。
+  共用骨架：首屏 → 四个数字 → 直白卖点 → 成分与原理 → 场景推荐 → 食用方法 → 营养成分表 → 速选对比 → 购买 → 成为会员。
+  「成分与原理」和「食用方法」由各款 sections 里的模块拼成，每块按 type（没写的用 key）调用 sections/ 里同名的 template：
+  common.wxml 是通用模块（四格、食用步骤、问答），basic.wxml、pro.wxml 是两款能量胶专用的图表。
+  首屏两种：有 flavors（多个口味）的是两支包装前后摆、可以切换口味；没有的是一支包装加弧线。
 -->
+<import src="sections/common.wxml" />
+<import src="sections/basic.wxml" />
+<import src="sections/pro.wxml" />
 <view class="page pd-page" style="--sx-safe-top: {{safeTop}}px">
 
   <!-- 首屏 -->
   <view class="pd-hero sx-grid-bg js-dark sx-in">
-    <block wx:if="{{isPro}}">
-      <text class="pd-hero__ghost sx-num">{{nameEn}}</text>
+    <!-- 一支包装：款名里有英文的（能量胶PRO）后面压一个镂空的大字 -->
+    <block wx:if="{{!packs}}">
+      <text wx:if="{{nameEn}}" class="pd-hero__ghost sx-num">{{nameEn}}</text>
       <image class="pd-hero__arc-img" src="{{heroArc}}" />
-      <view class="pd-hero__pack pd-hero__pack--pro sx-float">
-        <image class="pd-hero__img pd-hero__img--pro sx-img-fade {{loaded.heroPro ? '' : 'sx-img-wait'}}" data-img="heroPro" bindload="onImgLoad" binderror="onImgLoad" src="{{p.image}}" mode="heightFix" />
+      <view class="pd-hero__pack pd-hero__pack--single pd-hero__pack--{{id}} sx-float">
+        <image class="pd-hero__img pd-hero__img--single pd-hero__img--{{id}} sx-img-fade {{loaded.heroSingle ? '' : 'sx-img-wait'}}" data-img="heroSingle" bindload="onImgLoad" binderror="onImgLoad" src="{{p.image}}" mode="heightFix" />
       </view>
     </block>
+    <!-- 多个口味：两支包装前后摆 -->
     <block wx:else>
       <!-- 细线和弧线：assets/graphics 里没有这一款的文件，用 view 画（clip-path 多边形） -->
       <view class="pd-hero__gfx">
@@ -38,15 +45,15 @@
       <text>介绍</text>
     </view>
 
-    <view class="pd-hero__text {{isPro ? 'pd-hero__text--pro' : ''}}">
+    <view class="pd-hero__text {{packs ? '' : 'pd-hero__text--single'}}">
       <text class="pd-hero__tag sx-slant sx-rise">{{p.tag}}</text>
       <view class="pd-hero__h1 sx-rise" style="animation-delay: .1s">{{nameCn}}<text wx:if="{{nameEn}}" class="pd-hero__en sx-num">{{nameEn}}</text></view>
       <view class="pd-hero__lead sx-rise" style="animation-delay: .2s">
         <view wx:for="{{p.headline}}" wx:key="*this">{{item}}</view>
       </view>
-      <view wx:if="{{isPro}}" class="pd-chips sx-rise" style="animation-delay: .3s">
+      <view wx:if="{{!packs}}" class="pd-chips sx-rise" style="animation-delay: .3s">
         <text wx:for="{{p.chips}}" wx:key="*this" class="pd-chip">{{item}}</text>
-        <text class="pd-chip pd-chip--line">{{p.flavor}}</text>
+        <text wx:if="{{p.flavor}}" class="pd-chip pd-chip--line">{{p.flavor}}</text>
       </view>
       <view wx:else class="pd-flavors sx-rise" style="animation-delay: .3s">
         <view wx:for="{{p.flavors}}" wx:key="key" class="pd-flavor sx-pressable {{flavor === item.key ? 'pd-flavor--on' : ''}}" hover-class="sx-press" data-key="{{item.key}}" bindtap="onFlavor">{{item.label}}</view>
@@ -68,16 +75,18 @@
   <!-- 直白卖点 -->
   <product-key-points id="rv-keyPoints" shown="{{seen.keyPoints}}" title="{{p.positioning}}" points="{{p.keyPoints}}" />
 
-  <!-- 各自的成分与原理 -->
-  <block wx:if="{{isPro}}"><include src="pro-sections.wxml" /></block>
-  <block wx:else><include src="gel-sections.wxml" /></block>
+  <!-- 成分与原理：sections 里食用方法之前的各块 -->
+  <block wx:for="{{body}}" wx:key="key">
+    <template is="{{item.type}}" data="{{sec: item, seen: seen, loaded: loaded, packImage: packImage, qaOpen: qaOpen}}" />
+  </block>
 
   <!-- 场景推荐 -->
   <product-scenes id="rv-scenes" shown="{{seen.scenes}}" scenes="{{p.scenes}}" />
 
-  <!-- 食用方法 -->
-  <block wx:if="{{isPro}}"><include src="pro-howto.wxml" /></block>
-  <block wx:else><include src="gel-howto.wxml" /></block>
+  <!-- 食用方法：sections 里从第一块 howTo / steps / qa 起的各块 -->
+  <block wx:for="{{usage}}" wx:key="key">
+    <template is="{{item.type}}" data="{{sec: item, seen: seen, loaded: loaded, packImage: packImage, qaOpen: qaOpen}}" />
+  </block>
 
   <!-- 营养成分表 -->
   <view id="rv-nutrition" class="pd-nutri {{seen.nutrition ? 'sx-in' : 'sx-wait'}}">
@@ -96,8 +105,8 @@
     <view class="pd-foot pd-nutri__foot">{{p.nutrition.footnote}}</view>
   </view>
 
-  <!-- 产品速选对比 -->
-  <product-compare id="rv-compare" shown="{{seen.compare}}" current="{{id}}" cross-link="{{p.crossLink}}" bind:open="onOpenProduct" />
+  <!-- 产品速选对比：只在对比表里有的那几款（两款能量胶）上显示 -->
+  <product-compare wx:if="{{compare}}" id="rv-compare" shown="{{seen.compare}}" current="{{id}}" cross-link="{{p.crossLink}}" bind:open="onOpenProduct" />
 
   <!-- 购买渠道：一行入口，点了弹出店铺的小程序码 -->
   <shop-entry product="{{id}}" />

@@ -4,7 +4,9 @@
  *
  * 文字：
  * - 不收 admin.json（后台自己的字）和 legal.json（协议正文改了要走版本，不在后台改）；
- * - 不收 _note、_noteGuide 这类下划线开头的和 confirm、source，是写给开发看的说明，也不收 id、key、to、icon、style 这类给代码认的值；
+ * - 不收 _note、_noteGuide 这类下划线开头的和 confirm、source，是写给开发看的说明，也不收 id、key、to、icon、style 这类给代码认的值，
+ *   products 里的 type（产品详情的模块类型）也不收；
+ * - 不收还没上线的产品详情（products 里 lineup 的 detail 不是 true 的那几款，见 hiddenProducts）；
  * - 不收 events 的 types（代码拿它认活动类型）、upcoming（对照设计稿的示例卡片）、past（往期赛事在后台另有地方改）、
  *   shop 的 links（店铺链接）、home 的 dualCarb.note（开发说明）；
  * - 不收 member 的 join.agreement：书名号里的字是代码认的，《隐私政策》改了名字或者去掉书名号，点了就打不开对应的正文；
@@ -19,6 +21,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SKIP_FILES = ['admin.json', 'legal.json'];
 const SKIP_KEYS = ['_note', 'confirm', 'source', 'id', 'key', 'to', 'data', 'style', 'icon', 'kind', 'n', 'year'];
+/** 只在某个文件里给代码认的键：products 里各块的 type（产品详情按它挑模块）。events 的 type 是给人看的字，照收 */
+const SKIP_FILE_KEYS = { products: ['type'] };
 const SKIP_PATHS = ['events.types', 'events.upcoming', 'events.past', 'shop.links', 'home.races.cards', 'home.dualCarb.note', 'member.join.agreement'];
 const IMAGE_RE = /^assets\/(?:photos|product)\/|^assets\/video\/[^/]+\.(?:jpg|png)$/;
 
@@ -33,7 +37,7 @@ const SECTIONS = {
     hero: '首屏', stats: '三个数字', keywords: '三个词', fuelEntry: '补给计算入口', lineup: '产品线', dualCarb: '双碳',
     specs: '规格', certification: '认证', races: '赞助赛事', brand: '品牌', film: '品牌片', memberCta: '加入会员'
   },
-  products: { lineup: '产品线', compare: '两款对比', energyGel: '能量胶BASIC', energyGelPro: '能量胶PRO' },
+  products: { lineup: '产品线', compare: '两款对比', energyGel: '能量胶BASIC', energyGelPro: '能量胶PRO', boosterGel: '增效凝胶', clearShot: 'CLEAR SHOT' },
   events: { empty: '没有活动时', news: '新活动通知', detail: '活动详情' },
   member: { join: '加入页', me: '会员页', tabBar: '底部导航' },
   messages: {
@@ -61,17 +65,29 @@ function nameOf(o) {
   return '';
 }
 
+/**
+ * products 里还没上线的产品详情（lineup 里这一款的 detail 不是 true）：用户看不到，后台也不列，
+ * 免得运营去改一页还打不开的字。上线时把 detail 改成 true、重新 npm run content，就出现在后台了。
+ */
+function hiddenProducts(json) {
+  const open = {};
+  (json.lineup || []).forEach((st) => (st.products || []).forEach((p) => { open[p.id] = p.detail === true; }));
+  return Object.keys(json).filter((k) => json[k] && typeof json[k] === 'object' && !Array.isArray(json[k]) && typeof json[k].id === 'string' && open[json[k].id] !== true);
+}
+
 function walkFile(name, json, texts, images) {
+  const hidden = name === 'products' ? hiddenProducts(json) : [];
   const visit = (v, keys, chain, confirm) => {
     const key = keys[keys.length - 1];
     const dotted = name + '.' + keys.join('.');
     if (SKIP_PATHS.some((p) => dotted === p || dotted.indexOf(p + '.') === 0)) return;
+    if (keys.length && hidden.indexOf(keys[0]) >= 0) return;
     if (typeof v === 'string') {
       if (/^assets\//.test(v)) {
         if (IMAGE_RE.test(v)) images.push({ path: v, where: whereOf(name, keys, chain, '') });
         return;
       }
-      if (typeof key === 'string' && (SKIP_KEYS.indexOf(key) >= 0 || key.charAt(0) === '_')) return;
+      if (typeof key === 'string' && (SKIP_KEYS.indexOf(key) >= 0 || (SKIP_FILE_KEYS[name] || []).indexOf(key) >= 0 || key.charAt(0) === '_')) return;
       if (!v.trim() || /^\[[^\]]+\]$/.test(v) || /^[a-z0-9-]+\.json#/.test(v)) return;
       if (keys.some((k) => String(k).indexOf('.') >= 0)) throw new Error('content 的键里不能有点：' + dotted);
       const entry = { key: dotted, text: v, where: whereOf(name, keys, chain, v) };

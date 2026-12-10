@@ -1,5 +1,5 @@
 {
-  "_note": "文案取自 SPORTSIX 电商详情页、折页和《SPORTSIX产品介绍文档（教练版）》。keyPoints、scenes、compare 三块来自教练版文档：点名其他品牌的对比没有收录，绝对化和医疗化的用词改成了平实说法，功效说法照原文保留并标 confirm。标 confirm 的条目上线前需要品牌方确认。产品款名统一用「能量胶」「能量胶PRO」，不用颜色区分。",
+  "_note": "文案取自 SPORTSIX 电商详情页、折页和《SPORTSIX产品介绍文档（教练版）》。keyPoints、scenes、compare 三块来自教练版文档：点名其他品牌的对比没有收录，绝对化和医疗化的用词改成了平实说法，功效说法照原文保留并标 confirm。标 confirm 的条目上线前需要品牌方确认。产品款名统一用「能量胶」「能量胶PRO」，不用颜色区分。lineup 是全站的产品目录（miniprogram/utils/catalog.js）：首页产品线、首屏入口卡、跳转、详情页、购买入口都从这里读。每款的详情内容在本文件里，键名是 id 的驼峰写法（booster-gel → boosterGel）；detail 为 true 且有详情内容才能点开；pick 为 true 的放在首页首屏下面的入口卡上。加一款产品见 docs/07-add-product.md。",
   "lineup": [
     {
       "stage": "运动前", "stageEn": "BEFORE",
@@ -11,8 +11,8 @@
     {
       "stage": "运动中", "stageEn": "DURING",
       "products": [
-        { "id": "energy-gel", "name": "能量胶BASIC", "role": "赛中补给 · 青葡萄味 / 桃子味", "fact": "45mg 咖啡因 · 120 千卡", "image": "assets/product/energy-gel-grape-v2.png", "detail": true },
-        { "id": "energy-gel-pro", "name": "能量胶PRO", "role": "赛中补给 · 菠萝味", "fact": "0 咖啡因 · 85 千卡", "image": "assets/product/energy-gel-pro-pineapple-v2.png", "detail": true }
+        { "id": "energy-gel", "name": "能量胶BASIC", "role": "赛中补给 · 青葡萄味 / 桃子味", "fact": "45mg 咖啡因 · 120 千卡", "image": "assets/product/energy-gel-grape-v2.png", "detail": true, "pick": true },
+        { "id": "energy-gel-pro", "name": "能量胶PRO", "role": "赛中补给 · 菠萝味", "fact": "0 咖啡因 · 85 千卡", "image": "assets/product/energy-gel-pro-pineapple-v2.png", "detail": true, "pick": true }
       ]
     },
     {
@@ -228,7 +228,7 @@
         ]
       },
       {
-        "key": "lean", "eyebrow": "85 KCAL", "title": "85 千卡的精致补给", "sub": "拒绝无效填充，只留有效能量",
+        "key": "lean", "type": "grid", "eyebrow": "85 KCAL", "title": "85 千卡的精致补给", "sub": "拒绝无效填充，只留有效能量",
         "quad": [
           { "title": "21g 优质碳水", "body": "持久续航" },
           { "title": "8g 轻糖", "body": "减少身体负担" },
@@ -243,7 +243,7 @@
         "items": ["胶原蛋白", "脯氨酸", "丙氨酸", "谷氨酰胺", "支链氨基酸", "精氨酸"]
       },
       {
-        "key": "guide", "eyebrow": "RACE DAY", "title": "食用指南",
+        "key": "guide", "type": "steps", "eyebrow": "RACE DAY", "title": "食用指南",
         "banner": { "image": "assets/photos/web/marathon-aerial.jpg" },
         "steps": [
           { "when": "赛前 30 分钟", "what": "打底储备", "qty": "1 支" },
@@ -272,5 +272,157 @@
       "footnote": "规格：总重 270g（45g × 6 支）。食品类型：混合饮料。"
     },
     "crossLink": { "to": "energy-gel", "title": "能量胶BASIC", "sub": "45mg 咖啡因 · 青葡萄味 / 桃子味" }
+  },
+  "boosterGel": {
+    "_note": "还没上线：中文资料到之前，下面全是方括号占位。资料到了按占位填（文案只用品牌方给的原文），填完把 lineup 里这一款的 detail 改成 true，就能从首页产品线点进来。首屏是一支包装加弧线（和能量胶PRO 一样），有 chips 和 flavor 就显示成标签；中段用通用模块拼：grid 四格、steps 食用步骤（可以带 banner 照片）、qa 问答，写法见 miniprogram/pages/product/sections/common.wxml，哪块不要就删掉。scenes 不带 link（补给计算只算能量胶）。不在产品速选对比里。步骤见 docs/07-add-product.md。",
+    "confirm": "款名待品牌方定：产品线里写的是「增效凝胶」，项目方口头说的是「激活凝胶」。包装（韩文）上能看到：苹果味，60g，64 千卡，L-精氨酸 2g，牛磺酸 1g；只作核对用，不能直接当中文文案。「激活」「增效」这类功效说法要过合规",
+    "id": "booster-gel",
+    "name": "增效凝胶",
+    "tag": "[标签]",
+    "headline": ["[标题第一行]", "[标题第二行]"],
+    "chips": ["[特点一]", "[特点二]"],
+    "flavor": "[口味]",
+    "image": "assets/product/booster-gel.png",
+    "positioning": "[一句话定位]",
+    "keyPoints": {
+      "eyebrow": "KEY POINTS",
+      "items": [
+        {"n": "01", "title": "[卖点一]", "body": "[卖点一的说明]"},
+        {"n": "02", "title": "[卖点二]", "body": "[卖点二的说明]"},
+        {"n": "03", "title": "[卖点三]", "body": "[卖点三的说明]"}
+      ]
+    },
+    "scenes": {
+      "eyebrow": "SCENES",
+      "title": "场景推荐",
+      "items": [
+        {"title": "[场景一]", "body": "[场景一的说明]"},
+        {"title": "[场景二]", "body": "[场景二的说明]"},
+        {"title": "[场景三]", "body": "[场景三的说明]"}
+      ]
+    },
+    "facts": [
+      {"value": "[数字一]", "unit": "", "label": "[数字一的说明]"},
+      {"value": "[数字二]", "unit": "", "label": "[数字二的说明]"},
+      {"value": "[数字三]", "unit": "", "label": "[数字三的说明]"},
+      {"value": "[数字四]", "unit": "", "label": "[数字四的说明]"}
+    ],
+    "sections": [
+      {
+        "key": "points",
+        "type": "grid",
+        "eyebrow": "[英文小标签]",
+        "title": "[成分与原理的标题]",
+        "sub": "[一句说明]",
+        "quad": [
+          {"title": "[成分一]", "body": "[成分一的作用]"},
+          {"title": "[成分二]", "body": "[成分二的作用]"},
+          {"title": "[成分三]", "body": "[成分三的作用]"},
+          {"title": "[成分四]", "body": "[成分四的作用]"}
+        ]
+      },
+      {
+        "key": "usage",
+        "type": "steps",
+        "eyebrow": "[英文小标签]",
+        "title": "[食用方法的标题]",
+        "steps": [
+          {"when": "[什么时候一]", "what": "[做什么]", "qty": "[吃多少]"},
+          {"when": "[什么时候二]", "what": "[做什么]", "qty": "[吃多少]"}
+        ],
+        "note": "[食用方法的补充说明]"
+      },
+      {
+        "key": "qa",
+        "type": "qa",
+        "eyebrow": "Q&A",
+        "title": "[问答的标题]",
+        "items": [
+          {"n": "01", "q": "[问题一]", "a": "[回答一]"},
+          {"n": "02", "q": "[问题二]", "a": "[回答二]"}
+        ]
+      }
+    ],
+    "nutrition": {
+      "per": "[每份多少]",
+      "rows": [["[项目一]", "[含量]"], ["[项目二]", "[含量]"], ["[项目三]", "[含量]"]],
+      "footnote": "[规格、食品类型]"
+    }
+  },
+  "clearShot": {
+    "_note": "还没上线：中文资料到之前，下面全是方括号占位。资料到了按占位填（文案只用品牌方给的原文），填完把 lineup 里这一款的 detail 改成 true，就能从首页产品线点进来。首屏是一支包装加弧线（和能量胶PRO 一样），有 chips 和 flavor 就显示成标签；中段用通用模块拼：grid 四格、steps 食用步骤（可以带 banner 照片）、qa 问答，写法见 miniprogram/pages/product/sections/common.wxml，哪块不要就删掉。scenes 不带 link（补给计算只算能量胶）。不在产品速选对比里。步骤见 docs/07-add-product.md。",
+    "confirm": "中文全称和平时的简称待品牌方定。包装（韩文）上能看到：西柚味，20mL，30 千卡；只作核对用，不能直接当中文文案。电解质相关的功效说法要过合规。款名开头是英文，首屏大标题会折成几行，资料到了再按实际的名字调",
+    "id": "clear-shot",
+    "name": "CLEAR SHOT 电解质活力饮",
+    "tag": "[标签]",
+    "headline": ["[标题第一行]", "[标题第二行]"],
+    "chips": ["[特点一]", "[特点二]"],
+    "flavor": "[口味]",
+    "image": "assets/product/clear-shot.png",
+    "positioning": "[一句话定位]",
+    "keyPoints": {
+      "eyebrow": "KEY POINTS",
+      "items": [
+        {"n": "01", "title": "[卖点一]", "body": "[卖点一的说明]"},
+        {"n": "02", "title": "[卖点二]", "body": "[卖点二的说明]"},
+        {"n": "03", "title": "[卖点三]", "body": "[卖点三的说明]"}
+      ]
+    },
+    "scenes": {
+      "eyebrow": "SCENES",
+      "title": "场景推荐",
+      "items": [
+        {"title": "[场景一]", "body": "[场景一的说明]"},
+        {"title": "[场景二]", "body": "[场景二的说明]"},
+        {"title": "[场景三]", "body": "[场景三的说明]"}
+      ]
+    },
+    "facts": [
+      {"value": "[数字一]", "unit": "", "label": "[数字一的说明]"},
+      {"value": "[数字二]", "unit": "", "label": "[数字二的说明]"},
+      {"value": "[数字三]", "unit": "", "label": "[数字三的说明]"},
+      {"value": "[数字四]", "unit": "", "label": "[数字四的说明]"}
+    ],
+    "sections": [
+      {
+        "key": "points",
+        "type": "grid",
+        "eyebrow": "[英文小标签]",
+        "title": "[成分与原理的标题]",
+        "sub": "[一句说明]",
+        "quad": [
+          {"title": "[成分一]", "body": "[成分一的作用]"},
+          {"title": "[成分二]", "body": "[成分二的作用]"},
+          {"title": "[成分三]", "body": "[成分三的作用]"},
+          {"title": "[成分四]", "body": "[成分四的作用]"}
+        ]
+      },
+      {
+        "key": "usage",
+        "type": "steps",
+        "eyebrow": "[英文小标签]",
+        "title": "[食用方法的标题]",
+        "steps": [
+          {"when": "[什么时候一]", "what": "[做什么]", "qty": "[吃多少]"},
+          {"when": "[什么时候二]", "what": "[做什么]", "qty": "[吃多少]"}
+        ],
+        "note": "[食用方法的补充说明]"
+      },
+      {
+        "key": "qa",
+        "type": "qa",
+        "eyebrow": "Q&A",
+        "title": "[问答的标题]",
+        "items": [
+          {"n": "01", "q": "[问题一]", "a": "[回答一]"},
+          {"n": "02", "q": "[问题二]", "a": "[回答二]"}
+        ]
+      }
+    ],
+    "nutrition": {
+      "per": "[每份多少]",
+      "rows": [["[项目一]", "[含量]"], ["[项目二]", "[含量]"], ["[项目三]", "[含量]"]],
+      "footnote": "[规格、食品类型]"
+    }
   }
 }

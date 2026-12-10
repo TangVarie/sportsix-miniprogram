@@ -1,16 +1,18 @@
 const products = require('../../content/products.js');
+const catalog = require('../../utils/catalog.js');
 const { baseData, watchReveal, navTone, measureDarkZones, go, imgLoaded, shareCard } = require('../../utils/page.js');
 const { assetUrl, withAssets } = require('../../utils/assets.js');
 const pendingAction = require('../../utils/pending-action.js');
 const overrides = require('../../utils/overrides.js');
 
-const PRODUCTS = { 'energy-gel': products.energyGel, 'energy-gel-pro': products.energyGelPro };
+/** 参数里的 id 打不开（旧链接、还没上线的产品）时显示这一款 */
+const FALLBACK = 'energy-gel';
 
-/** 首屏以下各分区的进场顺序，对应 WXML 里的 id="rv-<key>" */
-const REVEAL = {
-  'energy-gel': ['facts', 'keyPoints', 'sources', 'dualCarb', 'density', 'caffeine', 'electrolytes', 'clean', 'scenes', 'howTo', 'nutrition', 'compare'],
-  'energy-gel-pro': ['facts', 'keyPoints', 'hbcd', 'release', 'taste', 'lean', 'ingredients', 'scenes', 'guide', 'qa', 'nutrition', 'compare']
-};
+/**
+ * 算「食用方法」的模块：sections 里从第一块这几种起，排在场景推荐后面，前面的是「成分与原理」。
+ * 模块的写法见 sections/*.wxml。
+ */
+const USAGE_TYPES = ['howTo', 'steps', 'qa'];
 
 /** 柱形图里最高一根柱子的高度：设计稿 144px */
 const BAR_MAX_RPX = 277;
@@ -27,11 +29,10 @@ function barLabel(label) {
   return m && m[1] ? [m[1], m[2]] : [label];
 }
 
-/** sections 数组 → 以 key 为名的对象，顺带算好图表要用的尺寸。文案不动。 */
+/** sections：每块带上 type（没写的用 key），顺带算好图表要用的尺寸。文案不动。 */
 function buildSections(list) {
-  const s = {};
-  list.forEach((sec) => {
-    const out = Object.assign({}, sec, { titleLines: lines(sec.title) });
+  return (list || []).map((sec) => {
+    const out = Object.assign({}, sec, { type: sec.type || sec.key, titleLines: lines(sec.title) });
     if (sec.key === 'density') {
       const max = maxOf(sec.bars);
       out.bars = sec.bars.map((b) => Object.assign({}, b, { height: Math.round((b.value / max) * BAR_MAX_RPX), labelLines: barLabel(b.label) }));
@@ -39,9 +40,8 @@ function buildSections(list) {
       const max = maxOf(sec.bars);
       out.bars = sec.bars.map((b) => Object.assign({}, b, { pct: pct(b.value, max) }));
     }
-    s[sec.key] = out;
+    return out;
   });
-  return s;
 }
 
 /** 首屏两支包装：选中的口味在前，另一支在后 */
@@ -52,24 +52,35 @@ function heroPacks(flavors, key) {
 }
 
 function build(id) {
-  const raw = PRODUCTS[id] || PRODUCTS['energy-gel'];
+  const raw = catalog.detail(id) || catalog.detail(FALLBACK);
   const p = withAssets(raw);
-  // 款名里的英文（PRO）单独套 Barlow
+  // 款名末尾的英文（PRO）单独套 Barlow
   const nameCn = p.name.replace(/[A-Za-z]+$/, '');
+  const sections = buildSections(p.sections);
+  let at = sections.findIndex((sec) => USAGE_TYPES.indexOf(sec.type) >= 0);
+  if (at < 0) at = sections.length;
+  // 速选对比是两款能量胶之间二选一，只在对比表里有的产品上显示
+  const compare = products.compare.columns.some((c) => c.id === p.id);
   const view = {
     id: p.id,
-    isPro: p.id === 'energy-gel-pro',
     p: p,
     nameCn: nameCn,
     nameEn: p.name.slice(nameCn.length),
-    s: buildSections(p.sections),
+    body: sections.slice(0, at),
+    usage: sections.slice(at),
+    compare: compare,
+    // 首屏以下各分区的进场顺序，对应 WXML 里的 id="rv-<key>"
+    reveal: ['facts', 'keyPoints'].concat(sections.slice(0, at).map((sec) => sec.key), ['scenes'], sections.slice(at).map((sec) => sec.key), ['nutrition'], compare ? ['compare'] : []),
     // 雷达图中间的包装图
-    packImage: p.image || p.flavors[0].image,
+    packImage: p.image || (p.flavors && p.flavors.length ? p.flavors[0].image : ''),
     nutritionRows: p.nutrition.rows.map((r) => ({ k: r[0], v: r[1] })),
+    // 首屏：有多个口味的两支包装前后摆，否则一支包装
+    flavor: '',
+    packs: null,
     seen: {},
     qaOpen: 0
   };
-  if (p.flavors) {
+  if (p.flavors && p.flavors.length) {
     view.flavor = p.flavors[0].key;
     view.packs = heroPacks(p.flavors, view.flavor);
   }
@@ -80,9 +91,9 @@ Page({
   data: Object.assign(baseData(), {
     heroArc: assetUrl('assets/graphics/pro-hero-arc.svg'),
     id: '',
-    isPro: false,
     p: null,
-    s: {},
+    body: [],
+    usage: [],
     seen: {},
     qaOpen: 0
   }),
@@ -122,7 +133,7 @@ Page({
   },
 
   onReady() {
-    this.stopReveal = watchReveal(this, REVEAL[this.data.id] || []);
+    this.stopReveal = watchReveal(this, this.data.reveal || []);
     // 深浅分区交替：量出各段深色区（class 带 js-dark）的位置，状态栏文字跟着换色
     this.stopMeasure = measureDarkZones(this);
   },
@@ -158,7 +169,7 @@ Page({
   /** 速选对比里点另一款。用 redirectTo 替换当前页，两款来回切换时页面栈不会变长。 */
   onOpenProduct(e) {
     const id = e.detail && e.detail.id;
-    if (!PRODUCTS[id] || id === this.data.id) return;
+    if (!catalog.hasDetail(id) || id === this.data.id) return;
     wx.redirectTo({ url: '/pages/product/index?id=' + id });
   },
 

@@ -1,0 +1,174 @@
+<!--
+  能量胶BASIC 专用的模块（products.energyGel.sections），index.wxml 按每块的 type 调用（没写 type 的用 key）。
+  传进来的数据是 { sec: 这一块的内容, seen, loaded, packImage, qaOpen }，见 common.wxml。
+  别的产品也能用，只要内容的结构一样；没有专门图表的新产品用 common.wxml 里的通用模块。
+-->
+
+<!-- 5 维能量方案。五个名称画在雷达图文件里 -->
+<template name="sources">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-sources {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-sub pd-sources__sub">{{sec.sub}}</view>
+    <view class="pd-radar pd-radar--5 sx-rise">
+      <image class="pd-radar__chart" src="{{sec.graphic}}" />
+      <image class="pd-radar__pack pd-radar__pack--5 sx-img-fade {{loaded.radarPack ? '' : 'sx-img-wait'}}" data-img="radarPack" bindload="onImgLoad" binderror="onImgLoad" src="{{packImage}}" mode="heightFix" />
+    </view>
+  </view>
+</template>
+
+<!-- 快慢双碳：和首页共用的组件 -->
+<template name="dualCarb">
+  <dual-carb id="rv-{{sec.key}}" class="js-dark" shown="{{seen[sec.key]}}" />
+</template>
+
+<!-- 高配比能量胶：柱形图 -->
+<template name="density">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-density {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-sub pd-density__sub">{{sec.sub}}</view>
+    <view class="pd-density__hl">
+      <text class="pd-density__hl-label">{{sec.highlight.label}}</text>
+      <text class="pd-density__hl-value sx-num">{{sec.highlight.value}}</text>
+    </view>
+    <view class="pd-cols">
+      <view wx:for="{{sec.bars}}" wx:key="label" class="pd-col {{item.highlight ? 'pd-col--on' : ''}}">
+        <text class="pd-col__value {{item.highlight ? 'sx-num' : 'sx-num-700'}}">{{item.value}}</text>
+        <view class="pd-col__bar sx-grow-y" style="height: {{item.height}}rpx"></view>
+        <view class="pd-col__label">
+          <view wx:for="{{item.labelLines}}" wx:for-item="line" wx:key="*this">{{line}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="pd-foot pd-density__foot">{{sec.footnote}}</view>
+  </view>
+</template>
+
+<!-- 45mg 轻咖啡因：横条 -->
+<template name="caffeine">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-caffeine {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">
+      <view wx:for="{{sec.titleLines}}" wx:key="*this">{{item}}</view>
+    </view>
+    <view class="pd-sub pd-caffeine__body">{{sec.body}}</view>
+    <view class="pd-hbars">
+      <view wx:for="{{sec.bars}}" wx:key="value" class="pd-hbar {{item.highlight ? 'pd-hbar--on' : ''}}">
+        <view class="pd-hbar__top">
+          <view class="pd-hbar__label">{{item.label}}<text class="pd-hbar__sub">{{item.sub}}</text></view>
+          <text class="pd-hbar__value sx-num">{{item.value}}{{item.unit}}</text>
+        </view>
+        <view class="pd-hbar__track">
+          <view class="pd-hbar__fill sx-grow-x" style="width: {{item.pct}}%"></view>
+        </view>
+      </view>
+    </view>
+    <view class="pd-caffeine__note">{{sec.note}}</view>
+    <view class="pd-foot pd-caffeine__foot">{{sec.footnote}}</view>
+  </view>
+</template>
+
+<!-- 全链路电解质补给：对比表 -->
+<template name="electrolytes">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-elec {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-sub pd-elec__sub">{{sec.sub}}</view>
+    <view class="pd-elec__head">
+      <text class="pd-elec__cell pd-elec__th">{{sec.compare.columns[0]}}</text>
+      <text class="pd-elec__cell pd-elec__th pd-elec__th--ours">{{sec.compare.columns[1]}}</text>
+    </view>
+    <view wx:for="{{sec.compare.rows}}" wx:key="item" class="pd-elec__row sx-rise {{index < sec.compare.rows.length - 1 ? 'pd-elec__row--line' : ''}}" style="animation-delay: {{index * 0.1}}s">
+      <text class="pd-elec__item">{{item.item}}</text>
+      <view class="pd-elec__pair">
+        <text class="pd-elec__cell pd-elec__other">{{item.other}}</text>
+        <view class="pd-elec__cell pd-elec__ours">
+          <view class="sx-check pd-elec__check"></view>
+          <text class="pd-elec__ours-text">{{item.ours}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<!-- 全球甄选进口原料：四个 0 -->
+<template name="clean">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-clean sx-grid-bg js-dark {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow pd-eyebrow--lime">{{sec.eyebrow}}</text>
+    <view class="pd-h2 pd-h2--light">
+      <view wx:for="{{sec.titleLines}}" wx:key="*this">{{item}}</view>
+    </view>
+    <view class="pd-clean__grid">
+      <view wx:for="{{sec.zero}}" wx:key="*this" class="pd-zero sx-rise" style="animation-delay: {{index * 0.08}}s">
+        <text class="pd-zero__num sx-num">0</text>
+        <text class="pd-zero__label">{{item}}</text>
+      </view>
+    </view>
+    <view class="pd-clean__body">{{sec.body}}</view>
+  </view>
+</template>
+
+<!-- 食用方法：照片、30 / 60 / 90 分钟时间线、比赛和训练两张卡。算「食用方法」，排在场景推荐后面 -->
+<template name="howTo">
+  <!-- 上面一张照片，照片上压着标题 -->
+  <view class="pd-banner pd-banner--gel js-dark">
+    <view class="pd-banner__photo sx-photo">
+      <image class="sx-photo__img pd-banner__img--gel sx-img-fade {{loaded.banner ? '' : 'sx-img-wait'}}" data-img="banner" bindload="onImgLoad" binderror="onImgLoad" src="{{sec.banner.image}}" mode="aspectFill" />
+    </view>
+    <view class="pd-banner__text">
+      <text class="sx-eyebrow pd-eyebrow--lime">{{sec.banner.eyebrow}}</text>
+      <text class="pd-banner__title">{{sec.banner.title}}</text>
+    </view>
+  </view>
+
+  <view id="rv-{{sec.key}}" class="pd-sec pd-howto {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-sub pd-howto__sub">{{sec.sub}}</view>
+
+    <!-- 30 / 60 / 90 分钟 -->
+    <view class="pd-tl">
+      <view class="pd-tl__line sx-grow-x"></view>
+      <view wx:for="{{sec.timeline}}" wx:key="minutes" class="pd-tl__step sx-rise" style="animation-delay: {{index * 0.12}}s">
+        <text class="pd-tl__label">{{item.label}}</text>
+        <view class="pd-dot pd-tl__dot"></view>
+        <view class="pd-tl__time">
+          <text class="pd-tl__num sx-num">{{item.minutes}}</text>
+          <text class="pd-tl__unit">分钟</text>
+        </view>
+      </view>
+    </view>
+    <view class="pd-foot pd-howto__tl-note">{{sec.timelineNote}}</view>
+
+    <!-- 比赛时怎么吃 -->
+    <view class="pd-card sx-rise">
+      <view class="pd-card__head">
+        <text class="pd-card__title">{{sec.race.title}}</text>
+        <text class="pd-card__rule">{{sec.race.rule}}</text>
+      </view>
+      <view class="pd-card__body">
+        <view wx:for="{{sec.race.rows}}" wx:key="k" class="pd-card__row">
+          <text class="pd-card__k">{{item.k}}</text>
+          <text>{{item.v}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 训练时怎么吃 -->
+    <view class="pd-card pd-card--next sx-rise" style="animation-delay: .1s">
+      <view class="pd-card__head">
+        <text class="pd-card__title">{{sec.training.title}}</text>
+        <text class="pd-card__rule">{{sec.training.rule}}</text>
+      </view>
+      <view class="pd-card__body">
+        <view wx:for="{{sec.training.rows}}" wx:key="*this" class="pd-card__row">
+          <view class="sx-check pd-card__check"></view>
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="pd-foot pd-howto__foot">{{sec.footnote}}</view>
+  </view>
+</template>

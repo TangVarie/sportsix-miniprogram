@@ -1,0 +1,69 @@
+<!--
+  产品详情的通用模块：哪一款都能用，新产品没有专门的图表时用这几种拼。
+  index.wxml 按 sections 里每块的 type 调用（没写 type 的用 key），传进来的数据是
+  { sec: 这一块的内容, seen, loaded, packImage, qaOpen }。
+  - grid   四格：eyebrow、title、sub（可以没有）、quad: [{ title, body }]。能量胶PRO 的「85 千卡的精致补给」
+  - steps  食用步骤，竖线加圆点，深色：eyebrow、title、banner: { image }（可以没有）、steps: [{ when, what, qty }]、note（可以没有）。能量胶PRO 的食用指南
+  - qa     问答，点开收起，同一时间只展开一条：eyebrow、title、items: [{ n, q, a }]。能量胶PRO 的新手吃胶 Q&A
+  steps 和 qa 算「食用方法」，和能量胶BASIC 的 howTo 一样排在场景推荐后面（index.js 的 USAGE_TYPES）。
+-->
+
+<!-- 四格 -->
+<template name="grid">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-grid {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view wx:if="{{sec.sub}}" class="pd-sub">{{sec.sub}}</view>
+    <view class="pd-grid__list">
+      <view wx:for="{{sec.quad}}" wx:key="title" class="pd-quad sx-rise" style="animation-delay: {{index * 0.08}}s">
+        <text class="pd-quad__title">{{item.title}}</text>
+        <text class="pd-quad__body">{{item.body}}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<!-- 食用步骤：上面一张照片（可以没有），下面竖线加圆点 -->
+<template name="steps">
+  <view wx:if="{{sec.banner && sec.banner.image}}" class="pd-banner pd-banner--steps js-dark">
+    <view class="pd-banner__photo sx-photo">
+      <image class="sx-photo__img pd-banner__img--steps sx-img-fade {{loaded[sec.key + 'Banner'] ? '' : 'sx-img-wait'}}" data-img="{{sec.key}}Banner" bindload="onImgLoad" binderror="onImgLoad" src="{{sec.banner.image}}" mode="aspectFill" />
+    </view>
+    <view class="pd-banner__fade"></view>
+  </view>
+
+  <view id="rv-{{sec.key}}" class="pd-sec pd-stepsec sx-grid-bg js-dark {{sec.banner && sec.banner.image ? '' : 'pd-stepsec--top'}} {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow pd-eyebrow--lime">{{sec.eyebrow}}</text>
+    <view class="pd-h2 pd-h2--light">{{sec.title}}</view>
+    <view class="pd-steps">
+      <view class="pd-steps__line sx-grow-y"></view>
+      <view wx:for="{{sec.steps}}" wx:key="when" class="pd-step sx-rise" style="animation-delay: {{index * 0.1}}s">
+        <view class="pd-dot pd-step__dot"></view>
+        <text class="pd-step__when">{{item.when}}</text>
+        <view wx:if="{{item.what}}" class="pd-step__card">
+          <text class="pd-step__what">{{item.what}}</text>
+          <text class="pd-step__qty">{{item.qty}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{sec.note}}" class="pd-stepsec__note">{{sec.note}}</view>
+  </view>
+</template>
+
+<!-- 问答：同一时间只展开一条 -->
+<template name="qa">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-qa {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-qa__list">
+      <view wx:for="{{sec.items}}" wx:key="n" class="pd-qa__item">
+        <view class="pd-qa__head" data-index="{{index}}" bindtap="onQa">
+          <text class="pd-qa__n sx-num">{{item.n}}</text>
+          <text class="pd-qa__q">{{item.q}}</text>
+          <image class="pd-qa__arrow {{qaOpen === index ? 'pd-qa__arrow--open' : ''}}" src="/assets/icons/chevron-blue.svg" />
+        </view>
+        <view wx:if="{{qaOpen === index}}" class="pd-qa__a">{{item.a}}</view>
+      </view>
+    </view>
+  </view>
+</template>

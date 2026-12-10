@@ -7,7 +7,7 @@
       <text class="product-scenes__body">{{item.body}}</text>
     </view>
   </view>
-  <view class="product-scenes__link sx-pressable" hover-class="sx-press" bindtap="onLink">
+  <view wx:if="{{scenes.link && scenes.link.label}}" class="product-scenes__link sx-pressable" hover-class="sx-press" bindtap="onLink">
     <text>{{scenes.link.label}}</text>
     <image class="product-scenes__arrow" src="/assets/icons/chevron-blue.svg" />
   </view>

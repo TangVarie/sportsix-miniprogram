@@ -1,5 +1,6 @@
 const home = require('../../content/home.js');
 const products = require('../../content/products.js');
+const catalog = require('../../utils/catalog.js');
 const events = require('../../utils/events.js');
 const clientCopy = require('../../content/client-state.js');
 const { baseData, watchReveal, navTone, measureDarkZones, go, selectTab, imgLoaded, shareCard, TABS } = require('../../utils/page.js');
@@ -36,20 +37,21 @@ function contentData() {
   const brand = withAssets(home.brand);
   // 六大运动核心价值：带上 01–06 的编号
   brand.values = brand.values.map((v, i) => ({ icon: v.icon, text: v.text, no: '0' + (i + 1) }));
-  // 有详情页的产品（能量胶、能量胶PRO），名称和「咖啡因 · 千卡」那一行取自产品线
-  const picks = [];
-  products.lineup.forEach((stage) => stage.products.forEach((p) => { if (p.detail) picks.push({ id: p.id, name: p.name, facts: String(p.fact).split(/\s*·\s*/), image: p.image }); }));
+  // 首屏下面的入口卡：产品目录里 pick 为 true 的几款（现在是能量胶BASIC、能量胶PRO），名称和「咖啡因 · 千卡」那一行取自产品线
+  const picks = catalog.picks().map((p) => ({ id: p.id, name: p.name, facts: String(p.fact || '').split(/\s*·\s*/).filter(Boolean), image: p.image }));
   return {
     clientCopy: clientCopy,
     trackLines: assetUrl('assets/graphics/hero-track-lines.svg'),
     arc: assetUrl('assets/graphics/hero-arc.svg'),
     hero: withAssets(home.hero),
-    // 首屏下面两张入口卡：产品线里有详情页的那两款
     picks: withAssets(picks),
     keywords: withAssets(home.keywords),
     fuelEntry: withAssets(home.fuelEntry),
     lineup: home.lineup,
-    stages: withAssets(products.lineup),
+    // 产品线：能点开的（目录里有详情页的）带箭头
+    stages: withAssets(products.lineup).map((st) => Object.assign({}, st, {
+      products: st.products.map((p) => Object.assign({}, p, { detail: catalog.hasDetail(p.id) }))
+    })),
     specs: home.specs,
     cert: home.certification,
     races: home.races,
@@ -160,7 +162,6 @@ Page({
     go(this.data.fuelEntry.to);
   },
 
-  /** 产品线：只有 detail 为 true 的两款能量胶有详情页 */
   onShareAppMessage() {
     return shareCard(TABS.home);
   },
@@ -175,6 +176,7 @@ Page({
     wx.pageScrollTo({ selector: '#rv-cert', duration: 300 });
   },
 
+  /** 产品线、首屏入口卡：能点开的产品进详情页（产品目录 utils/catalog.js） */
   onProduct(e) {
     const { id, detail } = e.currentTarget.dataset;
     if (detail) go(id);

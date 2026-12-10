@@ -5,6 +5,7 @@
  * - WXML / JS 里引用的随包图标是否存在；content 里的 assets/ 路径在仓库的 assets/ 下是否存在
  * - WXSS 里不生效的写法：属性选择器、带参数的伪类、通配符
  * - WXML 能否被预览工具解析（标签配对）
+ * - 产品目录（products.json 的 lineup）：id 不重复，能点开的都有详情内容，详情里每块的模块在 pages/product/sections/ 里有，店铺链接的 id 都在目录里
  */
 const fs = require('fs');
 const path = require('path');
@@ -85,6 +86,31 @@ for (const f of files.filter((x) => x.endsWith('.wxss'))) {
 for (const f of files.filter((x) => x.endsWith('.wxml'))) {
   try { parse(read(f)); } catch (e) { errors.push(rel(f) + '：' + e.message); }
   if (/<wxs[\s>]/.test(read(f))) errors.push(rel(f) + '：用了 WXS，预览工具不支持');
+}
+
+// 产品目录：加一款产品只改 content，这里把会让详情页摆不出来的写法挡在发版前
+{
+  const products = JSON.parse(read(path.join(repo, 'reference/content/products.json')));
+  const shop = JSON.parse(read(path.join(repo, 'reference/content/shop.json')));
+  const keyOf = (id) => id.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
+  const ids = [];
+  products.lineup.forEach((st) => st.products.forEach((p) => ids.push(p.id)));
+  ids.filter((id, i) => ids.indexOf(id) !== i).forEach((id) => errors.push('products.json 的 lineup 里 id 重复：' + id));
+  const templates = new Set();
+  const dir = path.join(root, 'pages/product/sections');
+  for (const name of fs.readdirSync(dir)) for (const m of read(path.join(dir, name)).matchAll(/<template\s+name="([^"]+)"/g)) templates.add(m[1]);
+  products.lineup.forEach((st) => st.products.forEach((p) => {
+    const detail = products[keyOf(p.id)];
+    if (p.detail && !(detail && detail.id === p.id)) errors.push('products.json：' + p.id + ' 能点开（detail: true），但没有 id 对得上的 ' + keyOf(p.id));
+    if (p.pick && !p.detail) errors.push('products.json：' + p.id + ' 放在首屏（pick: true），但点不开');
+    if (!detail) return;
+    const keys = (detail.sections || []).map((sec) => sec.key);
+    keys.filter((k, i) => keys.indexOf(k) !== i).forEach((k) => errors.push('products.json：' + keyOf(p.id) + ' 的 sections 里 key 重复：' + k));
+    (detail.sections || []).forEach((sec) => {
+      if (!templates.has(sec.type || sec.key)) errors.push('products.json：' + keyOf(p.id) + ' 的 ' + sec.key + ' 用的模块 ' + (sec.type || sec.key) + ' 在 pages/product/sections/ 里没有');
+    });
+  }));
+  Object.keys(shop.links || {}).forEach((id) => { if (ids.indexOf(id) < 0) errors.push('shop.json 的 links 里 ' + id + ' 不在产品目录里'); });
 }
 
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }

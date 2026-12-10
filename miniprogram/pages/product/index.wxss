@@ -19,7 +19,7 @@
 /* 光晕：同一条弧线模糊 16px、60% 透明度。和其他页面的弧线一样保持静止。 */
 .pd-hero__glow { opacity: .6; filter: blur(31rpx); }
 
-/* 能量胶PRO 首屏：镂空的 PRO 字样和弧线文件 */
+/* 一支包装的首屏（能量胶PRO 等）：镂空的英文字样和弧线文件 */
 .pd-hero__ghost {
   position: absolute; left: 288rpx; top: calc(550rpx + var(--sx-safe-top));
   font-size: 365rpx; line-height: 365rpx; white-space: nowrap;
@@ -32,11 +32,15 @@
 .pd-hero__pack { position: absolute; }
 .pd-hero__pack--back { left: 504rpx; top: 288rpx; }
 .pd-hero__pack--front { left: 346rpx; top: 231rpx; }
-.pd-hero__pack--pro { left: 415rpx; top: calc(185rpx + var(--sx-safe-top)); }
+.pd-hero__pack--single { left: 415rpx; top: calc(185rpx + var(--sx-safe-top)); }
 .pd-hero__img { display: block; transform-origin: 50% 60%; }
 .pd-hero__img--back { height: 577rpx; transform: rotate(24deg); }
 .pd-hero__img--front { height: 635rpx; transform: rotate(10deg); }
-.pd-hero__img--pro { height: 673rpx; transform: rotate(12deg); }
+.pd-hero__img--single { height: 673rpx; transform: rotate(12deg); }
+/* 各款包装的形状不一样，按 id 微调（没有设计稿，先按预览摆在不压字的位置）：增效凝胶是偏宽的吸嘴袋，CLEAR SHOT 是细长条 */
+.pd-hero__pack--booster-gel { left: 404rpx; top: calc(250rpx + var(--sx-safe-top)); }
+.pd-hero__img--booster-gel { height: 520rpx; transform: rotate(8deg); }
+.pd-hero__pack--clear-shot { left: 500rpx; }
 
 .pd-back {
   position: absolute; left: 23rpx; top: calc(15rpx + var(--sx-safe-top));
@@ -49,13 +53,13 @@
   position: absolute; left: 38rpx; top: calc(131rpx + var(--sx-safe-top)); width: 365rpx;
   display: flex; flex-direction: column; align-items: flex-start; gap: 19rpx;
 }
-.pd-hero__text--pro { width: 404rpx; }
+.pd-hero__text--single { width: 404rpx; }
 .pd-hero__tag { display: inline-block; padding: 8rpx 31rpx; background: #C2E541; color: #010439; font-size: 23rpx; line-height: 35rpx; font-weight: 700; }
 .pd-hero__h1 { margin-top: 8rpx; font-size: 77rpx; line-height: 92rpx; font-weight: 900; }
 .pd-hero__en { color: #C2E541; }
 .pd-hero__lead { font-size: 29rpx; line-height: 46rpx; font-weight: 500; }
 
-/* 口味切换（能量胶） */
+/* 口味切换（有多个口味的，能量胶BASIC） */
 .pd-flavors { margin-top: 12rpx; display: flex; flex-direction: column; align-items: flex-start; gap: 15rpx; }
 .pd-flavor {
   display: flex; align-items: center; box-sizing: border-box;
@@ -64,7 +68,7 @@
 }
 .pd-flavor--on { background: #FFFFFF; color: #010439; }
 
-/* 特点标签（能量胶PRO） */
+/* 特点标签（一支包装的首屏） */
 .pd-chips { margin-top: 12rpx; display: flex; flex-wrap: wrap; gap: 12rpx; width: 365rpx; }
 .pd-chip {
   display: flex; align-items: center;
@@ -171,10 +175,10 @@
 /* ---------- 食用方法上方的照片 ---------- */
 .pd-banner { position: relative; overflow: hidden; background: #010439; }
 .pd-banner--gel { height: 365rpx; }
-.pd-banner--pro { height: 346rpx; }
+.pd-banner--steps { height: 346rpx; }
 .pd-banner__photo { width: 750rpx; height: 100%; }
 .pd-banner__img--gel { opacity: .7; }
-.pd-banner__img--pro { opacity: .6; }
+.pd-banner__img--steps { opacity: .6; }
 .pd-banner__text { position: absolute; left: 38rpx; bottom: 38rpx; display: flex; flex-direction: column; gap: 4rpx; color: #FFFFFF; }
 .pd-banner__title { font-size: 42rpx; line-height: 58rpx; font-weight: 900; }
 .pd-banner__fade { position: absolute; left: 0; right: 0; bottom: 0; height: 173rpx; background: linear-gradient(rgba(1, 4, 57, 0), #010439); }
@@ -246,9 +250,9 @@
 .pd-brix__row--on .pd-brix__fill { background: #C2E541; }
 .pd-brix__row--on .pd-brix__value { color: #061A70; }
 
-/* ---------- 能量胶PRO：85 大卡（四格） ---------- */
-.pd-lean { padding: 77rpx 38rpx 38rpx; }
-.pd-lean__grid { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 19rpx; margin-top: 23rpx; }
+/* ---------- 通用模块 grid：四格（能量胶PRO 的 85 千卡） ---------- */
+.pd-grid { padding: 77rpx 38rpx 38rpx; }
+.pd-grid__list { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 19rpx; margin-top: 23rpx; }
 .pd-quad {
   display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;
   width: 327rpx; height: 185rpx; padding: 27rpx; border-radius: 23rpx; background: #F5F5F5;
@@ -256,8 +260,10 @@
 .pd-quad__title { font-size: 33rpx; line-height: 46rpx; font-weight: 900; color: #061A70; }
 .pd-quad__body { font-size: 23rpx; line-height: 35rpx; color: #5E6170; }
 
-/* ---------- 能量胶PRO：食用指南 ---------- */
-.pd-guide { padding: 8rpx 38rpx 69rpx; color: #FFFFFF; }
+/* ---------- 通用模块 steps：食用步骤（能量胶PRO 的食用指南） ---------- */
+.pd-stepsec { padding: 8rpx 38rpx 69rpx; color: #FFFFFF; }
+/* 上面没有照片时，标题离顶边的距离同其他分区 */
+.pd-stepsec--top { padding-top: 77rpx; }
 .pd-steps { position: relative; display: flex; flex-direction: column; margin-top: 23rpx; }
 .pd-steps__line { position: absolute; left: 19rpx; top: 58rpx; bottom: 58rpx; width: 8rpx; background: #C2E541; }
 .pd-step { position: relative; display: flex; align-items: center; gap: 27rpx; height: 123rpx; }
@@ -266,9 +272,9 @@
 .pd-step__card { flex: 1; display: flex; align-items: center; justify-content: space-between; height: 92rpx; padding: 0 27rpx; border-radius: 19rpx; background: #061A70; }
 .pd-step__what { font-size: 29rpx; font-weight: 900; }
 .pd-step__qty { font-size: 23rpx; font-weight: 700; color: #C2E541; }
-.pd-guide__note { margin-top: 19rpx; font-size: 25rpx; line-height: 40rpx; color: #C9CEE8; }
+.pd-stepsec__note { margin-top: 19rpx; font-size: 25rpx; line-height: 40rpx; color: #C9CEE8; }
 
-/* ---------- 能量胶PRO：Q&A ---------- */
+/* ---------- 通用模块 qa：问答（能量胶PRO 的新手吃胶 Q&A） ---------- */
 .pd-qa { padding: 77rpx 38rpx 54rpx; }
 .pd-qa__list { display: flex; flex-direction: column; gap: 19rpx; margin-top: 23rpx; }
 .pd-qa__item { border-radius: 27rpx; background: #F5F5F5; overflow: hidden; }
