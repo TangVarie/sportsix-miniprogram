@@ -5,29 +5,37 @@ const { eventState } = require('../../utils/event-state.js');
 const { baseData, selectTab, go, navTone, headerTone, imgLoaded, shareCard, TABS } = require('../../utils/page.js');
 const { assetUrl } = require('../../utils/assets.js');
 const interactCopy = require('../../content/interact.js');
+const overrides = require('../../utils/overrides.js');
+
+/** 页面上来自 content 的字和图。每次都现取：后台改过的字和图可能在页面加载之后才到 */
+function contentData() {
+  return {
+    clientCopy: clientCopy,
+    arc: assetUrl('assets/graphics/events-header-arc.svg'),
+    empty: events.getEmpty(),
+    // 「有新活动通知我」那一行的文字
+    news: events.getNews(),
+    interactCopy: interactCopy
+  };
+}
 
 Page({
-  data: Object.assign(baseData(), {
-    clientCopy: clientCopy,
+  data: Object.assign(baseData(), contentData(), {
     loadError: false,
     stale: false,
     pastError: false,
     pastStale: false,
     pastLoading: false,
-    arc: assetUrl('assets/graphics/events-header-arc.svg'),
     tab: 'upcoming',
     hasUpcoming: false,
     // 第一次从云端取活动、还没返回
     loading: false,
-    empty: events.getEmpty(),
-    // 「有新活动通知我」那一行的文字，和现在是不是已经订阅
-    news: events.getNews(),
+    // 现在是不是已经订阅了新活动通知
     newsOn: false,
     upcoming: [],
     past: [],
     // 正在进行的现场互动（运营在后台打开后才有），显示在列表最上面
-    live: [],
-    interactCopy: interactCopy
+    live: []
   }),
 
   /** 图片加载完（或加载失败）：让它淡入 */
@@ -47,6 +55,8 @@ Page({
     // 云端数据同步完成后重画（提醒状态以云端为准）
     this.offStore = store.onChange(() => this.render());
     this.offEvents = events.onChange(() => this.render());
+    // 底部导航页一直开着：后台改的字和图到了当场换上
+    this.offContent = overrides.onChange(() => this.render());
   },
 
   onPageScroll(e) {
@@ -63,6 +73,7 @@ Page({
   onUnload() {
     if (this.offStore) this.offStore();
     if (this.offEvents) this.offEvents();
+    if (this.offContent) this.offContent();
   },
 
   /** 数据变化和加载状态变化都重画，网络错误不会伪装成空列表。 */
@@ -73,11 +84,11 @@ Page({
     });
     const load = events.getLoadState('upcoming');
     const past = events.getLoadState('past');
-    this.setData({
+    this.setData(Object.assign(contentData(), {
       upcoming: upcoming, hasUpcoming: upcoming.length > 0, newsOn: events.hasNews(), live: events.getLive(),
       loading: load.loading && !load.hasData, loadError: !!load.error, stale: !!load.error && load.hasData,
       past: events.listPast(), pastLoading: past.loading && !past.hasData, pastError: !!past.error, pastStale: past.stale
-    });
+    }));
   },
 
   onRetry() { return events.refresh().then(() => this.render()); },

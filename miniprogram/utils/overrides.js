@@ -108,4 +108,21 @@ function onChange(fn) {
   return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
 }
 
-module.exports = { apply, image, update, onChange };
+/**
+ * 组件和底部导航页用：现在按 build() 摆一次，后台的改动到了再摆一次。返回取消订阅的函数（detached、onUnload 里调）。
+ * build 每次都从 content 现取，不要在模块加载时抄成常量：第一次打开小程序时，改动常常在模块加载之后才到。
+ */
+function follow(ctx, build) {
+  ctx.setData(build());
+  return onChange(() => ctx.setData(build()));
+}
+
+/**
+ * 打包进来的原文（没被后台改过的那份）。代码拿 content 里的字去对照的时候用它，
+ * 免得运营改了一处显示的字，对照就对不上（比如会员页的权益按名称找图标）。不要改它
+ */
+function original(name) {
+  return modules[name] ? modules[name].pristine : null;
+}
+
+module.exports = { apply, image, update, onChange, follow, original };

@@ -3838,7 +3838,7 @@
   /* ---------- 文字和图片 ---------- */
   // catalog 是能改的字和图（云函数里 content-catalog.json），overrides 是已经改过的。见 api/index.js「文字和图片」一节
   var ct = { seq: 0, catalog: null, overrides: { texts: [], images: [] }, failed: false, mode: 'texts',
-    editing: '', draft: '', start: '', saving: '', pending: {}, busy: {}, pickFor: '' };
+    editing: '', draft: '', start: '', saving: '', pending: {}, busy: {}, pickFor: '', pickPrev: null, prev: null };
   var CT_ERRORS = {
     not_found: '这一处已经不能改了，请刷新页面',
     missing_text: '不能改成空的。想用回原来的字，点「恢复原文」',
@@ -3868,7 +3868,7 @@
     ct.catalog = null;
     ct.overrides = { texts: [], images: [] };
     ct.failed = false;
-    ct.editing = ''; ct.draft = ''; ct.start = ''; ct.saving = '';
+    ct.editing = ''; ct.draft = ''; ct.start = ''; ct.prev = null; ct.saving = '';
     ct.pending = {}; ct.busy = {};
     $('ct-q').value = '';
     $('ct-filter').value = '';
@@ -4084,8 +4084,12 @@
       if (ct.editing && ct.editing !== key && ct.draft !== ct.start && !window.confirm('上一句改的还没保存，放弃吗？')) return;
       var o = ctLive(key);
       var t = ctCatalogText(key);
+      var raw = ctRaw(ct.overrides.texts, 'key', key);
       ct.editing = key;
       ct.draft = ct.start = o ? o.text : t.text;
+      // 开始改的时候云端是什么，保存时就拿它去比：改的过程中别的地方刷新了列表（比如恢复了另一句），
+      // 也不会把别人在这期间改的字当成自己看到的，悄悄盖掉
+      ct.prev = raw ? raw.text : null;
       ct.focus = true;
       renderCtTexts();
     }
@@ -4096,6 +4100,7 @@
   function cancelCtEdit() {
     ct.editing = '';
     ct.draft = ct.start = '';
+    ct.prev = null;
     renderCtTexts();
   }
   function saveCtText(key) {
@@ -4109,13 +4114,12 @@
     if (ctVars(value) !== ctVars(t.text)) { showErr('方括号要原样留着：' + (t.vars || []).join(' ') + '。不能删，也不能加新的方括号'); return; }
     var live = ctLive(key);
     if (value === (live ? live.text : t.text)) { cancelCtEdit(); return; }
-    var raw = ctRaw(ct.overrides.texts, 'key', key);
     ct.saving = key;
     renderCtTexts();
-    call('adminSaveText', { key: key, text: value, prev: raw ? raw.text : null }).then(function (d) {
+    call('adminSaveText', { key: key, text: value, prev: ct.prev }).then(function (d) {
       ct.saving = '';
       ct.overrides = d.overrides;
-      if (ct.editing === key) { ct.editing = ''; ct.draft = ct.start = ''; }
+      if (ct.editing === key) { ct.editing = ''; ct.draft = ct.start = ''; ct.prev = null; }
       renderContent();
       toast(value === t.text ? '改回原文了' : '保存好了，用户下次打开小程序就能看到');
     }, function (e) {
@@ -4124,6 +4128,7 @@
       if (e.code === 'conflict') {
         ct.editing = '';
         ct.draft = ct.start = '';
+        ct.prev = null;
         loadContent();
         toast('别人刚改过这一句，已经重新读取，请再看一下', true);
         return;
@@ -4205,7 +4210,13 @@
     if (!b || !card || b.disabled) return;
     var path = card.getAttribute('data-path');
     var op = b.getAttribute('data-op');
-    if (op === 'pick') { ct.pickFor = path; $('ct-file').click(); }
+    if (op === 'pick') {
+      // 点「换一张」时看到的是哪张，保存时就拿它去比（和改字一样，不拿保存那一刻刷新过的）
+      var now = ctRaw(ct.overrides.images, 'path', path);
+      ct.pickFor = path;
+      ct.pickPrev = now ? now.file : null;
+      $('ct-file').click();
+    }
     if (op === 'cancel') { delete ct.pending[path]; renderCtImages(); }
     if (op === 'save') saveCtImage(path);
     if (op === 'reset') resetCtImage(path);
@@ -4213,11 +4224,13 @@
   $('ct-file').addEventListener('change', function () {
     var file = this.files && this.files[0];
     var path = ct.pickFor;
+    var prev = ct.pickPrev;
     var img = ct.catalog && ctRaw(ct.catalog.images, 'path', path);
     this.value = '';
     if (!file || !img) return;
     prepareCtImage(file, img).then(function (r) {
       if (!ct.catalog) return; // 压图的时候退出登录了
+      r.prev = prev;
       ct.pending[path] = r;
       renderCtImages();
     }, function () { toast(CT_ERRORS.bad_file, true); });
@@ -4288,10 +4301,9 @@
   function saveCtImage(path) {
     var p = ct.pending[path];
     if (!p || ct.busy[path]) return;
-    var o = ctRaw(ct.overrides.images, 'path', path);
     ct.busy[path] = true;
     renderCtImages();
-    call('adminSaveImage', { path: path, data: p.data, prev: o ? o.file : null }).then(function (d) {
+    call('adminSaveImage', { path: path, data: p.data, prev: p.prev }).then(function (d) {
       ct.overrides = d.overrides;
       delete ct.pending[path];
       toast('换好了，用户下次打开小程序就能看到');

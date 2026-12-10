@@ -15,6 +15,7 @@ function session(options) {
   const calls = [];
   const handlers = Object.assign({}, o.handlers);
   const env = createEnv({
+    keepModules: !!o.keepModules,
     storage: Object.assign(o.member ? { sx_member: o.member } : {}, o.storage),
     wx: { cloud: {
       init() {},
@@ -799,7 +800,141 @@ async function contentOverridesFlow() {
   product.onUnload();
 }
 
+/**
+ * 后台改的字和图在页面、组件加载之后才到（第一次打开小程序时常见）：
+ * 已经开着的底部导航页、已经摆出来的组件当场换上，之后打开的页面直接是新的，和「本机早就缓存了改动」时摆出来的一模一样。
+ * 页面和组件的 JS 只执行一次（keepModules），模块加载时抄成常量的字会在这里露出来。
+ * 每一句都改（原文后面加个 ※），每一张图都换。
+ */
+async function contentEverywhereFlow() {
+  const catalog = require(path.join(ROOT, '../cloudfunctions/api/content-catalog.json'));
+  const content = {
+    version: 1,
+    texts: catalog.texts.map((t) => ({ key: t.key, text: t.text + '※', base: t.text })),
+    images: catalog.images.map((img, i) => ({ path: img.path, file: 'assets/custom/c' + i + '.' + img.type }))
+  };
+  const event = record('c', { form: FORM, image: 'assets/photos/web/mountain-ridge.jpg' });
+  const TABS = ['pages/home/index', 'pages/fuel/index', 'pages/events/index', 'pages/me/index'];
+  const PAGES = TABS.map((r) => [r]).concat([
+    ['pages/product/index', { id: 'energy-gel' }], ['pages/product/index', { id: 'energy-gel-pro' }],
+    ['pages/event-detail/index', { id: 'c' }], ['pages/signup-form/index', { id: 'c' }],
+    ['pages/points/index'], ['pages/gifts/index'], ['pages/interact/index', { scene: 'w1' }], ['pages/doc/index', { type: 'privacy' }]
+  ]);
+  const COMPONENTS = [
+    ['components/product-compare/index', { current: 'energy-gel' }], ['components/dual-carb/index', { short: true }],
+    ['components/shop-entry/index', {}], ['components/member-cta/index', {}], ['custom-tab-bar/index', {}]
+  ];
+  const label = (r) => r[0] + (r[1] ? ' ' + JSON.stringify(r[1]) : '');
+  // 首页的三个数字进入视口后从 0 数上去，重摆时直接显示数完的值：比较前统一成数完的样子
+  const settle = (page) => { if (page.route === 'pages/home/index') page.setData({ stats: page.data.stats.map((x) => Object.assign({}, x, { shown: x.value })) }); };
+  // 样式随打开过的页面累加，只比 body
+  const body = (env) => env.renderHtml().split('<body>')[1];
+  const firstDiff = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+
+  function scenario(late, member) {
+    let release = null;
+    // 会员报了这场活动：详情页显示「已报名」和报名表卡片
+    const boot = () => ({ member: member, plan: null, reminders: [], signups: member ? ['c'] : [], news: false, notice: null, inbox: [], content: content });
+    const s = session({
+      keepModules: true,
+      member: member,
+      events: [event],
+      past: [{ name: '往期赛事', year: '2025', image: '', home: true }],
+      storage: late ? {} : { sx_content: { texts: content.texts, images: content.images } },
+      handlers: {
+        // 第一次同步挂着，放行以后（同步期间有写入时会重取）直接返回
+        bootstrap: late ? () => (release === true ? boot() : new Promise((r) => { release = () => { release = true; r(boot()); }; })) : boot,
+        event: () => ({ event: event, readOnly: false, mine: null, live: [{ id: 'w1', title: '幸运大转盘', kind: 'wheel', eventId: 'c' }] }),
+        interaction: () => ({ interaction: { id: 'w1', kind: 'wheel', title: '幸运大转盘', note: '', eventId: '', audience: 'all', open: true, tries: 1, prizes: [{ id: 'p1', name: '帽子' }] },
+          blocked: '', mine: { used: 0, tries: 1, left: 1, results: [] } }),
+        gifts: () => ({ gifts: [] })
+      }
+    });
+    return { s: s, release: () => typeof release === 'function' && release() };
+  }
+
+  async function render(env, route, query) {
+    const page = env.openPage(route, query);
+    await tick();
+    settle(page);
+    return { page: page, html: body(env) };
+  }
+
+  for (const member of [null, { nickname: '会员', points: 500, memberNo: '100001', createdAt: Date.now() }]) {
+    const who = member ? '会员' : '没加入的人';
+    // 本机早就缓存了改动：这是该有的样子
+    const cached = scenario(false, member);
+    await tick();
+    const want = {};
+    for (const r of PAGES) {
+      const { page, html } = await render(cached.s.env, r[0], r[1]);
+      want[label(r)] = html;
+      if (page.onUnload) page.onUnload();
+    }
+    const wantComp = COMPONENTS.map((c) => JSON.stringify(cached.s.env.component(c[0], c[1]).data));
+
+    // 改动在页面、组件加载之后才到
+    const late = scenario(true, member);
+    const tabs = {};
+    for (const r of PAGES) {
+      const { page } = await render(late.s.env, r[0], r[1]);
+      if (TABS.indexOf(r[0]) >= 0) tabs[r[0]] = page; else if (page.onUnload) page.onUnload();
+    }
+    const comps = COMPONENTS.map((c) => late.s.env.component(c[0], c[1]));
+    await tick();
+    late.release();
+    await tick();
+    for (const r of PAGES) {
+      let html;
+      if (tabs[r[0]]) {
+        // 底部导航页切走再切回来：还是原来那个页面实例
+        late.s.env.showPage(tabs[r[0]]);
+        await tick();
+        settle(tabs[r[0]]);
+        html = body(late.s.env);
+      } else {
+        const got = await render(late.s.env, r[0], r[1]);
+        html = got.html;
+        if (got.page.onUnload) got.page.onUnload();
+      }
+      const i = firstDiff(html, want[label(r)]);
+      ok(html === want[label(r)], who + '：' + label(r) + ' 加载后才到的改动没换上\n  该是：' + want[label(r)].slice(Math.max(0, i - 80), i + 80) + '\n  实际：' + html.slice(Math.max(0, i - 80), i + 80));
+    }
+    COMPONENTS.forEach((c, i) => {
+      eq(JSON.stringify(comps[i].data), wantComp[i], who + '：已经摆出来的 ' + c[0] + ' 当场换上');
+      eq(JSON.stringify(late.s.env.component(c[0], c[1]).data), wantComp[i], who + '：之后新摆的 ' + c[0] + ' 也是新的');
+    });
+    Object.keys(tabs).forEach((k) => { if (tabs[k].onUnload) tabs[k].onUnload(); });
+  }
+}
+
+/** 代码拿 content 里的字去对照的地方：后台改了显示的字，对照照样对得上 */
+async function contentLookups() {
+  const member = require(path.join(ROOT, '../reference/content/member.json'));
+  const s = session({
+    keepModules: true,
+    member: { nickname: '会员', points: 500, memberNo: '100001', createdAt: Date.now() },
+    storage: { sx_content: { texts: [
+      { key: 'member.join.perks.0.title', text: '会员优先报名', base: member.join.perks[0].title },
+      { key: 'member.me.perks.1', text: '免费试用装', base: member.me.perks[1] }
+    ], images: [] } }
+  });
+  await tick();
+  const me = s.env.openPage('pages/me/index');
+  eq(me.data.perks.map((p) => p.title), ['优先报名', '免费试用装', '积分', '抽奖'], '会员页的权益名称用改过的字');
+  eq(me.data.perks.map((p) => p.icon), member.join.perks.map((p) => p.icon), '只改了一边的名称，图标照样对得上');
+  me.onUnload();
+  // 首页的双碳脚注去掉「食用…」那一句，和设计稿首页一致
+  const short = s.env.component('components/dual-carb/index', { short: true }).data.shortFootnote;
+  ok(short.indexOf('食用') < 0 && short.indexOf('曲线为示意。数据参考自') > 0, '首页的双碳脚注不含「食用」那一句');
+  const catalog = require(path.join(ROOT, '../cloudfunctions/api/content-catalog.json'));
+  ok(!catalog.texts.some((t) => t.key === 'member.join.agreement'), '协议那句话（书名号里的字是代码认的）不在后台改');
+  ok(!catalog.texts.some((t) => /(^|\.)_/.test(t.key) || t.key === 'home.dualCarb.note'), '写给开发看的说明不在后台改');
+}
+
 (async () => {
+  await contentEverywhereFlow();
+  await contentLookups();
   await contentOverridesFlow();
   await newsAlongFlow();
   await giftsFlow();

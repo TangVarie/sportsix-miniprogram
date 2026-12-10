@@ -1227,6 +1227,25 @@ function makeXlsx(files) {
     await expectToast('别人刚改过这一句，已经重新读取，请再看一下', '两个人同时改');
     await page.waitForFunction(() => document.querySelector('#ct-rows tr .ct-text').textContent.indexOf('别人改的') === 0);
     eq(contentDoc().texts[0].text, '别人改的', '没有盖掉别人改的');
+    // 正在改这一句时，别人又改了它；这边恢复另一句，列表跟着刷新成最新的。保存这一句时还是要拿开始改时看到的去比
+    const OTHER = 'home.hero.headline.1';
+    await as('user-a', 'adminSaveText', { key: OTHER, text: '另一句改过', prev: null });
+    await page.click('[data-tab="privacy"]');
+    await page.click('[data-tab="content"]');
+    await page.fill('#ct-q', '');
+    await page.selectOption('#ct-filter', 'changed');
+    await page.waitForFunction(() => document.querySelectorAll('#ct-rows tr').length === 2);
+    await page.click('#ct-rows tr[data-key="' + HEAD + '"] [data-op="edit"]');
+    await page.fill('#ct-edit', '我这边的版本');
+    await as('user-a', 'adminSaveText', { key: HEAD, text: '第二个人又改了', prev: '别人改的' });
+    page.once('dialog', (d) => d.accept());
+    await page.click('#ct-rows tr[data-key="' + OTHER + '"] [data-op="reset"]');
+    await expectToast('改回原文了', '改着一句时恢复另一句');
+    ok(await page.$('#ct-edit'), '恢复另一句不打断正在改的这一句');
+    await page.click('#ct-rows tr[data-key="' + HEAD + '"] [data-op="save"]');
+    await expectToast('别人刚改过这一句，已经重新读取，请再看一下', '列表刷新过也按开始改时看到的比');
+    eq(contentDoc().texts.map((t) => t.text), ['第二个人又改了'], '没有盖掉别人在这期间改的');
+    await page.selectOption('#ct-filter', '');
     // 只看改过的
     await page.fill('#ct-q', '');
     await page.selectOption('#ct-filter', 'changed');

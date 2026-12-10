@@ -10,8 +10,9 @@ const { baseData, go, navTone, headerTone, shareCard, tick } = require('../../ut
 
 const toast = (title) => wx.showToast({ title: title, icon: 'none' });
 // 报名结果的提示和活动详情一致（content/messages），报名表自己的几种在 signup-form
-const SIGNUP_TOAST = Object.assign({ no_backend: messages.signup.network }, messages.signup);
-const errorText = (e) => copy.errors[e && e.code] || SIGNUP_TOAST[e && e.code] || copy.errors.network;
+// 报名结果的提示（content/messages）。用的时候现取：后台改过的字可能在页面加载之后才到。没配云环境按网络异常提示
+const signupToast = (code) => (code === 'no_backend' ? messages.signup.network : messages.signup[code]);
+const errorText = (e) => copy.errors[e && e.code] || signupToast(e && e.code) || copy.errors.network;
 
 /**
  * 报名表（设计稿里没有，后加的）。参数 id 是活动。
@@ -167,7 +168,7 @@ Page({
       .then((done) => {
         if (!done) return;
         events.setSignupForm(this.eventId, { answers: checked.answers, complete: true });
-        wx.showToast({ title: SIGNUP_TOAST.ok, icon: 'success' });
+        wx.showToast({ title: signupToast('ok'), icon: 'success' });
         setTimeout(() => { if (!this.disposed) this.onBack(); }, 800);
       })
       .catch((e) => this.fail(e, cost))
@@ -190,7 +191,7 @@ Page({
   fail(e, cost) {
     const code = e && e.code;
     if (code === 'not_member') { pendingAction.setSignup(this.eventId); go('join'); return; }
-    if (code === 'insufficient_points') { toast(SIGNUP_TOAST.insufficient_points.replace('[积分]', cost)); return; }
+    if (code === 'insufficient_points') { toast(signupToast('insufficient_points').replace('[积分]', cost)); return; }
     // 报名表或要用的积分刚改过：重新读取，已经填的保留，用户检查后再提交
     if (code === 'form_changed' || code === 'form_incomplete' || code === 'cost_changed') this.load();
     // 活动开始了：变成只能看。名额刚满、报名刚截止、还没开放：重新读取，页面跟着变（填的内容留着）

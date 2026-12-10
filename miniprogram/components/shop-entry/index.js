@@ -1,11 +1,18 @@
 const shop = require('../../content/shop.js');
 const products = require('../../content/products.js');
 const { tick } = require('../../utils/page.js');
+const overrides = require('../../utils/overrides.js');
 
-// 有店铺链接的产品：{ id, name, link }。链接在 shop.json 的 links 里，没填的那款不出现
-const OPTIONS = [products.energyGel, products.energyGelPro]
+// 有店铺链接的产品：{ id, name, link }。链接在 shop.json 的 links 里，没填的那款不出现。
+// 每次都从 content 现取：款名、入口的字后台能改，可能在组件加载之后才到
+const options = () => [products.energyGel, products.energyGelPro]
   .map((p) => ({ id: p.id, name: p.name, link: shop.links[p.id] || '' }))
   .filter((o) => o.link);
+const availableFor = (id, list) => (id ? list.some((o) => o.id === id) : list.length > 0);
+function build(id) {
+  const list = options();
+  return { shop: shop, options: list, available: availableFor(id, list) };
+}
 
 /**
  * 购买渠道的入口：一行卡片，点了跳到店铺小程序里对应的商品（设计稿里没有，后加的）。
@@ -23,16 +30,22 @@ Component({
     dark: { type: Boolean, value: false },
     bare: { type: Boolean, value: false }
   },
-  data: { shop: shop, options: OPTIONS, available: OPTIONS.length > 0, choosing: false },
+  data: Object.assign(build(''), { choosing: false }),
   observers: {
     product(id) {
-      this.setData({ available: id ? OPTIONS.some((o) => o.id === id) : OPTIONS.length > 0 });
+      this.setData({ available: availableFor(id, this.data.options) });
     }
+  },
+  lifetimes: {
+    // 后台改的字和图在组件加载之后才到时，当场换上
+    attached() { this.offContent = overrides.follow(this, () => build(this.data.product)); },
+    detached() { if (this.offContent) this.offContent(); }
   },
   methods: {
     /** 点入口：能确定是哪一款就直接跳，否则弹出来选 */
     open() {
-      const list = this.data.product ? OPTIONS.filter((o) => o.id === this.data.product) : OPTIONS;
+      const all = this.data.options;
+      const list = this.data.product ? all.filter((o) => o.id === this.data.product) : all;
       if (!list.length) return;
       tick();
       // 只有一款，或者几款用的是同一条链接（店铺里一个商品页能选两款）：不用选，直接跳
@@ -40,7 +53,7 @@ Component({
       this.setData({ choosing: true });
     },
     onChoose(e) {
-      const o = OPTIONS.find((x) => x.id === e.currentTarget.dataset.id);
+      const o = this.data.options.find((x) => x.id === e.currentTarget.dataset.id);
       this.setData({ choosing: false });
       if (o) this.jump(o.link);
     },

@@ -142,10 +142,20 @@ function createEnv(opts) {
     css.push(wxssToCss(readWxss(file), hostId));
   }
 
-  function instantiateComponent(base, props) {
+  // keepModules：每个页面、组件的 JS 只执行一次，和微信里一样（默认每次打开都重新执行）。
+  // 用来查「模块加载时就把 content 抄成常量」这类问题：后台改的字在加载之后才到，常量不会跟着变
+  const defs = opts.keepModules ? new Map() : null;
+  function definition(file) {
+    if (defs && defs.has(file)) return defs.get(file);
     captured = null;
-    freshRequire(base + '.js');
-    const def = mergeBehaviors(captured || {});
+    freshRequire(file);
+    const def = captured;
+    if (defs) defs.set(file, def);
+    return def;
+  }
+
+  function instantiateComponent(base, props) {
+    const def = mergeBehaviors(definition(base + '.js') || {});
     const json = readJson(base + '.json');
     const id = path.relative(ROOT, base);
     addCss(base + '.wxss', id);
@@ -204,9 +214,7 @@ function createEnv(opts) {
 
     openPage(route, query) {
       const base = path.join(ROOT, route);
-      captured = null;
-      freshRequire(base + '.js');
-      const def = captured;
+      const def = definition(base + '.js');
       if (!def) throw new Error(route + '.js 没有调用 Page()');
       const json = readJson(base + '.json');
       addCss(base + '.wxss');
@@ -217,7 +225,8 @@ function createEnv(opts) {
       page.route = route;
       page.options = query || {};
       page.setData = function (o, cb) { for (const k of Object.keys(o)) setByPath(page.data, k, o[k]); if (cb) cb(); };
-      page.getTabBar = () => env.tabBar;
+      page.__tabBar = env.tabBar;
+      page.getTabBar = () => page.__tabBar;
       page.createSelectorQuery = wx.createSelectorQuery;
       page.createIntersectionObserver = wx.createIntersectionObserver;
       page.selectComponent = () => null;
@@ -228,6 +237,20 @@ function createEnv(opts) {
       if (page.onLoad) page.onLoad(page.options);
       if (page.onShow) page.onShow();
       if (page.onReady) page.onReady();
+      return page;
+    },
+
+    /** 单独建一个组件实例（走 created、attached 和 observers），测试组件自己的行为用 */
+    component(route, props) {
+      return instantiateComponent(path.join(ROOT, route), props);
+    },
+
+    /** 切回一个已经打开过的页面（底部导航页切走再切回来时页面实例还在），不重新 onLoad */
+    showPage(page) {
+      env.pages = [page];
+      env.page = page;
+      env.tabBar = page.__tabBar;
+      if (page.onShow) page.onShow();
       return page;
     },
 

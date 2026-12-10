@@ -628,11 +628,6 @@
    "where": "首页 · 产品线"
   },
   {
-   "key": "home.dualCarb.note",
-   "text": "首页版本的脚注不含「食用 2 袋」那一句",
-   "where": "首页 · 双碳"
-  },
-  {
    "key": "home.specs.0.value",
    "text": "1115",
    "where": "首页 · 规格"
@@ -1137,11 +1132,6 @@
   {
    "key": "member.join.button",
    "text": "手机号快捷登录",
-   "where": "我的 · 加入页"
-  },
-  {
-   "key": "member.join.agreement",
-   "text": "我已阅读并同意《用户协议》《隐私政策》",
    "where": "我的 · 加入页"
   },
   {
@@ -3050,11 +3040,6 @@
   {
    "key": "products.energyGelPro.sections.5.note",
    "text": "按比赛每小时约 60g 碳水排，一支能量胶PRO 含 21g。训练强度低，可以隔 30 到 40 分钟 1 支。能量胶PRO 不含咖啡因，全天都能补。",
-   "where": "产品 · 能量胶PRO · 食用指南"
-  },
-  {
-   "key": "products.energyGelPro.sections.5._noteGuide",
-   "text": "节奏和分段补给计算一致（reference/fuel-plan.js）：赛前 30 分钟 1 支，赛中按每小时 60g 碳水，21g 一支就是每 20 分钟 1 支，结束前 15 分钟不再安排。原来写的是「开赛 1 支、40~60min、60~90min，赛中 45 分钟 1 支」，和计算结果对不上。",
    "where": "产品 · 能量胶PRO · 食用指南"
   },
   {

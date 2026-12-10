@@ -4,9 +4,11 @@
  *
  * 文字：
  * - 不收 admin.json（后台自己的字）和 legal.json（协议正文改了要走版本，不在后台改）；
- * - 不收 _note、confirm、source 这类写给开发看的说明，也不收 id、key、to、icon、style 这类给代码认的值；
+ * - 不收 _note、_noteGuide 这类下划线开头的和 confirm、source，是写给开发看的说明，也不收 id、key、to、icon、style 这类给代码认的值；
  * - 不收 events 的 types（代码拿它认活动类型）、upcoming（对照设计稿的示例卡片）、past（往期赛事在后台另有地方改）、
- *   shop 的 links（店铺链接）；
+ *   shop 的 links（店铺链接）、home 的 dualCarb.note（开发说明）；
+ * - 不收 member 的 join.agreement：书名号里的字是代码认的，《隐私政策》改了名字或者去掉书名号，点了就打不开对应的正文；
+ * - 代码拿 content 里的字去对照（不是只显示）的地方，要么在这里排除，要么让代码对照打包进来的原文（overrides.original）；
  * - 整句只是一个方括号的（[活动介绍文案]、[手机号]）是接数据的位置，不收；
  *   句子里夹着的方括号（报名需要 [积分] 积分）是代码填的值，改的时候要原样留着，记在 vars 里。
  * 图片：照片、产品图和品牌片封面。图表、字标、弧线这些是画出来的图形，上面叠着文字，换成照片会对不上，不收。
@@ -17,7 +19,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SKIP_FILES = ['admin.json', 'legal.json'];
 const SKIP_KEYS = ['_note', 'confirm', 'source', 'id', 'key', 'to', 'data', 'style', 'icon', 'kind', 'n', 'year'];
-const SKIP_PATHS = ['events.types', 'events.upcoming', 'events.past', 'shop.links', 'home.races.cards'];
+const SKIP_PATHS = ['events.types', 'events.upcoming', 'events.past', 'shop.links', 'home.races.cards', 'home.dualCarb.note', 'member.join.agreement'];
 const IMAGE_RE = /^assets\/(?:photos|product)\/|^assets\/video\/[^/]+\.(?:jpg|png)$/;
 
 /** 后台上显示的位置：文件 */
@@ -69,7 +71,7 @@ function walkFile(name, json, texts, images) {
         if (IMAGE_RE.test(v)) images.push({ path: v, where: whereOf(name, keys, chain, '') });
         return;
       }
-      if (typeof key === 'string' && SKIP_KEYS.indexOf(key) >= 0) return;
+      if (typeof key === 'string' && (SKIP_KEYS.indexOf(key) >= 0 || key.charAt(0) === '_')) return;
       if (!v.trim() || /^\[[^\]]+\]$/.test(v) || /^[a-z0-9-]+\.json#/.test(v)) return;
       if (keys.some((k) => String(k).indexOf('.') >= 0)) throw new Error('content 的键里不能有点：' + dotted);
       const entry = { key: dotted, text: v, where: whereOf(name, keys, chain, v) };

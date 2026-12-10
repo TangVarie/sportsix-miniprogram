@@ -5,6 +5,7 @@ const ui = require('../../content/fuel-ui.js');
 const { baseData, selectTab, go, navTone, headerTone, imgLoaded, tick, shareCard, TABS } = require('../../utils/page.js');
 const { assetUrl } = require('../../utils/assets.js');
 const pendingAction = require('../../utils/pending-action.js');
+const overrides = require('../../utils/overrides.js');
 
 /*
  * 分段补给计算：页面只收集输入、展示结果，公式全部在 utils/fuel-plan.js。
@@ -28,15 +29,20 @@ const RANGE = {
   kg: { min: LIMITS.minKg, max: LIMITS.maxKg }
 };
 const clamp = (v, r) => Math.min(r.max, Math.max(r.min, v));
-/** 加减到头时提示的话（content/messages 的 fuel） */
+/** 加减到头时提示的话（content/messages 的 fuel）。用的时候现取：后台能改 */
 const LIMIT_TEXT = {
-  minutes: { min: messages.fuel.minMinutes, max: messages.fuel.maxMinutes },
-  kg: { min: messages.fuel.minKg, max: messages.fuel.maxKg }
+  minutes: { min: 'minMinutes', max: 'maxMinutes' },
+  kg: { min: 'minKg', max: 'maxKg' }
 };
 /** 到了哪一头就提示哪一句：不能点了没反应 */
 function sayLimit(field, value) {
   const r = RANGE[field];
-  wx.showToast({ title: value >= r.max ? LIMIT_TEXT[field].max : LIMIT_TEXT[field].min, icon: 'none' });
+  wx.showToast({ title: messages.fuel[value >= r.max ? LIMIT_TEXT[field].max : LIMIT_TEXT[field].min], icon: 'none' });
+}
+
+/** 页面上来自 content 的字和图。每次都现取：后台改过的字和图可能在页面加载之后才到 */
+function contentData() {
+  return { photo: assetUrl('assets/photos/web/mountain-ridge.jpg'), ui: ui, lock: messages.fuel.lock };
 }
 /** 点时长弹出的选择器：小时一列（0 到上限），分钟一列（每 15 分钟一档）。长时间的不用一下一下点加号 */
 const two = (n) => (n < 10 ? '0' + n : '' + n);
@@ -146,20 +152,17 @@ function view(input, saved) {
 }
 
 Page({
-  data: Object.assign(baseData(), {
-    photo: assetUrl('assets/photos/web/mountain-ridge.jpg'),
+  data: Object.assign(baseData(), contentData(), {
     sports: OPTIONS.sport,
     scenes: OPTIONS.scene,
     starts: OPTIONS.start,
     caffeines: OPTIONS.caffeineSensitive,
     experiences: OPTIONS.firstTime,
     weathers: OPTIONS.weather,
-    ui: ui,
     saving: false,
     timeRange: TIME_RANGE,
     // 是不是会员：不是的只显示带几支，时间表和排法说明加入后才有
-    member: store.isMember(),
-    lock: messages.fuel.lock
+    member: store.isMember()
   }, view(normalize(DEFAULT_INPUT))),
 
   /** 图片加载完（或加载失败）：让它淡入 */
@@ -179,10 +182,13 @@ Page({
     const pending = store.getPendingPlan();
     if (pending) this.setData(view(normalize(pending)));
     this.offStore = store.onChange(() => { if (this.data.member !== store.isMember()) this.setData({ member: store.isMember() }); });
+    // 底部导航页一直开着：后台改的字和图到了当场换上（分段的标签也跟着换，选中的那段不变）
+    this.offContent = overrides.follow(this, () => Object.assign(contentData(), stageView(this.data.resultSnapshot, this.data.input.minutes, this.data.stageIndex)));
   },
 
   onUnload() {
     if (this.offStore) this.offStore();
+    if (this.offContent) this.offContent();
   },
 
   /** 时间表上的「手机号快捷登录」：去加入页。这一页留在原地，加入完回来输入都还在 */

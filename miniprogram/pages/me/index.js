@@ -17,6 +17,7 @@ const interactCopy = require('../../content/interact.js');
 const { eventState } = require('../../utils/event-state.js');
 const { baseData, selectTab, go, navTone, imgLoaded, tick, shareCard, TABS } = require('../../utils/page.js');
 const { assetUrl } = require('../../utils/assets.js');
+const overrides = require('../../utils/overrides.js');
 
 /**
  * 「我的」：同一个页面两种状态。
@@ -28,12 +29,15 @@ const { assetUrl } = require('../../utils/assets.js');
 
 // 菜单。加群的方式还没定（docs/04-open-items.md），config.groupReady 为 false 时不显示「加入社群」
 // 菜单最上面加一项购买渠道（文案和链接在 shop.json），点了去店铺。一款的链接都没填时不加这一项
-const HAS_SHOP = Object.keys(shopCopy.links).some((k) => shopCopy.links[k]);
-const MENU = (HAS_SHOP ? [{ icon: 'gift', text: shopCopy.menu }] : []).concat(member.me.menu.filter((m) => config.groupReady || m.icon !== 'group'));
+// 每次都从 content 现取：菜单的字后台能改，可能在页面加载之后才到
+function menuRows() {
+  const hasShop = Object.keys(shopCopy.links).some((k) => shopCopy.links[k]);
+  return (hasShop ? [{ icon: 'gift', text: shopCopy.menu }] : []).concat(member.me.menu.filter((m) => config.groupReady || m.icon !== 'group'));
+}
 // 管理员（会员记录上有 admin: true）多一行「运营后台」
 const ADMIN_ROW = { icon: 'shield', text: adminCopy.entry };
 
-/** 协议那句话里的书名号 → 正文类型（pages/doc 的 type 参数） */
+/** 协议那句话里的书名号 → 正文类型（pages/doc 的 type 参数）。这句话不放进后台「文字和图片」，书名号里的字不会变 */
 const DOC_TYPE = { 用户协议: 'agreement', 隐私政策: 'privacy' };
 
 /** 把协议那句话按书名号拆开，《…》部分单独可点。文字本身不改。 */
@@ -52,11 +56,15 @@ function splitAgreement(text) {
   return parts;
 }
 
-/** 会员页的四项权益只有名称，图标取注册页同名权益的图标 */
+/**
+ * 会员页的四项权益只有名称，图标取注册页同名权益的图标。
+ * 按打包进来的原文对：运营在后台改了其中一边的名称，图标照样找得到
+ */
 function memberPerks() {
-  return member.me.perks.map((title) => {
-    const same = member.join.perks.find((p) => p.title === title);
-    return { title: title, icon: same ? same.icon : '' };
+  const base = overrides.original('member') || member;
+  return member.me.perks.map((title, i) => {
+    const j = base.join.perks.findIndex((p) => p.title === base.me.perks[i]);
+    return { title: title, icon: j >= 0 ? member.join.perks[j].icon : '' };
   });
 }
 
@@ -141,7 +149,7 @@ function readState() {
   const registered = store.isMember();
   return {
     registered: registered,
-    menu: [giftRow()].concat((store.getMember() || {}).admin ? MENU.concat([ADMIN_ROW]) : MENU),
+    menu: [giftRow()].concat(menuRows(), (store.getMember() || {}).admin ? [ADMIN_ROW] : []),
     profile: profile(),
     plan: registered ? planCard() : null,
     myEvents: registered ? myEvents() : [],
@@ -149,6 +157,24 @@ function readState() {
     historyLoaded: registered && events.getLoadState('mine').hasData,
     historyError: registered && !!events.getLoadState('mine').error,
     historyStale: registered && events.getLoadState('mine').stale
+  };
+}
+
+/** 页面上来自 content 的字和图。每次都现取：后台改过的字和图可能在页面加载之后才到 */
+function contentData() {
+  return {
+    clientCopy: clientCopy,
+    join: member.join,
+    me: member.me,
+    agreement: splitAgreement(member.join.agreement),
+    perks: memberPerks(),
+    wordmark: assetUrl('assets/logo/sportsix-wordmark-white.svg'),
+    slogan: assetUrl('assets/logo/win-your-day-white.svg'),
+    joinArc: assetUrl('assets/graphics/join-arc.svg'),
+    cardArc: assetUrl('assets/graphics/member-card-arc.svg'),
+    packGel: assetUrl('assets/product/energy-gel-grape-v2.png'),
+    packPro: assetUrl('assets/product/energy-gel-pro-pineapple-v2.png'),
+    newsCopy: messages.news.ask
   };
 }
 
@@ -163,23 +189,11 @@ function toneThreshold() {
 }
 
 Page({
-  data: Object.assign(baseData(), {
-    clientCopy: clientCopy,
+  data: Object.assign(baseData(), contentData(), {
     historyNextCursor: null,
-    join: member.join,
-    me: member.me,
-    agreement: splitAgreement(member.join.agreement),
-    perks: memberPerks(),
-    wordmark: assetUrl('assets/logo/sportsix-wordmark-white.svg'),
-    slogan: assetUrl('assets/logo/win-your-day-white.svg'),
-    joinArc: assetUrl('assets/graphics/join-arc.svg'),
-    cardArc: assetUrl('assets/graphics/member-card-arc.svg'),
-    packGel: assetUrl('assets/product/energy-gel-grape-v2.png'),
-    packPro: assetUrl('assets/product/energy-gel-pro-pineapple-v2.png'),
     agreed: false,
     // 刚加入会员、还没订阅新活动通知时出现的「有新活动时通知你」
     newsAsk: false,
-    newsCopy: messages.news.ask,
     // 改昵称的弹层
     nameEditing: false,
     nameDraft: '',
@@ -202,12 +216,15 @@ Page({
       if (store.isMember() && !this.hadMembership) { this.hadMembership = true; this.onHistoryRetry(); }
     });
     this.offEvents = events.onChange(() => this.setData(readState()));
+    // 底部导航页一直开着：后台改的字和图到了当场换上（菜单、补给计划卡片的字在 readState 里）
+    this.offContent = overrides.follow(this, () => Object.assign(contentData(), readState()));
   },
 
   onUnload() {
     this.disposed = true;
     if (this.offStore) this.offStore();
     if (this.offEvents) this.offEvents();
+    if (this.offContent) this.offContent();
   },
 
   onShow() {
