@@ -3,11 +3,11 @@
   "hero": {
     "logo": "assets/logo/sportsix-wordmark-white.svg",
     "slogan": "assets/logo/win-your-day-white.svg",
-    "headline": ["缓释超低渗", "慢慢来才更快"],
+    "headline": ["缓释供能", "慢慢来才更快"],
     "brandLine": "韩国大象集团旗下专业运动营养品牌",
     "tag": "韩国原装进口",
     "packs": ["assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"],
-    "confirm": "「缓释」「超低渗」能否对外宣称"
+    "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
   },
   "stats": [
     { "value": "60+", "label": "年集团科研积淀", "source": "电商页：依托集团六十余年科研积淀打造" },
