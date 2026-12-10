@@ -18,7 +18,8 @@
     {
       "stage": "运动后", "stageEn": "AFTER",
       "products": [
-        { "id": "revital-drink", "name": "REVITAL DRINK 焕活复原饮品", "role": "赛后恢复", "image": "assets/product/revital-drink.png", "detail": false }
+        { "id": "revital-drink", "name": "REVITAL DRINK 焕活复原饮品", "role": "赛后恢复", "image": "assets/product/revital-drink.png", "detail": false },
+        { "id": "hydration-mix", "name": "电解质冲饮粉", "role": "电解质调节 · 运动中、运动后", "image": "assets/product/hydration-mix.png", "detail": true }
       ]
     }
   ],
@@ -465,7 +466,7 @@
     }
   },
   "hydrationMix": {
-    "_note": "电解质冲饮粉（蜜桃味），和 CLEAR SHOT 电解质活力饮不是同一款。文案取自项目方给的中文详情图，量词按项目规则把「条」改成「支」。还没放进 lineup，缺透明底的包装图：图放到 assets/product/hydration-mix.png 以后，把下面的 image 填上，在 lineup「运动后」的最后加一条 {\"id\": \"hydration-mix\", \"name\": \"电解质冲饮粉\", \"role\": \"电解质调节 · 运动中、运动后\", \"image\": \"assets/product/hydration-mix.png\", \"detail\": true}，首页 home.json 的「5 款产品」改成 6。见 docs/07-add-product.md。资料里没有问答，没放 qa。",
+    "_note": "电解质冲饮粉（蜜桃味），和 CLEAR SHOT 电解质活力饮不是同一款。文案取自项目方给的中文详情图，量词按项目规则把「条」改成「支」。产品线里放在「运动后」的最后（资料的产品线图上，冲饮粉在运动中和运动后两栏）。包装图是从详情图里白底那张抠的透明底。资料里没有问答，没放 qa。",
     "confirm": "款名按资料的标题写「电解质冲饮粉」，产品信息表里写的是「电解质水冲饮粉（蜜桃味）」，以哪个为准请品牌方确认。「状态快速回来」属于功效说法，要过合规",
     "id": "hydration-mix",
     "name": "电解质冲饮粉",
@@ -473,7 +474,7 @@
     "headline": ["水分与电解质", "一步到位"],
     "chips": ["低渗透压", "4 大电解质", "低糖"],
     "flavor": "蜜桃味",
-    "image": "",
+    "image": "assets/product/hydration-mix.png",
     "positioning": "运动后及时补充电解质，状态快速回来",
     "keyPoints": {
       "eyebrow": "KEY POINTS",

@@ -963,17 +963,17 @@ async function productCatalogFlow() {
   const navs = () => s.env.wx.__calls.filter((c) => c.api === 'navigateTo').map((c) => c.args.url);
   const lineupOf = (page) => page.data.stages.reduce((all, st) => all.concat(st.products), []);
   const GELS = ['energy-gel', 'energy-gel-pro'];
-  const OPEN = ['booster-gel', 'energy-gel', 'energy-gel-pro'];
+  const OPEN = ['booster-gel', 'energy-gel', 'energy-gel-pro', 'hydration-mix'];
 
-  eq(catalog.all().filter((p) => catalog.hasDetail(p.id)).map((p) => p.id), OPEN, '现在能点开的是焕能凝胶和两款能量胶');
+  eq(catalog.all().filter((p) => catalog.hasDetail(p.id)).map((p) => p.id), OPEN, '现在能点开的是焕能凝胶、两款能量胶和电解质冲饮粉');
   let home = s.env.openPage('pages/home/index');
   await tick();
   eq(home.data.picks.map((p) => p.id), GELS, '首屏下面的入口卡还是两款能量胶');
   eq(lineupOf(home).filter((p) => p.detail).map((p) => p.id), OPEN, '产品线上只有能点开的带箭头');
   if (home.onUnload) home.onUnload();
-  // 还没上线的：CLEAR SHOT 在产品线上但 detail 是 false；电解质冲饮粉写好了内容，还没放进产品线
+  // 还没上线的：CLEAR SHOT、REVITAL DRINK 在产品线上但 detail 是 false
   let page;
-  for (const id of ['clear-shot', 'hydration-mix']) {
+  for (const id of ['clear-shot', 'revital-drink']) {
     const before = navs().length;
     go(id);
     eq(navs().length, before, '还没上线的产品：go 不跳 ' + id);
@@ -1004,6 +1004,20 @@ async function productCatalogFlow() {
   ok(html.indexOf('id="rv-compare"') < 0 && html.indexOf('product-scenes__link') < 0, '焕能凝胶：没有速选对比，场景推荐不带补给计算的按钮');
   ok(html.indexOf('product-scenes__body') < 0, '焕能凝胶：使用建议只有一句的，不摆空的说明');
   ok(!/\[[^\]]*\]/.test(html.replace(/<[^>]*>/g, '')), '焕能凝胶：页面上没有方括号占位');
+  page.onUnload();
+
+  // 电解质冲饮粉：同样只用通用模块拼，首屏是一支条状包装
+  go('hydration-mix');
+  eq(navs().pop(), '/pages/product/index?id=hydration-mix', '电解质冲饮粉：go 能跳过去');
+  page = s.env.openPage('pages/product/index', { id: 'hydration-mix' });
+  eq([page.data.id, page.data.packs, page.data.compare], ['hydration-mix', null, false], '电解质冲饮粉：一支包装的首屏，不在速选对比里');
+  eq([page.data.body.map((x) => x.type), page.data.usage.map((x) => x.type)], [['grid', 'grid', 'grid', 'grid'], ['steps']], '电解质冲饮粉：POINT.01 到 04 用四格，这样喝用 steps');
+  eq(page.data.reveal, ['facts', 'keyPoints', 'hydrate', 'minerals', 'light', 'formula', 'scenes', 'usage', 'nutrition'], '电解质冲饮粉：进场顺序跟着 sections 走');
+  html = s.env.renderHtml().split('<body>')[1];
+  ok(page.data.reveal.every((key) => html.indexOf('id="rv-' + key + '"') >= 0), '电解质冲饮粉：每个分区都摆出来了');
+  ok(html.indexOf('assets/product/hydration-mix.png') >= 0, '电解质冲饮粉：首屏用的是它自己的包装图');
+  ok(html.indexOf('id="rv-compare"') < 0 && html.indexOf('product-scenes__link') < 0 && html.indexOf('product-scenes__body') < 0, '电解质冲饮粉：没有速选对比，场景推荐不带按钮、不摆空的说明');
+  ok(!/\[[^\]]*\]/.test(html.replace(/<[^>]*>/g, '')), '电解质冲饮粉：页面上没有方括号占位');
   page.onUnload();
 
   // 上线：只把 content 里的 detail 改成 true（拿 CLEAR SHOT 的占位骨架试）

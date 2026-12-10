@@ -41,7 +41,7 @@
 .pd-hero__pack--booster-gel { left: 404rpx; top: calc(250rpx + var(--sx-safe-top)); }
 .pd-hero__img--booster-gel { height: 520rpx; transform: rotate(8deg); }
 .pd-hero__pack--clear-shot { left: 500rpx; }
-.pd-hero__pack--hydration-mix { left: 545rpx; }
+.pd-hero__pack--hydration-mix { left: 510rpx; }
 
 .pd-back {
   position: absolute; left: 23rpx; top: calc(15rpx + var(--sx-safe-top));
