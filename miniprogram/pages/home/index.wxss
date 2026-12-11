@@ -7,13 +7,42 @@
 /* 1 首屏：设计高 548px，上方让出状态栏，背景图形贴底 */
 .hm-hero { position: relative; height: calc(1054rpx + var(--sx-safe-top)); overflow: hidden; }
 .hm-hero__bg { position: absolute; left: 0; bottom: 0; width: 750rpx; height: 1054rpx; }
+/*
+ * 产品包装分三组轮流出现（home.json 的 hero.slides）：两款能量胶 → 焕能凝胶 → 电解质冲饮粉，每组 4 秒，交接时淡入淡出。
+ * 全靠 CSS 动画，不用定时器；没有动画时（开了「减少动态效果」）只显示第一组。
+ * 组数变了要改这里：一轮的时长 = 组数 × 4s，第 n 组（从 0 数）的延迟 = n × 4s − .72s，再给新的组写位置。
+ */
+.hm-hero__slide { position: absolute; left: 0; top: 0; width: 750rpx; height: 100%; opacity: 0; animation: hmSlide 12s linear infinite both; }
+.hm-hero__slide--0 { opacity: 1; animation-delay: -.72s; }
+.hm-hero__slide--1 { animation-delay: 3.28s; }
+.hm-hero__slide--2 { animation-delay: 7.28s; }
+@keyframes hmSlide {
+  0% { opacity: 0; transform: translateX(46rpx); }
+  6%, 33% { opacity: 1; transform: none; }
+  39%, 100% { opacity: 0; transform: translateX(-46rpx); }
+}
 .hm-hero__pack { position: absolute; }
-/* 后面一支（桃子味）：浮动 6 秒，晚 0.8 秒起 */
-.hm-hero__pack--0 { left: 515rpx; top: calc(377rpx + var(--sx-safe-top)); animation-duration: 6s; animation-delay: .8s; }
-.hm-hero__pack--1 { left: 377rpx; top: calc(308rpx + var(--sx-safe-top)); }
+/* 每组里按顺序后摆的盖在上面。第一组是设计稿的两支：能量胶PRO 在后，能量胶BASIC 在前 */
+.hm-hero__pack--0-0 { left: 515rpx; top: calc(377rpx + var(--sx-safe-top)); animation-duration: 6s; animation-delay: .8s; }
+.hm-hero__pack--0-1 { left: 377rpx; top: calc(308rpx + var(--sx-safe-top)); }
+.hm-hero__pack--1-0 { left: 372rpx; top: calc(318rpx + var(--sx-safe-top)); }
+.hm-hero__pack--2-0 { left: 470rpx; top: calc(232rpx + var(--sx-safe-top)); }
 .hm-hero__pack-img { display: block; transform-origin: 50% 60%; }
-.hm-hero__pack-img--0 { height: 577rpx; transform: rotate(26deg); }
-.hm-hero__pack-img--1 { height: 654rpx; transform: rotate(13deg); }
+.hm-hero__pack-img--0-0 { height: 577rpx; transform: rotate(26deg); }
+.hm-hero__pack-img--0-1 { height: 654rpx; transform: rotate(13deg); }
+.hm-hero__pack-img--1-0 { height: 600rpx; transform: rotate(10deg); }
+.hm-hero__pack-img--2-0 { height: 740rpx; transform: rotate(16deg); }
+/* 轮到哪组，哪一格亮：和上面同样的时长和延迟 */
+.hm-hero__dots { position: absolute; left: 38rpx; bottom: 58rpx; display: flex; gap: 12rpx; }
+.hm-hero__dot { width: 16rpx; height: 6rpx; background: rgba(255, 255, 255, .3); animation: hmDot 12s linear infinite both; }
+.hm-hero__dot--0 { width: 40rpx; background: #C2E541; animation-delay: -.72s; }
+.hm-hero__dot--1 { animation-delay: 3.28s; }
+.hm-hero__dot--2 { animation-delay: 7.28s; }
+@keyframes hmDot {
+  0% { width: 16rpx; background: rgba(255, 255, 255, .3); }
+  6%, 33% { width: 40rpx; background: #C2E541; }
+  39%, 100% { width: 16rpx; background: rgba(255, 255, 255, .3); }
+}
 .hm-hero__text { position: absolute; left: 38rpx; top: calc(46rpx + var(--sx-safe-top)); display: flex; flex-direction: column; align-items: flex-start; }
 .hm-hero__logo { display: block; width: 265rpx; height: 46rpx; }
 .hm-hero__slogan { display: block; margin-top: 85rpx; width: 485rpx; height: 50rpx; }
@@ -28,14 +57,22 @@
 .hm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8rpx 38rpx 46rpx; }
 
 /* 两款能量胶的入口卡（设计稿里没有，后加的）：接在三个数字下面，仍在深色首屏里 */
-.hm-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23rpx; padding: 0 38rpx 23rpx; }
+/* 入口卡横向滑动：一屏露出两张多一点，看得出右边还有 */
+.hm-picks { width: 750rpx; white-space: nowrap; }
+.hm-picks ::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.hm-picks__track { display: inline-flex; vertical-align: top; gap: 23rpx; padding: 0 38rpx 23rpx; white-space: normal; }
 .hm-pick {
-  position: relative; box-sizing: border-box; height: 285rpx; padding: 31rpx 27rpx; border-radius: 31rpx; overflow: hidden;
+  position: relative; flex-shrink: 0; box-sizing: border-box; width: 300rpx; height: 285rpx; padding: 31rpx 27rpx; border-radius: 31rpx; overflow: hidden;
   border: 1px solid #2A3373; background: rgba(255, 255, 255, .06); color: #FFFFFF;
   display: flex; flex-direction: column; gap: 6rpx;
 }
 .hm-pick__pack { position: absolute; right: -6rpx; top: 23rpx; }
 .hm-pick__img { display: block; height: 277rpx; transform: rotate(14deg); }
+/* 包装形状不一样的几款，在入口卡上按 id 调位置和大小 */
+.hm-pick__pack--booster-gel { right: -18rpx; top: 88rpx; }
+.hm-pick__img--booster-gel { height: 200rpx; }
+.hm-pick__pack--hydration-mix { right: 14rpx; top: 96rpx; }
+.hm-pick__img--hydration-mix { height: 230rpx; }
 .hm-pick__name { position: relative; font-size: 35rpx; line-height: 46rpx; font-weight: 900; }
 .hm-pick__facts { position: relative; }
 .hm-pick__fact { display: block; font-size: 23rpx; line-height: 35rpx; color: #C9CEE8; }

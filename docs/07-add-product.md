@@ -9,7 +9,8 @@
 | 谁在用 | 怎么用 |
 |---|---|
 | 首页产品线 | 能点开的带箭头，点了进详情 |
-| 首页首屏下面的入口卡 | `pick: true` 的几款（现在是能量胶BASIC、能量胶PRO） |
+| 首页首屏的主图 | 不从目录读，是 `home.json` 的 `hero.slides`：分几组轮流出现，一组是一个图片列表（现在是两款能量胶一组，焕能凝胶、电解质冲饮粉各一组）。加一款要不要轮上去另定，要的话加一组，在 `pages/home/index.wxss` 里给 `.hm-hero__pack--<组>-<序号>` 写位置，并按那里注释改一轮的时长和每组的延迟 |
+| 首页首屏下面的入口卡 | 写了 `pick` 的几款，按数字排（现在是能量胶BASIC、能量胶PRO、焕能凝胶、电解质冲饮粉，横向滑动） |
 | 跳转 `go(id)` | 能点开的产品都认，`go('booster-gel')` 这样写 |
 | 产品详情页 `pages/product/index?id=` | 打不开的 id（旧链接、还没上线的）显示能量胶BASIC |
 | 购买入口 `shop-entry` | `shop.json` 的 `links` 按产品 id 填，填了的出现 |
@@ -20,9 +21,9 @@ lineup 里每一条：
 |---|---|
 | `id` | 产品 id，全站用它认产品。详情内容的键名是它的驼峰写法：`booster-gel` → `boosterGel` |
 | `name`、`role`、`image` | 产品线卡片上的款名、一句用途、包装图 |
-| `fact` | 可以没有。首屏入口卡上「咖啡因 · 千卡」那一行 |
+| `fact` | 可以没有。首屏入口卡上「咖啡因 · 千卡」那一行，两段用「 · 」隔开，分两行显示 |
 | `detail` | `true` 而且写了详情内容，才能点开 |
-| `pick` | `true` 的放在首屏入口卡上，要能点开 |
+| `pick` | 写了的放在首屏入口卡上，要能点开。写数字（1、2、3…）按数字从小到大排；包装形状和能量胶不一样的，在 `pages/home/index.wxss` 里按 id 调位置和大小（`.hm-pick__pack--<id>`、`.hm-pick__img--<id>`） |
 
 ## 详情页
 
@@ -50,7 +51,7 @@ lineup 里每一条：
 1. **产品线**：在 `lineup` 对应的阶段里加一条，加在这个阶段的末尾。后台「文字和图片」改过的字按位置记，插在中间，后面几条的改动会对不上、不再生效。
 2. **详情内容**：在 `products.json` 里加一段，键名是 id 的驼峰写法。照 `clearShot` 的占位结构填（填好的样子看 `boosterGel`），文案只用品牌方给的原文，待品牌方确认的说法标 `confirm`。
 3. **包装图**：透明底 PNG 放进 `assets/product/`，跑 `npm run cdn` 挑出来上传到云存储。
-4. **购买**：店铺链接填进 `shop.json` 的 `links`，键是产品 id。入口卡片上的字（`card.body`）现在写的是「前往购买 SPORTSIX 能量胶」，不是能量胶的产品也有链接时，要换一句不限定品类的说法。
+4. **购买**：店铺链接填进 `shop.json` 的 `links`，键是产品 id。入口卡片上的字（`card.body`）是「前往购买 SPORTSIX」，不限定品类，加产品不用改。
 5. **上线**：`detail` 改成 `true`，跑 `npm run content`（后台「文字和图片」里会多出这一款），再跑 `npm test`。工程自检会检查：id 不重复、能点开的都有详情内容、每块的模块都存在、店铺链接的 id 都在目录里。
 6. **看样子**：`node tools/preview/shot.js --route pages/product/index --query "id=<id>" --out out/<id>.png`，调首屏包装的位置。没有设计稿的产品，最终以开发者工具和真机为准。
 7. **发布**：content 改了要重新上传 `api`（`content-catalog.json` 变了），再发小程序版本。

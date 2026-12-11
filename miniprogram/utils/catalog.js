@@ -6,7 +6,7 @@ const products = require('../content/products.js');
  *
  * - 每款的详情内容也在 products.json 里，键名是 id 的驼峰写法：energy-gel → energyGel，booster-gel → boosterGel。
  * - lineup 里 detail 为 true、而且写了详情内容，才能点开。还没上线的产品，详情可以先写着、detail 留 false，用户看不到。
- * - pick 为 true 的放在首页首屏下面的入口卡上。
+ * - pick 写了的放在首页首屏下面的入口卡上，写数字的按数字从小到大排（写 true 算 1，同样的数按产品线的顺序）。
  *
  * 每次都从 content 现取：后台「文字和图片」改过的字可能在页面加载之后才到（utils/overrides.js）。
  */
@@ -35,6 +35,6 @@ function detail(id) {
 const hasDetail = (id) => !!detail(id);
 
 /** 首页首屏下面的入口卡 */
-const picks = () => all().filter((p) => p.pick && hasDetail(p.id));
+const picks = () => all().filter((p) => p.pick && hasDetail(p.id)).sort((a, b) => (+a.pick || 0) - (+b.pick || 0));
 
 module.exports = { all, find, detail, hasDetail, picks, keyOf };

@@ -6,8 +6,14 @@
   <view class="hm-hero">
     <image class="hm-hero__bg" src="{{trackLines}}" />
     <image class="hm-hero__bg" src="{{arc}}" />
-    <view wx:for="{{hero.packs}}" wx:key="*this" class="hm-hero__pack hm-hero__pack--{{index}} sx-float">
-      <image class="hm-hero__pack-img hm-hero__pack-img--{{index}} sx-img-fade {{loaded['pack' + index] ? '' : 'sx-img-wait'}}" data-img="pack{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item}}" mode="heightFix" />
+    <!-- 产品包装分几组轮流出现（两款能量胶一组，其余各一组），一次只摆一组，不挤。轮换全靠 CSS 动画，组数和时长写在 index.wxss 的 hm-hero__slide -->
+    <view wx:for="{{hero.slides}}" wx:for-item="slide" wx:for-index="si" wx:key="index" class="hm-hero__slide hm-hero__slide--{{si}}">
+      <view wx:for="{{slide}}" wx:key="*this" class="hm-hero__pack hm-hero__pack--{{si}}-{{index}} sx-float">
+        <image class="hm-hero__pack-img hm-hero__pack-img--{{si}}-{{index}} sx-img-fade {{loaded['pack' + si + '-' + index] ? '' : 'sx-img-wait'}}" data-img="pack{{si}}-{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item}}" mode="heightFix" />
+      </view>
+    </view>
+    <view wx:if="{{hero.slides.length > 1}}" class="hm-hero__dots">
+      <view wx:for="{{hero.slides}}" wx:key="index" class="hm-hero__dot hm-hero__dot--{{index}}"></view>
     </view>
     <view class="hm-hero__text sx-in">
       <image class="hm-hero__logo" src="{{hero.logo}}" mode="aspectFit" />
@@ -38,14 +44,16 @@
   </view>
 
   <!-- 两款能量胶的入口：紧跟首屏，一眼能看到、能点进详情 -->
-  <view class="hm-picks sx-in">
+  <scroll-view class="hm-picks" scroll-x enhanced show-scrollbar="{{false}}">
+   <view class="hm-picks__track sx-in">
     <view wx:for="{{picks}}" wx:key="id" class="hm-pick sx-rise sx-pressable" hover-class="sx-press" style="animation-delay: {{0.5 + index * 0.1}}s" data-id="{{item.id}}" data-detail="{{true}}" bindtap="onProduct" aria-role="button" aria-label="{{item.name}}">
-      <view class="hm-pick__pack"><image class="hm-pick__img sx-img-fade {{loaded['pick' + index] ? '' : 'sx-img-wait'}}" data-img="pick{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item.image}}" mode="heightFix" /></view>
+      <view class="hm-pick__pack hm-pick__pack--{{item.id}}"><image class="hm-pick__img hm-pick__img--{{item.id}} sx-img-fade {{loaded['pick' + index] ? '' : 'sx-img-wait'}}" data-img="pick{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item.image}}" mode="heightFix" /></view>
       <text class="hm-pick__name">{{item.name}}</text>
       <view class="hm-pick__facts"><text wx:for="{{item.facts}}" wx:for-item="f" wx:key="*this" class="hm-pick__fact">{{f}}</text></view>
       <view class="hm-pick__go"><image class="hm-pick__arrow" src="/assets/icons/chevron-navy.svg" /></view>
     </view>
-  </view>
+   </view>
+  </scroll-view>
 
   <!-- 购买渠道：一行入口，点了弹出店铺的小程序码 -->
   <shop-entry dark />
