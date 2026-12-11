@@ -8,7 +8,7 @@ module.exports = require('../utils/overrides.js').apply('home', {
     "brandLine": "韩国大象集团旗下专业运动营养品牌",
     "tag": "韩国原装进口",
     "packs": ["assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"],
-    "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+    "_note": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认。2026-12-11 项目方说可以保留，照现在的上线"
   },
   "stats": [
     { "value": "60+", "label": "年集团科研积淀", "source": "电商页：依托集团六十余年科研积淀打造" },
@@ -30,7 +30,7 @@ module.exports = require('../utils/overrides.js').apply('home', {
         "body": "通过低渗透压快速清空胃部，缓解饱胀感，长距离无“坠重感”。位置为示意。",
         "graphic": "assets/graphics/chart-osmolality-v2.svg",
         "chips": ["能量胶PRO"],
-        "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+        "_note": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意。2026-12-11 项目方说可以保留，照现在的上线"
       },
       {
         "n": "03", "word": "HBCD", "line": "高支链环状糊精",
@@ -56,7 +56,7 @@ module.exports = require('../utils/overrides.js').apply('home', {
     "badge": "Informed Sport 认证",
     "body": "Informed Sport 是由全球体育反兴奋剂研究所对产品进行检测，确认其不含运动员禁用物质的认证项目。",
     "checks": ["SPORTSIX 对约 250 种体育禁用成分进行彻底管理", "生产的所有批次均经过严格分析和管理"],
-    "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+    "_note": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认。2026-12-11 项目方说可以保留，照现在的上线"
   },
   "races": {
     "eyebrow": "RACES", "title": ["众多专业机构", "选择 SPORTSIX 产品"],
@@ -82,7 +82,7 @@ module.exports = require('../utils/overrides.js').apply('home', {
     "eyebrow": "BRAND FILM", "title": "谁说要当职业选手了？",
     "video": "assets/video/brand-film-540p.mp4", "poster": "assets/video/brand-film-poster.jpg",
     "caption": "又不是要当职业选手，却拼了十年。我的热爱，只属于我的快乐。",
-    "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+    "_note": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认。2026-12-11 项目方说可以保留，照现在的上线"
   },
   "memberCta": { "title": "成为 SPORTSIX 会员", "body": "优先报名 · 试用装 · 积分 · 抽奖", "button": "立即加入", "to": "join" }
 });

@@ -67,7 +67,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         {"title": "公路 / 山地骑行", "body": "集团巡航或上坡攻坚时，骑行途中单手持把即可无阻力吸入，高热量密度无需在骑行服后兜塞满大包小包。"},
         {"title": "越野跑日常拉练 / 半程前段", "body": "适合起跑前及赛程前 30 公里作为主力快碳来源，维持输出功率稳定。"}
       ],
-      "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+      "_note": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」。2026-12-11 项目方说可以保留，照现在的上线"
     },
     "facts": [
       { "value": "45", "unit": "g", "label": "大容量" },
@@ -87,7 +87,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         "graphic": "assets/graphics/chart-pace.svg",
         "legend": ["SPORTSIX 复配：麦芽糊精 + 帕拉金糖，更稳定", "其他胶：只有单糖，波动大"],
         "footnote": "马拉松 30KM 前后配速稳定性对比，曲线为示意。食用 2 支 SPORTSIX 能量胶BASIC。数据参考自《International Journal of Sport Nutrition and Exercise Metabolism》发表的《Improved Marathon Performance by In-Race Nutritional Strategy Intervention》研究论文。",
-        "confirm": "是否在小程序引用这项研究"
+        "_note": "是否在小程序引用这项研究。2026-12-11 项目方说可以保留，照现在的上线"
       },
       {
         "key": "density", "eyebrow": "ENERGY DENSITY", "title": "高配比能量胶", "sub": "高碳水储备，续航更持久",

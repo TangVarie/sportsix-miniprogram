@@ -237,8 +237,7 @@
   {
    "key": "events.detail.signupNote.title",
    "text": "报名须知",
-   "where": "活动 · 活动详情",
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   "where": "活动 · 活动详情"
   },
   {
    "key": "events.detail.signupNote.cost",
@@ -246,32 +245,27 @@
    "where": "活动 · 活动详情 · 报名须知",
    "vars": [
     "[积分]"
-   ],
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   ]
   },
   {
    "key": "events.detail.signupNote.noCancel",
    "text": "报名后不能自行取消，需要调整请联系我们",
-   "where": "活动 · 活动详情 · 报名须知",
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   "where": "活动 · 活动详情 · 报名须知"
   },
   {
    "key": "events.detail.signupNote.contact",
    "text": "联系方式",
-   "where": "活动 · 活动详情 · 报名须知",
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   "where": "活动 · 活动详情 · 报名须知"
   },
   {
    "key": "events.detail.signupNote.confirmTitle",
    "text": "确认报名",
-   "where": "活动 · 活动详情 · 报名须知",
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   "where": "活动 · 活动详情 · 报名须知"
   },
   {
    "key": "events.detail.signupNote.confirmFree",
    "text": "报名后不能自行取消，需要调整请联系我们。",
-   "where": "活动 · 活动详情 · 报名须知",
-   "confirm": "报名将使用 [积分] 积分。报名后不能自行取消，需要调整请联系我们。"
+   "where": "活动 · 活动详情 · 报名须知"
   },
   {
    "key": "events.detail.buttons.0",
@@ -442,26 +436,22 @@
   {
    "key": "home.hero.headline.0",
    "text": "缓释供能",
-   "where": "首页 · 首屏",
-   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+   "where": "首页 · 首屏"
   },
   {
    "key": "home.hero.headline.1",
    "text": "慢慢来才更快",
-   "where": "首页 · 首屏",
-   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+   "where": "首页 · 首屏"
   },
   {
    "key": "home.hero.brandLine",
    "text": "韩国大象集团旗下专业运动营养品牌",
-   "where": "首页 · 首屏",
-   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+   "where": "首页 · 首屏"
   },
   {
    "key": "home.hero.tag",
    "text": "韩国原装进口",
-   "where": "首页 · 首屏",
-   "confirm": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认"
+   "where": "首页 · 首屏"
   },
   {
    "key": "home.stats.0.value",
@@ -541,26 +531,22 @@
   {
    "key": "home.keywords.cards.1.word",
    "text": "超低渗",
-   "where": "首页 · 三个词",
-   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+   "where": "首页 · 三个词"
   },
   {
    "key": "home.keywords.cards.1.line",
    "text": "快排空，不坠胃",
-   "where": "首页 · 三个词 · 超低渗",
-   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+   "where": "首页 · 三个词 · 超低渗"
   },
   {
    "key": "home.keywords.cards.1.body",
    "text": "通过低渗透压快速清空胃部，缓解饱胀感，长距离无“坠重感”。位置为示意。",
-   "where": "首页 · 三个词 · 超低渗",
-   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+   "where": "首页 · 三个词 · 超低渗"
   },
   {
    "key": "home.keywords.cards.1.chips.0",
    "text": "能量胶PRO",
-   "where": "首页 · 三个词 · 超低渗",
-   "confirm": "电商页只写了「低渗透压」，没有实测数；图上的位置是示意"
+   "where": "首页 · 三个词 · 超低渗"
   },
   {
    "key": "home.keywords.cards.2.word",
@@ -690,38 +676,32 @@
   {
    "key": "home.certification.title.0",
    "text": "Informed Sport",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.certification.title.1",
    "text": "权威认证产品",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.certification.badge",
    "text": "Informed Sport 认证",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.certification.body",
    "text": "Informed Sport 是由全球体育反兴奋剂研究所对产品进行检测，确认其不含运动员禁用物质的认证项目。",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.certification.checks.0",
    "text": "SPORTSIX 对约 250 种体育禁用成分进行彻底管理",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.certification.checks.1",
    "text": "生产的所有批次均经过严格分析和管理",
-   "where": "首页 · 认证",
-   "confirm": "认证标已使用（文件取自 Informed Sport 官网）；用标的授权范围需要品牌方确认"
+   "where": "首页 · 认证"
   },
   {
    "key": "home.races.eyebrow",
@@ -816,20 +796,17 @@
   {
    "key": "home.film.eyebrow",
    "text": "BRAND FILM",
-   "where": "首页 · 品牌片",
-   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+   "where": "首页 · 品牌片"
   },
   {
    "key": "home.film.title",
    "text": "谁说要当职业选手了？",
-   "where": "首页 · 品牌片",
-   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+   "where": "首页 · 品牌片"
   },
   {
    "key": "home.film.caption",
    "text": "又不是要当职业选手，却拼了十年。我的热爱，只属于我的快乐。",
-   "where": "首页 · 品牌片",
-   "confirm": "片中有艺人正脸出镜，能否在国内小程序使用需品牌和法务确认"
+   "where": "首页 · 品牌片"
   },
   {
    "key": "home.memberCta.title",
@@ -1318,8 +1295,7 @@
   {
    "key": "messages.inbox.go",
    "text": "去看看",
-   "where": "提示语 · 站内消息",
-   "confirm": "知道了"
+   "where": "提示语 · 站内消息"
   },
   {
    "key": "messages.fuel.minMinutes",
@@ -1439,20 +1415,17 @@
   {
    "key": "messages.update.title",
    "text": "更新提示",
-   "where": "提示语 · 版本更新",
-   "confirm": "重启"
+   "where": "提示语 · 版本更新"
   },
   {
    "key": "messages.update.content",
    "text": "新版本已经准备好，重启后生效。",
-   "where": "提示语 · 版本更新",
-   "confirm": "重启"
+   "where": "提示语 · 版本更新"
   },
   {
    "key": "messages.update.cancel",
    "text": "稍后",
-   "where": "提示语 · 版本更新",
-   "confirm": "重启"
+   "where": "提示语 · 版本更新"
   },
   {
    "key": "messages.signup.ok",
@@ -1810,56 +1783,47 @@
   {
    "key": "products.energyGel.scenes.eyebrow",
    "text": "SCENES",
-   "where": "产品 · 能量胶BASIC · 场景推荐",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 场景推荐"
   },
   {
    "key": "products.energyGel.scenes.title",
    "text": "场景推荐",
-   "where": "产品 · 能量胶BASIC",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC"
   },
   {
    "key": "products.energyGel.scenes.link.label",
    "text": "分段补给计算",
-   "where": "产品 · 能量胶BASIC · 场景推荐",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 场景推荐"
   },
   {
    "key": "products.energyGel.scenes.items.0.title",
    "text": "Hyrox 赛场",
-   "where": "产品 · 能量胶BASIC · 场景推荐",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 场景推荐"
   },
   {
    "key": "products.energyGel.scenes.items.0.body",
    "text": "比赛开始前 15~20 分钟喝 1 支，或者在赛程过半时补 1 支。高心率动作转换中迅速唤醒神经，为后半程提供扎实体能底气。",
-   "where": "产品 · 能量胶BASIC · Hyrox 赛场",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · Hyrox 赛场"
   },
   {
    "key": "products.energyGel.scenes.items.1.title",
    "text": "公路 / 山地骑行",
-   "where": "产品 · 能量胶BASIC · 场景推荐",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 场景推荐"
   },
   {
    "key": "products.energyGel.scenes.items.1.body",
    "text": "集团巡航或上坡攻坚时，骑行途中单手持把即可无阻力吸入，高热量密度无需在骑行服后兜塞满大包小包。",
-   "where": "产品 · 能量胶BASIC · 公路 / 山地骑行",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 公路 / 山地骑行"
   },
   {
    "key": "products.energyGel.scenes.items.2.title",
    "text": "越野跑日常拉练 / 半程前段",
-   "where": "产品 · 能量胶BASIC · 场景推荐",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 场景推荐"
   },
   {
    "key": "products.energyGel.scenes.items.2.body",
    "text": "适合起跑前及赛程前 30 公里作为主力快碳来源，维持输出功率稳定。",
-   "where": "产品 · 能量胶BASIC · 越野跑日常拉练 / 半程前段",
-   "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+   "where": "产品 · 能量胶BASIC · 越野跑日常拉练 / 半程前段"
   },
   {
    "key": "products.energyGel.facts.0.value",
@@ -1964,44 +1928,37 @@
   {
    "key": "products.energyGel.sections.1.eyebrow",
    "text": "DUAL CARB",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.title.0",
    "text": "快慢双碳",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.title.1",
    "text": "告别能量过山车",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.body",
    "text": "即时补能 + 长效续航双向兼顾，长距离耐力运动不掉速、不撞墙。",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.legend.0",
    "text": "SPORTSIX 复配：麦芽糊精 + 帕拉金糖，更稳定",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.legend.1",
    "text": "其他胶：只有单糖，波动大",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.1.footnote",
    "text": "马拉松 30KM 前后配速稳定性对比，曲线为示意。食用 2 支 SPORTSIX 能量胶BASIC。数据参考自《International Journal of Sport Nutrition and Exercise Metabolism》发表的《Improved Marathon Performance by In-Race Nutritional Strategy Intervention》研究论文。",
-   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车",
-   "confirm": "是否在小程序引用这项研究"
+   "where": "产品 · 能量胶BASIC · 快慢双碳告别能量过山车"
   },
   {
    "key": "products.energyGel.sections.2.eyebrow",

@@ -3070,6 +3070,8 @@ async function contentTests() {
   ok(!catalog.texts.some((t) => /^events\.(types|upcoming|past)\b|^shop\.links\b/.test(t.key)), '活动类型、示例卡片、往期赛事、店铺链接不在里面');
   ok(!catalog.texts.some((t) => /^\[[^\]]+\]$/.test(t.text)), '只有一个方括号的是接数据的位置，不在里面');
   eq(catalog.texts.find((t) => t.key === COST).vars, ['[积分]'], '句子里的方括号记在 vars');
+  ok(!catalog.texts.some((t) => /^(events\.detail\.signupNote|messages\.(inbox|update))\./.test(t.key) && t.confirm), '确认框、弹窗按钮上的字（键名也叫 confirm）不当成待品牌方确认');
+  ok(/控价/.test(catalog.texts.find((t) => t.key === 'shop.card.body').confirm || ''), '待品牌方确认的说明跟着这一层下面的每一句');
   const pack = catalog.images.find((i) => i.path === PACK);
   ok(pack && pack.type === 'png' && pack.w > 0 && pack.where.length > 1, '产品图能换，带原图尺寸和用在哪几处');
   ok(!catalog.images.some((i) => /graphics|logo|icons/.test(i.path)), '图表、字标、图标不能换');
