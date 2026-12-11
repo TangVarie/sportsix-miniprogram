@@ -108,7 +108,8 @@
 .hm-kw__chip { display: flex; align-items: center; height: 46rpx; padding: 0 19rpx; border-radius: 23rpx; background: #010439; color: #FFFFFF; font-size: 21rpx; font-weight: 700; }
 
 /* 4 分段补给计算入口 */
-.hm-fuel { padding: 54rpx 38rpx 0; }
+/* 接在三个规格下面、认证卡上面：上面让规格自己的下边距，下面和认证卡隔开 */
+.hm-fuel { padding: 8rpx 38rpx 46rpx; }
 .hm-fuel__card { position: relative; height: 338rpx; border-radius: 31rpx; overflow: hidden; background: #010439; color: #FFFFFF; }
 .hm-fuel__photo { position: absolute; left: 0; top: 0; width: 100%; height: 338rpx; }
 .hm-fuel__photo-img { opacity: .7; }

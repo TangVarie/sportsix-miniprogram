@@ -27,7 +27,7 @@ function valueLines(text) {
 const DARK_TOP_PX = 650;
 
 /** 首屏以下各分区进入视口时触发动效，对应 WXML 里的 id="rv-<key>" */
-const REVEAL_KEYS = ['kw0', 'kw1', 'kw2', 'fuel', 'stage0', 'stage1', 'stage2', 'dualCarb', 'specs', 'cert', 'races', 'brand'];
+const REVEAL_KEYS = ['stage0', 'stage1', 'stage2', 'kw0', 'kw1', 'kw2', 'dualCarb', 'specs', 'fuel', 'cert', 'races', 'brand'];
 
 /**
  * 页面上跟着文案和图片走的那部分数据。运营在后台「文字和图片」里改过的（utils/overrides.js），
