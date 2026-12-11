@@ -2141,86 +2141,72 @@
   {
    "key": "products.energyGel.sections.4.eyebrow",
    "text": "ELECTROLYTES",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.title",
    "text": "钠钾同补的电解质",
-   "where": "产品 · 能量胶BASIC",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC"
   },
   {
    "key": "products.energyGel.sections.4.sub",
    "text": "缓解高温肌肉不适",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.columns.0",
    "text": "其他胶",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.columns.1",
    "text": "SPORTSIX BASIC",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.0.item",
    "text": "电解质构成",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.0.other",
    "text": "单一钠元素",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.0.ours",
    "text": "钠 + 钾 + 柠檬酸钠复配，添加 VB3",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.1.item",
    "text": "补给方式",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.1.other",
    "text": "只补细胞外盐分，钾持续缺失",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.1.ours",
    "text": "细胞内 + 细胞外，两头都补",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.2.item",
    "text": "高温长跑表现",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.2.other",
    "text": "电解质配比不全，失衡概率偏高",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.4.compare.rows.2.ours",
    "text": "贴合汗液流失结构，长效稳定肌肉状态",
-   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质",
-   "confirm": "「缓解高温肌肉不适」属于功效说法"
+   "where": "产品 · 能量胶BASIC · 钠钾同补的电解质"
   },
   {
    "key": "products.energyGel.sections.5.eyebrow",
@@ -2500,98 +2486,82 @@
   {
    "key": "products.energyGelPro.keyPoints.eyebrow",
    "text": "KEY POINTS",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.0.title",
    "text": "“秒排空”，胃里不晃荡",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.0.body",
    "text": "采用 HBCD（高支链环状糊精），分子超大、渗透压极低，像喝清水一样迅速穿过胃部进入肠道，跑步跳跃时胃里没有“水晃荡”和胀气感。",
-   "where": "产品 · 能量胶PRO · “秒排空”，胃里不晃荡",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · “秒排空”，胃里不晃荡"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.1.title",
    "text": "边跑边修护肠道与关节",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.1.body",
    "text": "额外添加了谷氨酰胺（防止高温剧烈运动下的肠道黏膜痉挛反胃）与小分子胶原蛋白肽 + BCAA（缓冲下坡冲坠对膝盖软骨与韧带的微损伤）。",
-   "where": "产品 · 能量胶PRO · 边跑边修护肠道与关节",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 边跑边修护肠道与关节"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.2.title",
    "text": "纯 0 咖啡因，不抢心率",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.keyPoints.items.2.body",
    "text": "不含咖啡因，晚上训练吃完也不影响睡眠。",
-   "where": "产品 · 能量胶PRO · 纯 0 咖啡因，不抢心率",
-   "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 纯 0 咖啡因，不抢心率"
   },
   {
    "key": "products.energyGelPro.scenes.eyebrow",
    "text": "SCENES",
-   "where": "产品 · 能量胶PRO · 场景推荐",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 场景推荐"
   },
   {
    "key": "products.energyGelPro.scenes.title",
    "text": "场景推荐",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.scenes.link.label",
    "text": "分段补给计算",
-   "where": "产品 · 能量胶PRO · 场景推荐",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 场景推荐"
   },
   {
    "key": "products.energyGelPro.scenes.items.0.title",
    "text": "越野跑 50km+ 后半程 / 夜赛",
-   "where": "产品 · 能量胶PRO · 场景推荐",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 场景推荐"
   },
   {
    "key": "products.energyGelPro.scenes.items.0.body",
    "text": "越野跑后程由于脱水、高温，很多跑者肠胃罢工、“闻到甜味就恶心甚至呕吐”。此时能量胶PRO 更容易顺畅吞入。",
-   "where": "产品 · 能量胶PRO · 越野跑 50km+ 后半程 / 夜赛",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 越野跑 50km+ 后半程 / 夜赛"
   },
   {
    "key": "products.energyGelPro.scenes.items.1.title",
    "text": "Hyrox 晚间大强度团课",
-   "where": "产品 · 能量胶PRO · 场景推荐",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 场景推荐"
   },
   {
    "key": "products.energyGelPro.scenes.items.1.body",
    "text": "下班后 19:00-21:00 上高强度大课，既需要快速供能，又怕摄入咖啡因导致整夜失眠，可以选能量胶PRO。",
-   "where": "产品 · 能量胶PRO · Hyrox 晚间大强度团课",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · Hyrox 晚间大强度团课"
   },
   {
    "key": "products.energyGelPro.scenes.items.2.title",
    "text": "长距离下坡与多日耐力挑战",
-   "where": "产品 · 能量胶PRO · 场景推荐",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 场景推荐"
   },
   {
    "key": "products.energyGelPro.scenes.items.2.body",
    "text": "连续高落差下坡肌肉离心收缩剧烈时，胶原蛋白肽与多种氨基酸能直接在行进间延缓肌肉与结缔组织损伤。",
-   "where": "产品 · 能量胶PRO · 长距离下坡与多日耐力挑战",
-   "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+   "where": "产品 · 能量胶PRO · 长距离下坡与多日耐力挑战"
   },
   {
    "key": "products.energyGelPro.facts.0.value",
@@ -2651,110 +2621,92 @@
   {
    "key": "products.energyGelPro.sections.0.eyebrow",
    "text": "HBCD",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.title.0",
    "text": "排空快，吸收慢",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.title.1",
    "text": "肠胃负担小",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.body",
    "text": "HBCD（高支链环状糊精）被称为“高分子循环型糊精”的碳水化合物成分，是运动员良好的能量来源。",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.0.title",
    "text": "快排空",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.0.body",
    "text": "胃里不积食，长距离无“坠重感”",
-   "where": "产品 · 能量胶PRO · 快排空",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 快排空"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.1.title",
    "text": "慢吸收",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.1.body",
    "text": "像打点滴一样匀速供能，拒绝血糖骤升骤降",
-   "where": "产品 · 能量胶PRO · 慢吸收",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 慢吸收"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.2.title",
    "text": "强实证",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.trio.2.body",
    "text": "有效降低疲劳值，加速赛后恢复",
-   "where": "产品 · 能量胶PRO · 强实证",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 强实证"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.0.title",
    "text": "摄入 HBCD",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.1.small",
    "text": "通过低渗透压快速从上部排出",
-   "where": "产品 · 能量胶PRO · 快速清空胃部，缓解饱胀感",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 快速清空胃部，缓解饱胀感"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.1.title",
    "text": "快速清空胃部，缓解饱胀感",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.2.small",
    "text": "通过 α-(1,6) 结合缓慢消化",
-   "where": "产品 · 能量胶PRO · 长时间提供能量",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 长时间提供能量"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.2.title",
    "text": "长时间提供能量",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.3.small",
    "text": "运动所需",
-   "where": "产品 · 能量胶PRO · 快速且持久地提供健康能量",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 快速且持久地提供健康能量"
   },
   {
    "key": "products.energyGelPro.sections.0.flow.3.title",
    "text": "快速且持久地提供健康能量",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.0.footnote",
    "text": "此为原料说明，非产品本身。胃排空提速来源于《高支链环状糊精（HBCD）及其对运动员运动表现的增效作用简要综述》。",
-   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小",
-   "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+   "where": "产品 · 能量胶PRO · 排空快，吸收慢肠胃负担小"
   },
   {
    "key": "products.energyGelPro.sections.1.eyebrow",
@@ -2869,68 +2821,57 @@
   {
    "key": "products.energyGelPro.sections.3.eyebrow",
    "text": "85 KCAL",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.title",
    "text": "85 千卡的精致补给",
-   "where": "产品 · 能量胶PRO",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO"
   },
   {
    "key": "products.energyGelPro.sections.3.sub",
    "text": "拒绝无效填充，只留有效能量",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.0.title",
    "text": "21g 优质碳水",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.0.body",
    "text": "持久续航",
-   "where": "产品 · 能量胶PRO · 21g 优质碳水",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 21g 优质碳水"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.1.title",
    "text": "8g 轻糖",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.1.body",
    "text": "减少身体负担",
-   "where": "产品 · 能量胶PRO · 8g 轻糖",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 8g 轻糖"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.2.title",
    "text": "BCAA / 精氨酸",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.2.body",
    "text": "补糖、抗疲劳、肌肉保护",
-   "where": "产品 · 能量胶PRO · BCAA / 精氨酸",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · BCAA / 精氨酸"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.3.title",
    "text": "电解质钠",
-   "where": "产品 · 能量胶PRO · 85 千卡的精致补给",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 85 千卡的精致补给"
   },
   {
    "key": "products.energyGelPro.sections.3.quad.3.body",
    "text": "预防长距离抽筋",
-   "where": "产品 · 能量胶PRO · 电解质钠",
-   "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+   "where": "产品 · 能量胶PRO · 电解质钠"
   },
   {
    "key": "products.energyGelPro.sections.4.eyebrow",
