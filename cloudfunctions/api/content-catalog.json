@@ -1491,6 +1491,11 @@
    "where": "产品 · 产品线 · 焕能凝胶"
   },
   {
+   "key": "products.lineup.0.products.0.fact",
+   "text": "2000mg 精氨酸 · 64 千卡",
+   "where": "产品 · 产品线 · 焕能凝胶"
+  },
+  {
    "key": "products.lineup.0.products.1.name",
    "text": "CLEAR SHOT 电解质活力饮",
    "where": "产品 · 产品线"
@@ -1568,6 +1573,11 @@
   {
    "key": "products.lineup.2.products.1.role",
    "text": "电解质调节 · 运动中、运动后",
+   "where": "产品 · 产品线 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.lineup.2.products.1.fact",
+   "text": "4 大电解质 · 9 千卡",
    "where": "产品 · 产品线 · 电解质冲饮粉"
   },
   {
@@ -4289,6 +4299,28 @@
    "type": "jpg"
   },
   {
+   "path": "assets/product/hydration-mix.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 电解质冲饮粉",
+    "产品 · 电解质冲饮粉"
+   ],
+   "w": 173,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/booster-gel.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 焕能凝胶",
+    "产品 · 焕能凝胶"
+   ],
+   "w": 504,
+   "h": 900,
+   "type": "png"
+  },
+  {
    "path": "assets/product/energy-gel-pro-pineapple-v2.png",
    "where": [
     "首页 · 首屏",
@@ -4342,16 +4374,6 @@
    "type": "jpg"
   },
   {
-   "path": "assets/product/booster-gel.png",
-   "where": [
-    "产品 · 产品线 · 焕能凝胶",
-    "产品 · 焕能凝胶"
-   ],
-   "w": 504,
-   "h": 900,
-   "type": "png"
-  },
-  {
    "path": "assets/product/clear-shot.png",
    "where": [
     "产品 · 产品线 · CLEAR SHOT 电解质活力饮"
@@ -4366,16 +4388,6 @@
     "产品 · 产品线 · REVITAL DRINK 焕活复原饮品"
    ],
    "w": 475,
-   "h": 900,
-   "type": "png"
-  },
-  {
-   "path": "assets/product/hydration-mix.png",
-   "where": [
-    "产品 · 产品线 · 电解质冲饮粉",
-    "产品 · 电解质冲饮粉"
-   ],
-   "w": 173,
    "h": 900,
    "type": "png"
   },

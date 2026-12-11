@@ -4,22 +4,22 @@
     {
       "stage": "运动前", "stageEn": "BEFORE",
       "products": [
-        { "id": "booster-gel", "name": "焕能凝胶", "role": "体能激活", "image": "assets/product/booster-gel.png", "detail": true },
+        { "id": "booster-gel", "name": "焕能凝胶", "role": "体能激活", "image": "assets/product/booster-gel.png", "detail": true, "fact": "2000mg 精氨酸 · 64 千卡", "pick": 3 },
         { "id": "clear-shot", "name": "CLEAR SHOT 电解质活力饮", "role": "电解质调节 · 运动前、运动后", "image": "assets/product/clear-shot.png", "detail": false }
       ]
     },
     {
       "stage": "运动中", "stageEn": "DURING",
       "products": [
-        { "id": "energy-gel", "name": "能量胶BASIC", "role": "赛中补给 · 青葡萄味 / 桃子味", "fact": "45mg 咖啡因 · 120 千卡", "image": "assets/product/energy-gel-grape-v2.png", "detail": true, "pick": true },
-        { "id": "energy-gel-pro", "name": "能量胶PRO", "role": "赛中补给 · 菠萝味", "fact": "0 咖啡因 · 85 千卡", "image": "assets/product/energy-gel-pro-pineapple-v2.png", "detail": true, "pick": true }
+        { "id": "energy-gel", "name": "能量胶BASIC", "role": "赛中补给 · 青葡萄味 / 桃子味", "fact": "45mg 咖啡因 · 120 千卡", "image": "assets/product/energy-gel-grape-v2.png", "detail": true, "pick": 1 },
+        { "id": "energy-gel-pro", "name": "能量胶PRO", "role": "赛中补给 · 菠萝味", "fact": "0 咖啡因 · 85 千卡", "image": "assets/product/energy-gel-pro-pineapple-v2.png", "detail": true, "pick": 2 }
       ]
     },
     {
       "stage": "运动后", "stageEn": "AFTER",
       "products": [
         { "id": "revital-drink", "name": "REVITAL DRINK 焕活复原饮品", "role": "赛后恢复", "image": "assets/product/revital-drink.png", "detail": false },
-        { "id": "hydration-mix", "name": "电解质冲饮粉", "role": "电解质调节 · 运动中、运动后", "image": "assets/product/hydration-mix.png", "detail": true }
+        { "id": "hydration-mix", "name": "电解质冲饮粉", "role": "电解质调节 · 运动中、运动后", "image": "assets/product/hydration-mix.png", "detail": true, "fact": "4 大电解质 · 9 千卡", "pick": 4 }
       ]
     }
   ],

@@ -777,7 +777,7 @@ async function contentOverridesFlow() {
   release();
   await tick();
   eq(page.data.hero.headline[0], '云端的字', '同步到了：首页当场换上');
-  ok(page.data.picks.every((x) => x.image.indexOf('/assets/custom/') < 0 && /energy-gel/.test(x.image)), '云端已经恢复原图：换回原图');
+  ok(page.data.picks.every((x) => x.image.indexOf('/assets/custom/') < 0 && /\/assets\/product\//.test(x.image)), '云端已经恢复原图：换回原图');
   eq(page.data.stats.map((x) => x.shown), home.stats.map((x) => x.value), '重摆后三个数字直接显示数完的值');
   eq(s.env.wx.getStorageSync('sx_content').texts.length, 2, '云端的改动存进本机，下次打开先用');
   page.onUnload();
@@ -963,12 +963,13 @@ async function productCatalogFlow() {
   const navs = () => s.env.wx.__calls.filter((c) => c.api === 'navigateTo').map((c) => c.args.url);
   const lineupOf = (page) => page.data.stages.reduce((all, st) => all.concat(st.products), []);
   const GELS = ['energy-gel', 'energy-gel-pro'];
+  const PICKS = ['energy-gel', 'energy-gel-pro', 'booster-gel', 'hydration-mix'];
   const OPEN = ['booster-gel', 'energy-gel', 'energy-gel-pro', 'hydration-mix'];
 
   eq(catalog.all().filter((p) => catalog.hasDetail(p.id)).map((p) => p.id), OPEN, '现在能点开的是焕能凝胶、两款能量胶和电解质冲饮粉');
   let home = s.env.openPage('pages/home/index');
   await tick();
-  eq(home.data.picks.map((p) => p.id), GELS, '首屏下面的入口卡还是两款能量胶');
+  eq(home.data.picks.map((p) => p.id), PICKS, '首屏下面的入口卡是能点开的四款，按 pick 的数字排，两款能量胶在前');
   eq(lineupOf(home).filter((p) => p.detail).map((p) => p.id), OPEN, '产品线上只有能点开的带箭头');
   if (home.onUnload) home.onUnload();
   // 还没上线的：CLEAR SHOT、REVITAL DRINK 在产品线上但 detail 是 false
@@ -1036,7 +1037,7 @@ async function productCatalogFlow() {
     home = s.env.openPage('pages/home/index');
     await tick();
     ok(lineupOf(home).find((p) => p.id === 'clear-shot').detail, '首页产品线上这一款能点开了');
-    eq(home.data.picks.map((p) => p.id), GELS, '首屏入口卡不变（pick 没开）');
+    eq(home.data.picks.map((p) => p.id), PICKS, '首屏入口卡不变（pick 没开）');
     if (home.onUnload) home.onUnload();
   } finally {
     entry.detail = false;

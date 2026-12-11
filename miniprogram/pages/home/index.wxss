@@ -9,11 +9,16 @@
 .hm-hero__bg { position: absolute; left: 0; bottom: 0; width: 750rpx; height: 1054rpx; }
 .hm-hero__pack { position: absolute; }
 /* 后面一支（桃子味）：浮动 6 秒，晚 0.8 秒起 */
-.hm-hero__pack--0 { left: 515rpx; top: calc(377rpx + var(--sx-safe-top)); animation-duration: 6s; animation-delay: .8s; }
-.hm-hero__pack--1 { left: 377rpx; top: calc(308rpx + var(--sx-safe-top)); }
+/* 四款摆在一起：后排冲饮粉（右上）、焕能凝胶（左下），前排能量胶PRO、能量胶BASIC；后摆的盖在上面 */
+.hm-hero__pack--0 { left: 590rpx; top: calc(190rpx + var(--sx-safe-top)); animation-duration: 7s; animation-delay: .4s; }
+.hm-hero__pack--1 { left: 136rpx; top: calc(706rpx + var(--sx-safe-top)); animation-duration: 6.5s; animation-delay: 1.2s; }
+.hm-hero__pack--2 { left: 540rpx; top: calc(430rpx + var(--sx-safe-top)); animation-duration: 6s; animation-delay: .8s; }
+.hm-hero__pack--3 { left: 352rpx; top: calc(372rpx + var(--sx-safe-top)); }
 .hm-hero__pack-img { display: block; transform-origin: 50% 60%; }
-.hm-hero__pack-img--0 { height: 577rpx; transform: rotate(26deg); }
-.hm-hero__pack-img--1 { height: 654rpx; transform: rotate(13deg); }
+.hm-hero__pack-img--0 { height: 440rpx; transform: rotate(14deg); }
+.hm-hero__pack-img--1 { height: 330rpx; transform: rotate(-14deg); }
+.hm-hero__pack-img--2 { height: 500rpx; transform: rotate(26deg); }
+.hm-hero__pack-img--3 { height: 560rpx; transform: rotate(13deg); }
 .hm-hero__text { position: absolute; left: 38rpx; top: calc(46rpx + var(--sx-safe-top)); display: flex; flex-direction: column; align-items: flex-start; }
 .hm-hero__logo { display: block; width: 265rpx; height: 46rpx; }
 .hm-hero__slogan { display: block; margin-top: 85rpx; width: 485rpx; height: 50rpx; }
@@ -28,14 +33,22 @@
 .hm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8rpx 38rpx 46rpx; }
 
 /* 两款能量胶的入口卡（设计稿里没有，后加的）：接在三个数字下面，仍在深色首屏里 */
-.hm-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23rpx; padding: 0 38rpx 23rpx; }
+/* 入口卡横向滑动：一屏露出两张多一点，看得出右边还有 */
+.hm-picks { width: 750rpx; white-space: nowrap; }
+.hm-picks ::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.hm-picks__track { display: inline-flex; vertical-align: top; gap: 23rpx; padding: 0 38rpx 23rpx; white-space: normal; }
 .hm-pick {
-  position: relative; box-sizing: border-box; height: 285rpx; padding: 31rpx 27rpx; border-radius: 31rpx; overflow: hidden;
+  position: relative; flex-shrink: 0; box-sizing: border-box; width: 300rpx; height: 285rpx; padding: 31rpx 27rpx; border-radius: 31rpx; overflow: hidden;
   border: 1px solid #2A3373; background: rgba(255, 255, 255, .06); color: #FFFFFF;
   display: flex; flex-direction: column; gap: 6rpx;
 }
 .hm-pick__pack { position: absolute; right: -6rpx; top: 23rpx; }
 .hm-pick__img { display: block; height: 277rpx; transform: rotate(14deg); }
+/* 包装形状不一样的几款，在入口卡上按 id 调位置和大小 */
+.hm-pick__pack--booster-gel { right: -18rpx; top: 88rpx; }
+.hm-pick__img--booster-gel { height: 200rpx; }
+.hm-pick__pack--hydration-mix { right: 14rpx; top: 96rpx; }
+.hm-pick__img--hydration-mix { height: 230rpx; }
 .hm-pick__name { position: relative; font-size: 35rpx; line-height: 46rpx; font-weight: 900; }
 .hm-pick__facts { position: relative; }
 .hm-pick__fact { display: block; font-size: 23rpx; line-height: 35rpx; color: #C9CEE8; }
