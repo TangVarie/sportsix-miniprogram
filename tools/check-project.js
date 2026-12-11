@@ -6,7 +6,7 @@
  * - WXSS 里不生效的写法：属性选择器、带参数的伪类、通配符
  * - WXML 能否被预览工具解析（标签配对）
  * - 产品目录（products.json 的 lineup）：id 不重复，能点开的都有详情内容，详情里每块的模块在 pages/product/sections/ 里有，店铺链接的 id 都在目录里
- * - 首页首屏轮流出现的几组包装（home.json 的 hero.slides）：每一支都在 pages/home/index.wxss 里写了位置，每一组都有轮换的延迟
+ * - 首页首屏轮流出现的几组包装（home.json 的 hero.slides）：每一支都在 pages/home/index.wxss 里写了位置，每一组的包装和主句都有轮换的延迟，写了 product 的是能点开、有主句的产品
  */
 const fs = require('fs');
 const path = require('path');
@@ -119,9 +119,17 @@ for (const f of files.filter((x) => x.endsWith('.wxml'))) {
   const home = JSON.parse(read(path.join(repo, 'reference/content/home.json')));
   const css = read(path.join(root, 'pages/home/index.wxss'));
   const slides = home.hero.slides || [];
+  const products = JSON.parse(read(path.join(repo, 'reference/content/products.json')));
+  const keyOf = (id) => id.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
   slides.forEach((slide, si) => {
     if (slides.length > 1 && css.indexOf('.hm-hero__slide--' + si + ' {') < 0) errors.push('home.json 的 hero.slides 有第 ' + si + ' 组，pages/home/index.wxss 里没有 .hm-hero__slide--' + si + '（轮换的延迟）');
-    slide.forEach((img, i) => {
+    if (slides.length > 1 && css.indexOf('.hm-hero__hl--' + si + ' {') < 0) errors.push('home.json 的 hero.slides 有第 ' + si + ' 组，pages/home/index.wxss 里没有 .hm-hero__hl--' + si + '（主句轮换的延迟）');
+    if (slide.product) {
+      const d = products[keyOf(slide.product)];
+      const line = products.lineup.some((st) => st.products.some((p) => p.id === slide.product && p.detail));
+      if (!line || !d || !Array.isArray(d.headline)) errors.push('home.json 的 hero.slides 第 ' + si + ' 组的 product「' + slide.product + '」不是能点开、首屏有主句（headline）的产品');
+    }
+    (slide.packs || []).forEach((img, i) => {
       if (css.indexOf('.hm-hero__pack--' + si + '-' + i + ' {') < 0 || css.indexOf('.hm-hero__pack-img--' + si + '-' + i + ' {') < 0) errors.push('home.json 的 hero.slides 第 ' + si + ' 组第 ' + i + ' 支在 pages/home/index.wxss 里没写位置（.hm-hero__pack--' + si + '-' + i + '、.hm-hero__pack-img--' + si + '-' + i + '）');
     });
   });

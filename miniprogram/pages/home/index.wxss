@@ -46,7 +46,17 @@
 .hm-hero__text { position: absolute; left: 38rpx; top: calc(46rpx + var(--sx-safe-top)); display: flex; flex-direction: column; align-items: flex-start; }
 .hm-hero__logo { display: block; width: 265rpx; height: 46rpx; }
 .hm-hero__slogan { display: block; margin-top: 85rpx; width: 485rpx; height: 50rpx; }
-.hm-hero__headline { margin-top: 35rpx; font-size: 42rpx; line-height: 62rpx; font-weight: 900; color: #FFFFFF; }
+.hm-hero__headline { position: relative; margin-top: 35rpx; font-size: 42rpx; line-height: 62rpx; font-weight: 900; color: #FFFFFF; }
+/* 各组的主句叠在同一处：第一组占着位置，其余的盖在上面，不换行（两行一组，长短不一时下面的字不跟着跳） */
+.hm-hero__hl { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; animation: hmText 12s linear infinite both; }
+.hm-hero__hl--0 { position: relative; opacity: 1; animation-delay: -.72s; }
+.hm-hero__hl--1 { animation-delay: 3.28s; }
+.hm-hero__hl--2 { animation-delay: 7.28s; }
+@keyframes hmText {
+  0% { opacity: 0; }
+  6%, 33% { opacity: 1; }
+  39%, 100% { opacity: 0; }
+}
 .hm-hero__brand { margin-top: 19rpx; width: 288rpx; font-size: 23rpx; line-height: 37rpx; color: #C9CEE8; }
 .hm-hero__tag-wrap { margin-top: 27rpx; }
 .hm-hero__cert { display: flex; align-items: center; gap: 15rpx; margin-top: 27rpx; color: #FFFFFF; font-size: 21rpx; line-height: 31rpx; font-weight: 700; }
@@ -108,7 +118,8 @@
 .hm-kw__chip { display: flex; align-items: center; height: 46rpx; padding: 0 19rpx; border-radius: 23rpx; background: #010439; color: #FFFFFF; font-size: 21rpx; font-weight: 700; }
 
 /* 4 分段补给计算入口 */
-.hm-fuel { padding: 54rpx 38rpx 0; }
+/* 接在三个规格下面、认证卡上面：上面让规格自己的下边距，下面和认证卡隔开 */
+.hm-fuel { padding: 8rpx 38rpx 46rpx; }
 .hm-fuel__card { position: relative; height: 338rpx; border-radius: 31rpx; overflow: hidden; background: #010439; color: #FFFFFF; }
 .hm-fuel__photo { position: absolute; left: 0; top: 0; width: 100%; height: 338rpx; }
 .hm-fuel__photo-img { opacity: .7; }

@@ -6,10 +6,11 @@
     "headline": ["缓释供能", "慢慢来才更快"],
     "brandLine": "韩国大象集团旗下专业运动营养品牌",
     "tag": "韩国原装进口",
+    "_slides": "首屏的包装分几组轮流出现。没写 product 的那组用上面的 headline；写了 product（产品目录里的 id）的那组，主句跟着换成这款产品详情页首屏的 headline，改那款的主句两处一起变",
     "slides": [
-      ["assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"],
-      ["assets/product/booster-gel.png"],
-      ["assets/product/hydration-mix.png"]
+      { "packs": ["assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"] },
+      { "packs": ["assets/product/booster-gel.png"], "product": "booster-gel" },
+      { "packs": ["assets/product/hydration-mix.png"], "product": "hydration-mix" }
     ],
     "_note": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认。2026-12-11 项目方说可以保留，照现在的上线"
   },
@@ -20,7 +21,7 @@
   ],
   "keywords": {
     "eyebrow": "WHY SPORTSIX",
-    "title": "三个词，讲清 SPORTSIX",
+    "title": "三个词，讲清 SPORTSIX 能量胶",
     "cards": [
       {
         "n": "01", "word": "缓释", "line": "平稳供能，中间不断档",
