@@ -39,11 +39,17 @@ function contentData() {
   brand.values = brand.values.map((v, i) => ({ icon: v.icon, text: v.text, no: '0' + (i + 1) }));
   // 首屏下面的入口卡：产品目录里 pick 为 true 的几款（现在是能量胶BASIC、能量胶PRO），名称和「咖啡因 · 千卡」那一行取自产品线
   const picks = catalog.picks().map((p) => ({ id: p.id, name: p.name, facts: String(p.fact || '').split(/\s*·\s*/).filter(Boolean), image: p.image }));
+  // 首屏轮流出现的几组包装：写了 product 的那组，主句换成这款详情页首屏的主句，没写的用首页自己的
+  const hero = withAssets(home.hero);
+  hero.slides = hero.slides.map((sl) => {
+    const d = sl.product && catalog.detail(sl.product);
+    return { packs: sl.packs, headline: (d && d.headline) || hero.headline };
+  });
   return {
     clientCopy: clientCopy,
     trackLines: assetUrl('assets/graphics/hero-track-lines.svg'),
     arc: assetUrl('assets/graphics/hero-arc.svg'),
-    hero: withAssets(home.hero),
+    hero: hero,
     picks: withAssets(picks),
     keywords: withAssets(home.keywords),
     fuelEntry: withAssets(home.fuelEntry),
