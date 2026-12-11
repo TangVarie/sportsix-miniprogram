@@ -4078,7 +4078,7 @@
   },
   {
    "key": "shop.card.body",
-   "text": "前往购买 SPORTSIX 能量胶",
+   "text": "前往购买 SPORTSIX",
    "where": "购买入口 · 首页卡片",
    "confirm": "页面上不写店铺的名字，也不提优惠（全渠道控价）。说法保持中性，和一般小程序里的购买入口一样。改文案时保持这几点"
   },
@@ -4299,28 +4299,6 @@
    "type": "jpg"
   },
   {
-   "path": "assets/product/hydration-mix.png",
-   "where": [
-    "首页 · 首屏",
-    "产品 · 产品线 · 电解质冲饮粉",
-    "产品 · 电解质冲饮粉"
-   ],
-   "w": 173,
-   "h": 900,
-   "type": "png"
-  },
-  {
-   "path": "assets/product/booster-gel.png",
-   "where": [
-    "首页 · 首屏",
-    "产品 · 产品线 · 焕能凝胶",
-    "产品 · 焕能凝胶"
-   ],
-   "w": 504,
-   "h": 900,
-   "type": "png"
-  },
-  {
    "path": "assets/product/energy-gel-pro-pineapple-v2.png",
    "where": [
     "首页 · 首屏",
@@ -4343,6 +4321,28 @@
     "我的"
    ],
    "w": 291,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/booster-gel.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 焕能凝胶",
+    "产品 · 焕能凝胶"
+   ],
+   "w": 504,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/hydration-mix.png",
+   "where": [
+    "首页 · 首屏",
+    "产品 · 产品线 · 电解质冲饮粉",
+    "产品 · 电解质冲饮粉"
+   ],
+   "w": 173,
    "h": 900,
    "type": "png"
   },

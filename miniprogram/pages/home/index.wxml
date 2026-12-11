@@ -6,8 +6,14 @@
   <view class="hm-hero">
     <image class="hm-hero__bg" src="{{trackLines}}" />
     <image class="hm-hero__bg" src="{{arc}}" />
-    <view wx:for="{{hero.packs}}" wx:key="*this" class="hm-hero__pack hm-hero__pack--{{index}} sx-float">
-      <image class="hm-hero__pack-img hm-hero__pack-img--{{index}} sx-img-fade {{loaded['pack' + index] ? '' : 'sx-img-wait'}}" data-img="pack{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item}}" mode="heightFix" />
+    <!-- 产品包装分几组轮流出现（两款能量胶一组，其余各一组），一次只摆一组，不挤。轮换全靠 CSS 动画，组数和时长写在 index.wxss 的 hm-hero__slide -->
+    <view wx:for="{{hero.slides}}" wx:for-item="slide" wx:for-index="si" wx:key="index" class="hm-hero__slide hm-hero__slide--{{si}}">
+      <view wx:for="{{slide}}" wx:key="*this" class="hm-hero__pack hm-hero__pack--{{si}}-{{index}} sx-float">
+        <image class="hm-hero__pack-img hm-hero__pack-img--{{si}}-{{index}} sx-img-fade {{loaded['pack' + si + '-' + index] ? '' : 'sx-img-wait'}}" data-img="pack{{si}}-{{index}}" bindload="onImgLoad" binderror="onImgLoad" src="{{item}}" mode="heightFix" />
+      </view>
+    </view>
+    <view wx:if="{{hero.slides.length > 1}}" class="hm-hero__dots">
+      <view wx:for="{{hero.slides}}" wx:key="index" class="hm-hero__dot hm-hero__dot--{{index}}"></view>
     </view>
     <view class="hm-hero__text sx-in">
       <image class="hm-hero__logo" src="{{hero.logo}}" mode="aspectFit" />

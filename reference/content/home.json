@@ -6,7 +6,11 @@
     "headline": ["缓释供能", "慢慢来才更快"],
     "brandLine": "韩国大象集团旗下专业运动营养品牌",
     "tag": "韩国原装进口",
-    "packs": ["assets/product/hydration-mix.png", "assets/product/booster-gel.png", "assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"],
+    "slides": [
+      ["assets/product/energy-gel-pro-pineapple-v2.png", "assets/product/energy-gel-grape-v2.png"],
+      ["assets/product/booster-gel.png"],
+      ["assets/product/hydration-mix.png"]
+    ],
     "_note": "「缓释」能否对外宣称；主句原为「缓释超低渗」，能量胶BASIC 是等渗，2026-12-10 按品牌方要求改成「缓释供能」，待品牌方确认。2026-12-11 项目方说可以保留，照现在的上线"
   },
   "stats": [

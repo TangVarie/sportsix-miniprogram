@@ -6,6 +6,7 @@
  * - WXSS 里不生效的写法：属性选择器、带参数的伪类、通配符
  * - WXML 能否被预览工具解析（标签配对）
  * - 产品目录（products.json 的 lineup）：id 不重复，能点开的都有详情内容，详情里每块的模块在 pages/product/sections/ 里有，店铺链接的 id 都在目录里
+ * - 首页首屏轮流出现的几组包装（home.json 的 hero.slides）：每一支都在 pages/home/index.wxss 里写了位置，每一组都有轮换的延迟
  */
 const fs = require('fs');
 const path = require('path');
@@ -111,6 +112,21 @@ for (const f of files.filter((x) => x.endsWith('.wxml'))) {
     });
   }));
   Object.keys(shop.links || {}).forEach((id) => { if (ids.indexOf(id) < 0) errors.push('shop.json 的 links 里 ' + id + ' 不在产品目录里'); });
+}
+
+// 首页首屏的几组包装：轮换和位置都写在 WXSS 里，content 里多了一组、一组里多了一支，这里提醒去补
+{
+  const home = JSON.parse(read(path.join(repo, 'reference/content/home.json')));
+  const css = read(path.join(root, 'pages/home/index.wxss'));
+  const slides = home.hero.slides || [];
+  slides.forEach((slide, si) => {
+    if (slides.length > 1 && css.indexOf('.hm-hero__slide--' + si + ' {') < 0) errors.push('home.json 的 hero.slides 有第 ' + si + ' 组，pages/home/index.wxss 里没有 .hm-hero__slide--' + si + '（轮换的延迟）');
+    slide.forEach((img, i) => {
+      if (css.indexOf('.hm-hero__pack--' + si + '-' + i + ' {') < 0 || css.indexOf('.hm-hero__pack-img--' + si + '-' + i + ' {') < 0) errors.push('home.json 的 hero.slides 第 ' + si + ' 组第 ' + i + ' 支在 pages/home/index.wxss 里没写位置（.hm-hero__pack--' + si + '-' + i + '、.hm-hero__pack-img--' + si + '-' + i + '）');
+    });
+  });
+  const cycle = /\.hm-hero__slide \{[^}]*animation: hmSlide (\d+)s/.exec(css);
+  if (slides.length > 1 && !(cycle && +cycle[1] === slides.length * 4)) errors.push('pages/home/index.wxss 的 .hm-hero__slide 一轮的时长应是组数 × 4s（' + slides.length * 4 + 's）');
 }
 
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
