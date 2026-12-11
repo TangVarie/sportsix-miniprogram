@@ -1,11 +1,11 @@
 const shop = require('../../content/shop.js');
-const products = require('../../content/products.js');
+const catalog = require('../../utils/catalog.js');
 const { tick } = require('../../utils/page.js');
 const overrides = require('../../utils/overrides.js');
 
-// 有店铺链接的产品：{ id, name, link }。链接在 shop.json 的 links 里，没填的那款不出现。
+// 有店铺链接的产品：{ id, name, link }，按产品目录（utils/catalog.js）的顺序。链接在 shop.json 的 links 里，按产品 id 填，没填的那款不出现。
 // 每次都从 content 现取：款名、入口的字后台能改，可能在组件加载之后才到
-const options = () => [products.energyGel, products.energyGelPro]
+const options = () => catalog.all()
   .map((p) => ({ id: p.id, name: p.name, link: shop.links[p.id] || '' }))
   .filter((o) => o.link);
 const availableFor = (id, list) => (id ? list.some((o) => o.id === id) : list.length > 0);
@@ -18,7 +18,7 @@ function build(id) {
  * 购买渠道的入口：一行卡片，点了跳到店铺小程序里对应的商品（设计稿里没有，后加的）。
  * 小程序自己不卖东西，这里只是把人带到店铺。文案和链接来自 shop.json。
  * - product：产品 id。给了就直接跳这款的商品页；这款没有链接时整个入口不显示。
- *   不给（首页、「我的」）时：两款的链接不一样就从底部弹出来让用户选一款，否则直接跳。
+ *   不给（首页、「我的」）时：几款的链接不一样就从底部弹出来让用户选一款，否则直接跳。
  * - dark：放在深色背景上（首页首屏下面）时用浅色描边和白字。
  * - bare：不显示卡片，由页面调 open() 触发（「我的」菜单里的那一项用）。
  * 跳转用 wx.navigateToMiniProgram 的 shortLink，必须由点击直接触发，微信会先弹一次确认。

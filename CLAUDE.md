@@ -12,6 +12,7 @@ SPORTSIX 是韩国大象集团旗下的运动营养品牌，主推两款能量�
 4. `docs/03-fuel-formula.md`：分段补给计算的公式说明。
 5. `docs/04-open-items.md`：还没定的事。遇到这里列出的问题，不要自己决定。
 6. `docs/06-audit-fixes.md`：整体复查修了什么、发布顺序和回滚办法。
+7. `docs/07-add-product.md`：产品目录和产品详情的模块，加一款产品怎么做。
 
 ## 东西在哪
 
@@ -28,7 +29,7 @@ SPORTSIX 是韩国大象集团旗下的运动营养品牌，主推两款能量�
 ## 规则
 
 - 文案一律用 `reference/content/*.json` 里的原文，不要改写、补写或自己编文案。缺文案就留方括号占位并在回复里说明。
-- 不要自己造词。产品款名只有「能量胶BASIC」和「能量胶PRO」（地方小时简写 BASIC、PRO），不用颜色、「含咖款」这类说法指代。「能量胶」只作品类的统称（「其他能量胶」「新手吃胶」），不指其中某一款。别的品牌的胶写「其他胶」。品牌卖点的说法是「缓释」，不是「持久」。
+- 不要自己造词。产品款名以产品目录（`products.json` 的 `lineup`）里的 `name` 为准，不自己起名。现在能点开的是「能量胶BASIC」「能量胶PRO」（地方小时简写 BASIC、PRO）、「焕能凝胶」和「电解质冲饮粉」，不用颜色、「含咖款」这类说法指代。款名 2026-12-11 项目方定为按产品目录里现在的写，资料里出现过的「助推凝胶」「焕能能量胶」「电解质水冲饮粉」「电解质水冲剂」「活力恢复饮」都不用，以前的「增效凝胶」「激活凝胶」也不再用。「电解质冲饮粉」（蜜桃味）和「CLEAR SHOT 电解质活力饮」是两款，不混用；CLEAR SHOT 地方小时简写 CLEAR SHOT。「能量胶」只作品类的统称（「其他能量胶」「新手吃胶」），不指其中某一款。别的品牌的胶写「其他胶」。品牌卖点的说法是「缓释」，不是「持久」。
 - `fuel-plan.js` 是公式的唯一实现，原样复制到小程序里使用，页面只负责输入和展示。要改公式，先改测试，并保持 `node fuel-plan.test.js` 通过。
 - 尺寸换算：`rpx = px × 750 ÷ 390`。设计稿里的所有数值都是 390px 宽度下的 px。
 - 写给用户看的字要互相对得上，也要像人说的话：
@@ -60,14 +61,15 @@ miniprogram/
   app.js  app.json  app.wxss     全局样式：styles/tokens.wxss 加几个原子类和动效类
   config.js                      资源前缀 assetBase、本机后台开关等
   custom-tab-bar/                自定义底部导航
-  pages/<页面>/index.*           home、fuel、events、event-detail、product、me、points（积分）、gifts（我的礼品）、doc（用户协议和隐私政策）、
+  pages/<页面>/index.*           home、fuel、events、event-detail、product（各款共用，模块在 product/sections/）、me、points（积分）、gifts（我的礼品）、doc（用户协议和隐私政策）、
                                  signup-form（报名表）、interact（现场互动）、webview（现场互动里的网页）、
                                  admin、admin-event、admin-signups、admin-interact 和 admin-draws（运营后台，只有管理员能进）
   components/<组件>/index.*      member-cta、dual-carb 等
   utils/                         assets.js、page.js、fonts.js、cloud.js、store.js、events.js、format.js、admin.js（运营后台的接口）、fuel-plan.js（原样复制，不改）、
                                  event-state.js（一场活动现在能不能报、按钮上写什么）、pending-action.js（去登录之前想做的事）、
                                  signup-form.js（报名表的显示和本机检查）、interact.js（现场互动的读取、抽奖和转盘的格子）、
-                                 overrides.js（后台「文字和图片」改过的字和图，换到 content 上）
+                                 overrides.js（后台「文字和图片」改过的字和图，换到 content 上）、
+                                 catalog.js（产品目录：哪几款能点开、哪几款放首屏，见 docs/07-add-product.md）
   content/*.js                   由 reference/content/*.json 生成，不要手改（能在后台改的文件套了一层 overrides.apply）
   assets/icons/                  图标随包；另补了 chevron-*、back-* 两组箭头
 cloudfunctions/
@@ -91,6 +93,7 @@ tools/
 
 ### 文案和资源
 
+- 产品：`products.json` 的 `lineup` 是全站唯一的产品清单，页面经 `utils/catalog.js` 读，不要再写死某几款的 id。所有产品共用 `pages/product`，详情由 `sections` 里的模块拼（`type` 对应 `pages/product/sections/` 里的 template），加一款产品只改 content；还没上线的写着、`detail` 留 `false`。做法见 `docs/07-add-product.md`。
 - 页面 JS 里 `require('../../content/xxx.js')` 取文案，用 `withAssets()`（`utils/assets.js`）把其中的 `assets/...` 换成地址后放进 `data`。WXML 里不能调函数，地址都在 JS 里算好。
 - 图片、图形、字标、视频一律 `assetUrl('assets/...')`，不放进 `miniprogram/`。只有图标用本地路径 `/assets/icons/<名称>-<颜色>.svg`（navy、blue、lime、grey、white）。
 - 设计稿 HTML 里内联的 `<svg>`：先在 `assets/graphics/`、`assets/icons/`、`assets/logo/` 里找对应文件，用 `image` 显示；随数据变化的图形（时间轴、横条等）用 `view` 画。
@@ -114,7 +117,7 @@ tools/
 - 首屏头部：高度写 `calc(设计高度 + var(--sx-safe-top))`，头部里绝对定位的内容 `top` 也加上 `var(--sx-safe-top)`，背景图形贴底。
 - 底部导航页（home、fuel、events、me）：根节点加 `sx-tab-page`，`onShow` 里 `selectTab(this, 序号)`。
 - 每个页面都要写 `onShareAppMessage() { return shareCard(路径, 标题); }`（`utils/page.js`），否则右上角菜单里的「转发」是灰的；`npm test` 会检查。会员页有个人信息，注册后用 `wx.hideShareMenu` 收起转发。「分享到朋友圈」只开了首页和产品页（`onShareTimeline` 加页面 json 里的 `singlePage`），其他页面依赖跳转或云开发，单页模式下用不了。
-- 跳转用 `go()`（`utils/page.js`）：`go('fuel')`、`go('join')`、`go('energy-gel')`、`go('energy-gel-pro')`、`go('event-detail', { id })`、`go('signup-form', { id })`、`go('interact', { id })`、`go('points')`、`go('admin')`、`go('admin-event', { id })`、`go('admin-signups', { id })`、`go('admin-interact', { id })`、`go('admin-draws', { id })`、`go('doc', { type: 'agreement' | 'privacy' })`。
+- 跳转用 `go()`（`utils/page.js`）：`go('fuel')`、`go('join')`、`go(产品 id)`（产品目录里能点开的，如 `go('energy-gel')`、`go('energy-gel-pro')`）、`go('event-detail', { id })`、`go('signup-form', { id })`、`go('interact', { id })`、`go('points')`、`go('admin')`、`go('admin-event', { id })`、`go('admin-signups', { id })`、`go('admin-interact', { id })`、`go('admin-draws', { id })`、`go('doc', { type: 'agreement' | 'privacy' })`。
 
 ### 动效
 
@@ -143,7 +146,7 @@ tools/
 - 首页的赞助赛事只显示往期里 `home` 不是 `false` 的那些。
 - 补给计算对没加入会员的人只显示带几支，时间表和排法说明加入后才有。不要把整个功能锁在注册后面，微信不允许要求手机号才能用和手机号无关的功能。
 - 时间在云端存时间戳，显示格式统一用 `utils/format.js`。
-- 购买渠道：小程序自己不卖东西，`components/shop-entry` 把人带到店铺小程序里对应的商品（首页产品卡片下面、产品详情页底部、「我的」菜单）。文案和两款产品的小程序链接在 `reference/content/shop.json`；某一款的链接留空，这款就不显示购买入口。
+- 购买渠道：小程序自己不卖东西，`components/shop-entry` 把人带到店铺小程序里对应的商品（首页产品卡片下面、产品详情页底部、「我的」菜单）。文案和各款产品的小程序链接在 `reference/content/shop.json`，链接按产品 id 填；某一款的链接留空，这款就不显示购买入口。
 - 运营后台：页面只经过 `utils/admin.js` 调云函数；云函数里 `admin` 开头的接口第一句都是 `await requireAdmin(openid)`，新加的后台接口照做，并在 `tools/test-cloud.js` 的 `adminTests` 里测「普通会员调不通」。后台的文字在 `reference/content/admin.json`。
 - 新建活动填到一半的内容会留成草稿（小程序经 `utils/admin.js` 的 `getEventDraft` 等存在本机，电脑端存在浏览器里），下次点「新建活动」摆回来，存成功或点「清空重填」后清掉。新建的表单退出时不拦；编辑已有活动时没保存的修改会丢，退出前要问。电脑端点表单外面的空白处不关表单。
 - 报名表：活动上的 `form` 是运营按模块拼的几项（`[{ id, kind, label, hint, required, options }]`，`hint` 是填写说明，可以没有，类型见 `api/index.js` 的 `FORM_KINDS`）。有报名表的活动点报名先进 `signup-form` 页，填的内容和报名一起交（`store.signup` 的 `answers`），在报名的事务里写进报名记录；报名后经 `store.saveAnswers` 改。检查规则写在两处，改一处要改另一处：云端 `cleanAnswers`、页面 `utils/signup-form.js`。保存活动时不带 `form` 的不动已有的报名表（照顾更新前的后台页面）；报名时不带 `answers` 的是旧版小程序，照常报上，之后补填。报名表的文字在 `reference/content/signup-form.json`。
@@ -153,7 +156,7 @@ tools/
 - 站内消息：`inbox` 集合，进小程序时由 `app.js` 的 `showInbox` 弹出。除了取消报名、取消活动时自动写的，运营在电脑端后台「站内消息」里按会员编号或手机号发（`adminSendInbox` 的 `memberNos`、`phones`，手机号在云端对上会员；可以从 .xlsx、CSV 导入，表格在浏览器里读，不引外部库）。同一次发送带操作编号，重试和补人不会让人收到两条。发送记录在 `inbox_sends`，不记发给了谁。不要拿订阅消息的额度发这类通知。
 - 「有新活动通知我」除了活动页那个按钮，还在这几处顺带订上（同一个模板，`utils/events.js` 的 `askNewsAlong`、`addNewsAlong`）：加入后会员页的「有新活动时通知你」、报名时的那次订阅（`askSubscribe` 同意了也登记新活动通知）、抽奖那一下（没订阅时先问，同不同意都照常抽）。订阅弹窗只能在点击里最先调，前面不能先等别的接口；手机号授权完成后也弹不出来。不能把订阅当条件，不能换抽奖机会或礼品，领礼品时不问。
 - 礼品：`gifts`（礼品）、`gift_codes`（每人一个不同的码）、`gift_grants`（发给了谁）。运营在电脑端后台「礼品」里建、加码、按会员编号或手机号发（可以同时留一条带「去看看」的站内消息，`inbox` 的 `link: 'gifts'`）；会员在 `pages/gifts` 里领（`store.fetchGifts` / `claimGift`），码在领取时才分，分码靠条件更新，不用事务。领礼品不能和订阅消息挂钩（运营规范 2.5.21），礼品页上不放订阅按钮。以后加别的领取方式在礼品的 `claim` 上加。说明见 `cloudfunctions/README.md` 的「礼品」。
-- 文字和图片：运营在电脑端后台「文字和图片」里改 content 里的字、换照片和产品图，不用发版本（`settings` 集合里 `_id` 为 `content` 的那条，`adminContent`、`adminSaveText`、`adminSaveImage`）。能改哪些由 `npm run content` 生成在 `cloudfunctions/api/content-catalog.json`，挑法在 `tools/content-catalog.js`：不收 `legal.json`、`admin.json`，不收下划线开头的和 `confirm`、`id`、`key` 这类，整句只是一个方括号的不收，句子里的方括号要原样留着。content 里新加给代码认的值（不是给人看的字），要在挑法里排除；代码拿显示的字去对照的（会员页的权益按名称找图标），对照打包进来的原文 `overrides.original(文件名)`，或者也排除（协议那句话的书名号决定打开哪份正文，已排除）。改了 content 要重新上传 `api`。小程序进来时 `bootstrap` 带回改动，`utils/overrides.js` 存在本机、换到 content 上；一条改动只在包里的原文还是它的 `base` 时才用，发版本改了原文，旧改动自动不生效。改动常常在页面、组件加载之后才到，所以 content 里的字和图（包括 `assetUrl` 算出来的地址）不要在模块加载时抄成常量或放进 `Page`/`Component` 的 `data` 定义，要在用的时候现取；已经开着的页面、组件也要跟着换（扫码、点转发卡片直接进来的页面，同步完成前就在屏幕上）：组件和底部导航页用 `overrides.follow(this, 摆数据的函数)`，其他页面在 onLoad 里订阅 `overrides.onChange` 重摆来自 content 的部分，onUnload（组件是 detached）里退订；重摆时不要打断用户正在做的事（填了一半的表、正在转的转盘）。从云端读回来再按 content 整理的数据（活动卡片的默认配图等），整理它的模块（`utils/events.js`）跟着改动重新整理。`tools/test-client-flows.js` 的 `contentEverywhereFlow` 把每句都改一遍、每张图都换一遍，比较「改动早就缓存在手机上」和「所有页面开着时才到」两种情况下每个页面、组件摆出来的样子，新页面、新组件要加进去。换上的图在云存储 `assets/custom/` 下，`assetUrl` 自动换过去。说明见 `cloudfunctions/README.md` 的「文字和图片」。
+- 文字和图片：运营在电脑端后台「文字和图片」里改 content 里的字、换照片和产品图，不用发版本（`settings` 集合里 `_id` 为 `content` 的那条，`adminContent`、`adminSaveText`、`adminSaveImage`）。能改哪些由 `npm run content` 生成在 `cloudfunctions/api/content-catalog.json`，挑法在 `tools/content-catalog.js`：不收 `legal.json`、`admin.json`，不收下划线开头的和 `confirm`、`id`、`key` 这类（`products.json` 里的 `type` 也不收），还没上线的产品详情不收，整句只是一个方括号的不收，句子里的方括号要原样留着。content 里新加给代码认的值（不是给人看的字），要在挑法里排除；代码拿显示的字去对照的（会员页的权益按名称找图标），对照打包进来的原文 `overrides.original(文件名)`，或者也排除（协议那句话的书名号决定打开哪份正文，已排除）。改了 content 要重新上传 `api`。小程序进来时 `bootstrap` 带回改动，`utils/overrides.js` 存在本机、换到 content 上；一条改动只在包里的原文还是它的 `base` 时才用，发版本改了原文，旧改动自动不生效。改动常常在页面、组件加载之后才到，所以 content 里的字和图（包括 `assetUrl` 算出来的地址）不要在模块加载时抄成常量或放进 `Page`/`Component` 的 `data` 定义，要在用的时候现取；已经开着的页面、组件也要跟着换（扫码、点转发卡片直接进来的页面，同步完成前就在屏幕上）：组件和底部导航页用 `overrides.follow(this, 摆数据的函数)`，其他页面在 onLoad 里订阅 `overrides.onChange` 重摆来自 content 的部分，onUnload（组件是 detached）里退订；重摆时不要打断用户正在做的事（填了一半的表、正在转的转盘）。从云端读回来再按 content 整理的数据（活动卡片的默认配图等），整理它的模块（`utils/events.js`）跟着改动重新整理。`tools/test-client-flows.js` 的 `contentEverywhereFlow` 把每句都改一遍、每张图都换一遍，比较「改动早就缓存在手机上」和「所有页面开着时才到」两种情况下每个页面、组件摆出来的样子，新页面、新组件要加进去。换上的图在云存储 `assets/custom/` 下，`assetUrl` 自动换过去。说明见 `cloudfunctions/README.md` 的「文字和图片」。
 - 电脑端后台（`web-admin/index.html`）没有微信身份，调的也是 `api`。新加的后台接口要让网页能用，把名字加进 `api/index.js` 的 `WEB_ACTIONS`；不在这个名单里的接口，没有微信身份一律调不通，不要为了省事放宽。改了网页跑 `npm run test:web`。
 
 ### 只有真机和审核才会暴露的事

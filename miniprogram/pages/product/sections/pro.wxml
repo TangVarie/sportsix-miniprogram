@@ -1,0 +1,88 @@
+<!--
+  能量胶PRO 专用的模块（products.energyGelPro.sections），index.wxml 按每块的 type 调用（没写 type 的用 key）。
+  传进来的数据是 { sec: 这一块的内容, seen, loaded, packImage, qaOpen }，见 common.wxml。
+  能量胶PRO 的四格（lean）、食用指南（guide）、Q&A（qa）用的是 common.wxml 里的 grid、steps、qa。
+-->
+
+<!-- HBCD：三个特点加四步流程 -->
+<template name="hbcd">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-hbcd {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">
+      <view wx:for="{{sec.titleLines}}" wx:key="*this">{{item}}</view>
+    </view>
+    <view class="pd-hbcd__body">{{sec.body}}</view>
+    <view class="pd-trio">
+      <view wx:for="{{sec.trio}}" wx:key="title" class="pd-trio__col sx-rise" style="animation-delay: {{index * 0.1}}s">
+        <text class="pd-trio__title">{{item.title}}</text>
+        <text class="pd-trio__body">{{item.body}}</text>
+      </view>
+    </view>
+    <view class="pd-flow">
+      <view class="pd-flow__line sx-grow-y"></view>
+      <view wx:for="{{sec.flow}}" wx:key="n" class="pd-flow__step sx-rise {{index === sec.flow.length - 1 ? 'pd-flow__step--last' : ''}}" style="animation-delay: {{index * 0.12}}s">
+        <view class="pd-flow__n"><text class="pd-flow__n-text sx-num-700">{{item.n}}</text></view>
+        <view class="pd-flow__text">
+          <text wx:if="{{item.small}}" class="pd-flow__small">{{item.small}}</text>
+          <text class="pd-flow__title">{{item.title}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="pd-foot pd-hbcd__foot">{{sec.footnote}}</view>
+  </view>
+</template>
+
+<!-- 吸收集中，还是持续释放：两条曲线 -->
+<template name="release">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-release sx-grid-bg js-dark {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow pd-eyebrow--lime">{{sec.eyebrow}}</text>
+    <view class="pd-h2 pd-h2--light">{{sec.title}}</view>
+    <view class="pd-release__cols">
+      <view wx:for="{{sec.columns}}" wx:key="title" class="pd-release__col {{item.highlight ? 'pd-release__col--on' : ''}}">
+        <image class="pd-release__chart {{item.highlight ? 'sx-draw' : ''}}" src="{{item.graphic}}" />
+        <text class="pd-release__label">{{item.label}}</text>
+        <text class="pd-release__title">{{item.title}}</text>
+        <view class="pd-release__body">
+          <view wx:for="{{item.body}}" wx:for-item="line" wx:key="*this">{{line}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="pd-foot pd-foot--navy pd-release__foot">{{sec.footnote}}</view>
+  </view>
+</template>
+
+<!-- 菠萝水感胶：两条卖点加甜度横条 -->
+<template name="taste">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-taste {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">
+      <view wx:for="{{sec.titleLines}}" wx:key="*this">{{item}}</view>
+    </view>
+    <block wx:for="{{sec.points}}" wx:key="title">
+      <view class="pd-taste__h3">{{item.title}}</view>
+      <view class="pd-taste__p">{{item.body}}</view>
+    </block>
+    <view class="pd-brix">
+      <view wx:for="{{sec.bars}}" wx:key="label" class="pd-brix__row {{item.highlight ? 'pd-brix__row--on' : ''}}">
+        <text class="pd-brix__label">{{item.label}}</text>
+        <view class="pd-brix__track">
+          <view class="pd-brix__fill sx-grow-x" style="width: {{item.pct}}%"></view>
+        </view>
+        <text class="pd-brix__value sx-num">{{item.value}} {{item.unit}}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<!-- 6 种协同原料。六个名称画在雷达图文件里 -->
+<template name="ingredients">
+  <view id="rv-{{sec.key}}" class="pd-sec pd-ingredients {{seen[sec.key] ? 'sx-in' : 'sx-wait'}}">
+    <text class="sx-eyebrow pd-eyebrow">{{sec.eyebrow}}</text>
+    <view class="pd-h2">{{sec.title}}</view>
+    <view class="pd-sub pd-sources__sub">{{sec.sub}}</view>
+    <view class="pd-radar pd-radar--6 sx-rise">
+      <image class="pd-radar__chart" src="{{sec.graphic}}" />
+      <image class="pd-radar__pack pd-radar__pack--6 sx-img-fade {{loaded.radarPack ? '' : 'sx-img-wait'}}" data-img="radarPack" bindload="onImgLoad" binderror="onImgLoad" src="{{packImage}}" mode="heightFix" />
+    </view>
+  </view>
+</template>

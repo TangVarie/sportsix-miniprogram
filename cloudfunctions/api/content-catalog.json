@@ -485,7 +485,7 @@
   },
   {
    "key": "home.stats.2.value",
-   "text": "5",
+   "text": "6",
    "where": "首页 · 三个数字"
   },
   {
@@ -1509,13 +1509,13 @@
   },
   {
    "key": "products.lineup.0.products.0.name",
-   "text": "增效凝胶",
+   "text": "焕能凝胶",
    "where": "产品 · 产品线"
   },
   {
    "key": "products.lineup.0.products.0.role",
    "text": "体能激活",
-   "where": "产品 · 产品线 · 增效凝胶"
+   "where": "产品 · 产品线 · 焕能凝胶"
   },
   {
    "key": "products.lineup.0.products.1.name",
@@ -1586,6 +1586,16 @@
    "key": "products.lineup.2.products.0.role",
    "text": "赛后恢复",
    "where": "产品 · 产品线 · REVITAL DRINK 焕活复原饮品"
+  },
+  {
+   "key": "products.lineup.2.products.1.name",
+   "text": "电解质冲饮粉",
+   "where": "产品 · 产品线"
+  },
+  {
+   "key": "products.lineup.2.products.1.role",
+   "text": "电解质调节 · 运动中、运动后",
+   "where": "产品 · 产品线 · 电解质冲饮粉"
   },
   {
    "key": "products.compare.eyebrow",
@@ -3183,6 +3193,976 @@
    "where": "产品 · 能量胶PRO · 能量胶BASIC"
   },
   {
+   "key": "products.boosterGel.name",
+   "text": "焕能凝胶",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.tag",
+   "text": "运动前 · 体能激活",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.headline.0",
+   "text": "运动前 30 分钟补充",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.headline.1",
+   "text": "告别赛前血糖“过山车”",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.chips.0",
+   "text": "低渗缓释",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.chips.1",
+   "text": "帕拉金糖",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.chips.2",
+   "text": "精氨酸 + 牛磺酸",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.flavor",
+   "text": "苹果风味",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.positioning",
+   "text": "充实能量 + 补充活力",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.eyebrow",
+   "text": "KEY POINTS",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.0.title",
+   "text": "优质帕拉金糖（ISO）",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.0.body",
+   "text": "缓慢分解持续供能，运动前储备扎实能量，避免能量骤升骤降。",
+   "where": "产品 · 焕能凝胶 · 优质帕拉金糖（ISO）"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.1.title",
+   "text": "精氨酸 + 牛磺酸",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.1.body",
+   "text": "降低乳酸堆积，缓解运动疲劳感。",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.2.title",
+   "text": "复配 B 族维生素",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.keyPoints.items.2.body",
+   "text": "深度参与能量代谢，100% 满足每日所需摄入量。",
+   "where": "产品 · 焕能凝胶 · 复配 B 族维生素"
+  },
+  {
+   "key": "products.boosterGel.scenes.eyebrow",
+   "text": "SCENES",
+   "where": "产品 · 焕能凝胶 · 使用建议"
+  },
+  {
+   "key": "products.boosterGel.scenes.title",
+   "text": "使用建议",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.scenes.items.0.title",
+   "text": "运动前有明显的疲劳感时",
+   "where": "产品 · 焕能凝胶 · 使用建议"
+  },
+  {
+   "key": "products.boosterGel.scenes.items.1.title",
+   "text": "运动前肠胃负担大，却需要补充能量时",
+   "where": "产品 · 焕能凝胶 · 使用建议"
+  },
+  {
+   "key": "products.boosterGel.scenes.items.2.title",
+   "text": "计划骑行或长时间运动时",
+   "where": "产品 · 焕能凝胶 · 使用建议"
+  },
+  {
+   "key": "products.boosterGel.scenes.items.3.title",
+   "text": "需要一款同时补充活力与能量的运动补给时",
+   "where": "产品 · 焕能凝胶 · 使用建议"
+  },
+  {
+   "key": "products.boosterGel.facts.0.value",
+   "text": "30",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.0.unit",
+   "text": "min",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.0.label",
+   "text": "运动前补充",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.1.value",
+   "text": "64",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.1.unit",
+   "text": "kcal",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.1.label",
+   "text": "每支能量",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.2.value",
+   "text": "2000",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.2.unit",
+   "text": "mg",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.2.label",
+   "text": "精氨酸",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.3.value",
+   "text": "1000",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.3.unit",
+   "text": "mg",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.facts.3.label",
+   "text": "牛磺酸",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.0.eyebrow",
+   "text": "POINT.01",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.title",
+   "text": "平稳慢升糖",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.0.sub",
+   "text": "含有能够持续供应能量的帕拉金糖",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.0.title",
+   "text": "平稳 · 低渗缓释",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.0.body",
+   "text": "避免血糖剧烈波动导致的状态起伏",
+   "where": "产品 · 焕能凝胶 · 平稳 · 低渗缓释"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.1.title",
+   "text": "扎实 · 能量储备",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.1.body",
+   "text": "推荐运动前 30 分钟服用，储存运动所需的扎实能量",
+   "where": "产品 · 焕能凝胶 · 扎实 · 能量储备"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.2.title",
+   "text": "缓慢分解",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.2.body",
+   "text": "以 1/5 的速度分解，使能量逐渐上升，长时间维持",
+   "where": "产品 · 焕能凝胶 · 缓慢分解"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.3.title",
+   "text": "长效供能",
+   "where": "产品 · 焕能凝胶 · 平稳慢升糖"
+  },
+  {
+   "key": "products.boosterGel.sections.0.quad.3.body",
+   "text": "运动前储备扎实能量，避免能量骤升骤降",
+   "where": "产品 · 焕能凝胶 · 长效供能"
+  },
+  {
+   "key": "products.boosterGel.sections.1.eyebrow",
+   "text": "POINT.02",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.title",
+   "text": "精氨酸 + 牛磺酸配方",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.1.sub",
+   "text": "每支含 2000mg 精氨酸与 1000mg 牛磺酸，降低乳酸堆积，缓解前期运动疲劳感",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.0.title",
+   "text": "精氨酸 2,000mg",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.0.body",
+   "text": "100% 韩国产精氨酸，每支保证含有 2,000mg",
+   "where": "产品 · 焕能凝胶 · 精氨酸 2,000mg"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.1.title",
+   "text": "牛磺酸 1,000mg",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.1.body",
+   "text": "能量助推牛磺酸，每支保证含有 1,000mg",
+   "where": "产品 · 焕能凝胶 · 牛磺酸 1,000mg"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.2.title",
+   "text": "精氨酸",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.2.body",
+   "text": "构成身体的 20 种氨基酸之一，生成一氧化氮（NO），在蛋白质合成和抗氧化方面发挥重要作用",
+   "where": "产品 · 焕能凝胶 · 精氨酸"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.3.title",
+   "text": "牛磺酸",
+   "where": "产品 · 焕能凝胶 · 精氨酸 + 牛磺酸配方"
+  },
+  {
+   "key": "products.boosterGel.sections.1.quad.3.body",
+   "text": "构成身体的器官和骨骼肌中高浓度存在的成分，主要用作能量饮料的主要成分",
+   "where": "产品 · 焕能凝胶 · 牛磺酸"
+  },
+  {
+   "key": "products.boosterGel.sections.2.eyebrow",
+   "text": "POINT.03",
+   "where": "产品 · 焕能凝胶 · 开袋即饮，独立包装携带便捷"
+  },
+  {
+   "key": "products.boosterGel.sections.2.title",
+   "text": "开袋即饮，独立包装携带便捷",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.2.sub",
+   "text": "口感与风味并存，补充无负担",
+   "where": "产品 · 焕能凝胶 · 开袋即饮，独立包装携带便捷"
+  },
+  {
+   "key": "products.boosterGel.sections.2.quad.0.title",
+   "text": "苹果风味",
+   "where": "产品 · 焕能凝胶 · 开袋即饮，独立包装携带便捷"
+  },
+  {
+   "key": "products.boosterGel.sections.2.quad.0.body",
+   "text": "精选优质浓缩果汁原料调配",
+   "where": "产品 · 焕能凝胶 · 苹果风味"
+  },
+  {
+   "key": "products.boosterGel.sections.2.quad.1.title",
+   "text": "水凝胶剂型",
+   "where": "产品 · 焕能凝胶 · 开袋即饮，独立包装携带便捷"
+  },
+  {
+   "key": "products.boosterGel.sections.2.quad.1.body",
+   "text": "口感清爽，无需水即可简便食用",
+   "where": "产品 · 焕能凝胶 · 水凝胶剂型"
+  },
+  {
+   "key": "products.boosterGel.sections.3.eyebrow",
+   "text": "POINT.04",
+   "where": "产品 · 焕能凝胶 · 该加则加，该减则减"
+  },
+  {
+   "key": "products.boosterGel.sections.3.title",
+   "text": "该加则加，该减则减",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.3.quad.0.title",
+   "text": "添加",
+   "where": "产品 · 焕能凝胶 · 该加则加，该减则减"
+  },
+  {
+   "key": "products.boosterGel.sections.3.quad.0.body",
+   "text": "维生素 B2（RDA 100%）、烟酸（RDA 100%）、氨基酸",
+   "where": "产品 · 焕能凝胶 · 添加"
+  },
+  {
+   "key": "products.boosterGel.sections.3.quad.1.title",
+   "text": "减少",
+   "where": "产品 · 焕能凝胶 · 该加则加，该减则减"
+  },
+  {
+   "key": "products.boosterGel.sections.3.quad.1.body",
+   "text": "二氧化硅、阿斯巴甜、咖啡因 / 甲基纤维素、硬脂酸",
+   "where": "产品 · 焕能凝胶 · 减少"
+  },
+  {
+   "key": "products.boosterGel.sections.4.eyebrow",
+   "text": "BEFORE",
+   "where": "产品 · 焕能凝胶 · 食用方法"
+  },
+  {
+   "key": "products.boosterGel.sections.4.title",
+   "text": "食用方法",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.sections.4.steps.0.when",
+   "text": "运动前",
+   "where": "产品 · 焕能凝胶 · 食用方法"
+  },
+  {
+   "key": "products.boosterGel.sections.4.steps.0.what",
+   "text": "储备扎实能量",
+   "where": "产品 · 焕能凝胶 · 食用方法"
+  },
+  {
+   "key": "products.boosterGel.sections.4.steps.0.qty",
+   "text": "1 支",
+   "where": "产品 · 焕能凝胶 · 食用方法"
+  },
+  {
+   "key": "products.boosterGel.sections.4.note",
+   "text": "推荐运动前 30 分钟服用，1 次 1 支。开袋即饮，无需水即可简便食用。",
+   "where": "产品 · 焕能凝胶 · 食用方法"
+  },
+  {
+   "key": "products.boosterGel.nutrition.per",
+   "text": "每支 60g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.0.0",
+   "text": "能量",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.0.1",
+   "text": "64 千卡",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.1.0",
+   "text": "碳水化合物",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.1.1",
+   "text": "16 g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.2.0",
+   "text": "糖类",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.2.1",
+   "text": "9 g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.3.0",
+   "text": "赤藓糖醇",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.3.1",
+   "text": "3 g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.4.0",
+   "text": "蛋白质",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.4.1",
+   "text": "3 g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.5.0",
+   "text": "钠",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.5.1",
+   "text": "10 mg",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.6.0",
+   "text": "脂肪",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.6.1",
+   "text": "0 g",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.7.0",
+   "text": "维生素 B2",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.7.1",
+   "text": "1.4 mg",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.8.0",
+   "text": "维生素 B6",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.8.1",
+   "text": "1.5 mg",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.9.0",
+   "text": "烟酸",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.rows.9.1",
+   "text": "15 mg NE",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.boosterGel.nutrition.footnote",
+   "text": "规格：总内容量 600g（60g × 10 支）。食品类型：糖果（水凝胶）。配料：纯净水、帕拉金糖-S（水、白砂糖）、赤藓糖醇、L-精氨酸、增稠剂、牛磺酸、红参浓缩液、菠萝浓缩汁（菠萝）、苹果浓缩汁（苹果）、食用香精（能量饮料风味）、柠檬酸、瓜尔胶、氯化钠、烟酰胺、氯化钾、复合氨基酸、西瓜浓缩汁、维生素 B6、维生素 B2。",
+   "where": "产品 · 焕能凝胶"
+  },
+  {
+   "key": "products.hydrationMix.name",
+   "text": "电解质冲饮粉",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.tag",
+   "text": "运动后 · 电解质调节",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.headline.0",
+   "text": "水分与电解质",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.headline.1",
+   "text": "一步到位",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.chips.0",
+   "text": "低渗透压",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.chips.1",
+   "text": "4 大电解质",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.chips.2",
+   "text": "低糖",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.flavor",
+   "text": "蜜桃味",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.positioning",
+   "text": "运动后及时补充电解质，状态快速回来",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.eyebrow",
+   "text": "KEY POINTS",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.0.title",
+   "text": "低渗透压补水吸收设计",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.0.body",
+   "text": "贴合身体的水分渗透压，添加助力水分吸收的氨基酸组合。",
+   "where": "产品 · 电解质冲饮粉 · 低渗透压补水吸收设计"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.1.title",
+   "text": "接近汗液浓度的电解质配比",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.1.body",
+   "text": "精准补充，只补刚刚好的 4 大电解质。",
+   "where": "产品 · 电解质冲饮粉 · 接近汗液浓度的电解质配比"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.2.title",
+   "text": "低糖轻负担，安心补水无压力",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.2.body",
+   "text": "清香甜蜜的蜜桃风味，好喝不腻口。",
+   "where": "产品 · 电解质冲饮粉 · 低糖轻负担，安心补水无压力"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.3.title",
+   "text": "小巧支装，随身携带更方便",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.keyPoints.items.3.body",
+   "text": "单支即可调配 400mL 水，开袋即冲即饮。",
+   "where": "产品 · 电解质冲饮粉 · 小巧支装，随身携带更方便"
+  },
+  {
+   "key": "products.hydrationMix.scenes.eyebrow",
+   "text": "SCENES",
+   "where": "产品 · 电解质冲饮粉 · 推荐使用场景"
+  },
+  {
+   "key": "products.hydrationMix.scenes.title",
+   "text": "推荐使用场景",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.scenes.items.0.title",
+   "text": "高强度运动后，需随水分补充电解质时",
+   "where": "产品 · 电解质冲饮粉 · 推荐使用场景"
+  },
+  {
+   "key": "products.hydrationMix.scenes.items.1.title",
+   "text": "炎热夏季、户外活动大量出汗时",
+   "where": "产品 · 电解质冲饮粉 · 推荐使用场景"
+  },
+  {
+   "key": "products.hydrationMix.scenes.items.2.title",
+   "text": "干燥的冬季、办公室、机舱等场景",
+   "where": "产品 · 电解质冲饮粉 · 推荐使用场景"
+  },
+  {
+   "key": "products.hydrationMix.scenes.items.3.title",
+   "text": "想天天喝，也毫无糖负担地补水时",
+   "where": "产品 · 电解质冲饮粉 · 推荐使用场景"
+  },
+  {
+   "key": "products.hydrationMix.facts.0.value",
+   "text": "9",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.0.unit",
+   "text": "kcal",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.0.label",
+   "text": "每支能量",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.1.value",
+   "text": "400",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.1.unit",
+   "text": "mL",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.1.label",
+   "text": "每支调配",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.2.value",
+   "text": "4",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.2.label",
+   "text": "大电解质",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.3.value",
+   "text": "12",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.3.unit",
+   "text": "cm",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.facts.3.label",
+   "text": "小巧轻便支装",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.eyebrow",
+   "text": "POINT.01",
+   "where": "产品 · 电解质冲饮粉 · 电解质冲饮粉的补水吸收配方"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.title",
+   "text": "电解质冲饮粉的补水吸收配方",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.quad.0.title",
+   "text": "低渗透压设计",
+   "where": "产品 · 电解质冲饮粉 · 电解质冲饮粉的补水吸收配方"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.quad.0.body",
+   "text": "按低于体液渗透压设计的低渗（Hypotonic）水合配方，贴合身体的水分渗透压",
+   "where": "产品 · 电解质冲饮粉 · 低渗透压设计"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.quad.1.title",
+   "text": "氨基酸组合",
+   "where": "产品 · 电解质冲饮粉 · 电解质冲饮粉的补水吸收配方"
+  },
+  {
+   "key": "products.hydrationMix.sections.0.quad.1.body",
+   "text": "添加助力水分吸收的 L-谷氨酰胺 + L-丙氨酸",
+   "where": "产品 · 电解质冲饮粉 · 氨基酸组合"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.eyebrow",
+   "text": "POINT.02",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.title",
+   "text": "“小身材”大能量",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.sub",
+   "text": "单支即可调配 400mL 水，开袋即冲即饮。精准补充，只补刚刚好的 4 大电解质，电解质浓度贴近人体汗液水平",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.0.title",
+   "text": "钠 Na",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.0.body",
+   "text": "23 mmol/L",
+   "where": "产品 · 电解质冲饮粉 · 钠 Na"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.1.title",
+   "text": "钙 Ca",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.1.body",
+   "text": "1 mmol/L",
+   "where": "产品 · 电解质冲饮粉 · 钙 Ca"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.2.title",
+   "text": "镁 Mg",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.2.body",
+   "text": "0.8 mmol/L",
+   "where": "产品 · 电解质冲饮粉 · 镁 Mg"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.3.title",
+   "text": "钾 K",
+   "where": "产品 · 电解质冲饮粉 · “小身材”大能量"
+  },
+  {
+   "key": "products.hydrationMix.sections.1.quad.3.body",
+   "text": "5 mmol/L",
+   "where": "产品 · 电解质冲饮粉 · 钾 K"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.eyebrow",
+   "text": "POINT.03",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.title",
+   "text": "无论何时何地",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.sub",
+   "text": "分量与负担都轻盈",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.0.title",
+   "text": "低糖",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.0.body",
+   "text": "喝得轻盈无负担",
+   "where": "产品 · 电解质冲饮粉 · 低糖"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.1.title",
+   "text": "蜜桃风味",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.1.body",
+   "text": "清香甜蜜，好喝不腻口",
+   "where": "产品 · 电解质冲饮粉 · 蜜桃风味"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.2.title",
+   "text": "12cm 小巧轻便",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.2.body",
+   "text": "公园、健身房、家中、办公室，无论在哪轻松享用",
+   "where": "产品 · 电解质冲饮粉 · 12cm 小巧轻便"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.3.title",
+   "text": "随时随地",
+   "where": "产品 · 电解质冲饮粉 · 无论何时何地"
+  },
+  {
+   "key": "products.hydrationMix.sections.2.quad.3.body",
+   "text": "需要补水的每个瞬间都有它",
+   "where": "产品 · 电解质冲饮粉 · 随时随地"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.eyebrow",
+   "text": "POINT.04",
+   "where": "产品 · 电解质冲饮粉 · 该加的加，该减的减"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.title",
+   "text": "该加的加，该减的减",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.quad.0.title",
+   "text": "添加",
+   "where": "产品 · 电解质冲饮粉 · 该加的加，该减的减"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.quad.0.body",
+   "text": "L-谷氨酰胺、L-丙氨酸",
+   "where": "产品 · 电解质冲饮粉 · 添加"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.quad.1.title",
+   "text": "减少",
+   "where": "产品 · 电解质冲饮粉 · 该加的加，该减的减"
+  },
+  {
+   "key": "products.hydrationMix.sections.3.quad.1.body",
+   "text": "二氧化硅、阿斯巴甜、羧甲基纤维素钙、硬脂酸",
+   "where": "产品 · 电解质冲饮粉 · 减少"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.eyebrow",
+   "text": "HYDRATION",
+   "where": "产品 · 电解质冲饮粉 · 这样喝"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.title",
+   "text": "这样喝",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.steps.0.when",
+   "text": "运动后",
+   "where": "产品 · 电解质冲饮粉 · 这样喝"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.steps.0.what",
+   "text": "400mL 水冲调",
+   "where": "产品 · 电解质冲饮粉 · 这样喝"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.steps.0.qty",
+   "text": "1 支",
+   "where": "产品 · 电解质冲饮粉 · 这样喝"
+  },
+  {
+   "key": "products.hydrationMix.sections.4.note",
+   "text": "每次 1 支，用 400mL 水冲调后饮用。开袋即冲即饮，无需任何等待。",
+   "where": "产品 · 电解质冲饮粉 · 这样喝"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.per",
+   "text": "每支 3g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.0.0",
+   "text": "能量",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.0.1",
+   "text": "9 千卡",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.1.0",
+   "text": "碳水化合物",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.1.1",
+   "text": "2 g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.2.0",
+   "text": "糖",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.2.1",
+   "text": "0.02 g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.3.0",
+   "text": "赤藓糖醇",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.3.1",
+   "text": "0.27 g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.4.0",
+   "text": "蛋白质",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.4.1",
+   "text": "0.5 g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.5.0",
+   "text": "脂肪",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.5.1",
+   "text": "0.04 g",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.6.0",
+   "text": "钠",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.6.1",
+   "text": "210 mg",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.7.0",
+   "text": "钾",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.7.1",
+   "text": "80 mg",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.8.0",
+   "text": "钙",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.8.1",
+   "text": "16 mg",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.9.0",
+   "text": "镁",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.rows.9.1",
+   "text": "8 mg",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
+   "key": "products.hydrationMix.nutrition.footnote",
+   "text": "规格：总净含量 90g（3g × 30 支）。食品类型：饮料基底（粉末制品）。配料：精制盐〔海水（韩国产）、天日盐（澳大利亚产）〕、柠檬酸、柠檬酸钾、赤藓糖醇（甜味剂）、L-谷氨酰胺、DL-苹果酸、桃果汁粉〔糊精、桃果汁浓缩液（桃，韩国产）〕、酶改性甜菊糖苷（甜味剂）、L-丙氨酸、食用香精（蜜桃味）、柠檬酸钙、竹汁提取物粉末（德国产）、氧化镁、三氯蔗糖（甜味剂）。含桃。可能混入蛋类（禽蛋）、牛奶、荞麦、花生、大豆、小麦、鲭鱼、蟹、虾、猪肉、番茄、亚硫酸盐类、核桃、鸡肉、牛肉、鱿鱼、贝类（包括牡蛎、鲍鱼、贻贝）、松子。",
+   "where": "产品 · 电解质冲饮粉"
+  },
+  {
    "key": "shop.card.title",
    "text": "购买",
    "where": "购买入口 · 首页卡片",
@@ -3466,7 +4446,8 @@
   {
    "path": "assets/product/booster-gel.png",
    "where": [
-    "产品 · 产品线 · 增效凝胶"
+    "产品 · 产品线 · 焕能凝胶",
+    "产品 · 焕能凝胶"
    ],
    "w": 504,
    "h": 900,
@@ -3487,6 +4468,16 @@
     "产品 · 产品线 · REVITAL DRINK 焕活复原饮品"
    ],
    "w": 475,
+   "h": 900,
+   "type": "png"
+  },
+  {
+   "path": "assets/product/hydration-mix.png",
+   "where": [
+    "产品 · 产品线 · 电解质冲饮粉",
+    "产品 · 电解质冲饮粉"
+   ],
+   "w": 173,
    "h": 900,
    "type": "png"
   },

@@ -1,9 +1,7 @@
 const products = require('../../content/products.js');
+const { keyOf } = require('../../utils/catalog.js');
 const { withAssets } = require('../../utils/assets.js');
 const overrides = require('../../utils/overrides.js');
-
-/** 产品 id → 对比行里的字段名：energy-gel → energyGel */
-const fieldOf = (id) => id.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
 
 /** 按当前产品标出加粗的一列。两款详情里内容相同，只有 on 不同。每次都从 content 现取：后台改过的字可能在组件加载之后才到 */
 function build(current) {
@@ -14,7 +12,7 @@ function build(current) {
     columns: compare.columns.map((c) => ({ id: c.id, name: c.name, image: c.image, on: c.id === current })),
     rows: compare.rows.map((r) => ({
       label: r.label,
-      cells: compare.columns.map((c) => ({ id: c.id, text: r[fieldOf(c.id)], on: c.id === current }))
+      cells: compare.columns.map((c) => ({ id: c.id, text: r[keyOf(c.id)], on: c.id === current }))
     }))
   };
 }

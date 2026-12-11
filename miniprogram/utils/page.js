@@ -1,6 +1,7 @@
 /**
  * 页面公用的小工具。
  */
+const catalog = require('./catalog.js');
 
 /**
  * 每个页面 data 里都要有的基础字段：
@@ -104,7 +105,8 @@ const TABS = { home: '/pages/home/index', fuel: '/pages/fuel/index', events: '/p
 function go(to, params) {
   if (TABS[to]) { wx.switchTab({ url: TABS[to] }); return; }
   if (to === 'join') { wx.switchTab({ url: TABS.me }); return; }
-  if (to === 'energy-gel' || to === 'energy-gel-pro') { wx.navigateTo({ url: '/pages/product/index?id=' + to }); return; }
+  // 产品：目录里能点开的那几款（utils/catalog.js），go('energy-gel')、go('booster-gel')
+  if (catalog.hasDetail(to)) { wx.navigateTo({ url: '/pages/product/index?id=' + to }); return; }
   if (to === 'points') { wx.navigateTo({ url: '/pages/points/index' }); return; }
   if (to === 'gifts') { wx.navigateTo({ url: '/pages/gifts/index' }); return; }
   if (to === 'admin') { wx.navigateTo({ url: '/pages/admin/index' }); return; }

@@ -2287,7 +2287,9 @@ function shopTests() {
     const copy = require(shopFile);
     ok(!/海纳|优惠/.test(JSON.stringify([copy.card, copy.menu, copy.sheet, copy.failed])), '入口的文案里不写店铺的名字，也不提优惠');
     const live = copy.links;
-    ok(Object.keys(live).every((k) => ['energy-gel', 'energy-gel-pro'].includes(k) && (live[k] === '' || live[k].indexOf('#小程序://') === 0)), '配置里的链接格式对');
+    // 链接按产品目录（products.json 的 lineup）里的 id 填
+    const ids = require(path.join(__dirname, '../reference/content/products.json')).lineup.reduce((all, st) => all.concat(st.products.map((p) => p.id)), []);
+    ok(Object.keys(live).every((k) => ids.includes(k) && (live[k] === '' || live[k].indexOf('#小程序://') === 0)), '配置里的链接格式对');
   } finally {
     global.wx = realWx;
     global.Component = realComponent;

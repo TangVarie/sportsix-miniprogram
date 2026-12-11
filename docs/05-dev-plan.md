@@ -22,7 +22,7 @@ miniprogram/
     fuel/                           分段补给计算
     events/                         活动列表
     event-detail/                   活动详情
-    product/                        产品详情，参数 id=energy-gel | energy-gel-pro
+    product/                        产品详情，参数 id 是产品目录里能点开的产品（见 docs/07-add-product.md）
     me/                             我的，未注册和已注册两种状态
   components/                       见下
   utils/
@@ -59,6 +59,8 @@ miniprogram/
 - 三个两款共用的模块做成组件：直白卖点（`keyPoints`）、场景推荐（`scenes`，底部按钮跳分段补给计算）、产品速选对比（`products.json#compare`，当前产品一列加粗，另一列的表头可点进对应详情）。
 
 验收：两款详情与设计稿对照一致；口味切换后首屏包装前后互换；Q&A 同时只展开一条；速选对比在两款详情里内容相同、加粗列不同。
+
+2026-12-10 补：详情页改成按 `sections` 里的模块拼，加一款产品只改 content，做法见 `docs/07-add-product.md`。
 
 ### 第四阶段：活动
 
