@@ -67,7 +67,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         {"title": "公路 / 山地骑行", "body": "集团巡航或上坡攻坚时，骑行途中单手持把即可无阻力吸入，高热量密度无需在骑行服后兜塞满大包小包。"},
         {"title": "越野跑日常拉练 / 半程前段", "body": "适合起跑前及赛程前 30 公里作为主力快碳来源，维持输出功率稳定。"}
       ],
-      "confirm": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」"
+      "_note": "教练版原文写的是「第4站划船/滑雪机转折点」「后半程推雪橇与波比跳」，与 HYROX 的固定站序不符，这里改成了「赛程过半时」「后半程」。2026-12-11 项目方说可以保留，照现在的上线"
     },
     "facts": [
       { "value": "45", "unit": "g", "label": "大容量" },
@@ -87,7 +87,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         "graphic": "assets/graphics/chart-pace.svg",
         "legend": ["SPORTSIX 复配：麦芽糊精 + 帕拉金糖，更稳定", "其他胶：只有单糖，波动大"],
         "footnote": "马拉松 30KM 前后配速稳定性对比，曲线为示意。食用 2 支 SPORTSIX 能量胶BASIC。数据参考自《International Journal of Sport Nutrition and Exercise Metabolism》发表的《Improved Marathon Performance by In-Race Nutritional Strategy Intervention》研究论文。",
-        "confirm": "是否在小程序引用这项研究"
+        "_note": "是否在小程序引用这项研究。2026-12-11 项目方说可以保留，照现在的上线"
       },
       {
         "key": "density", "eyebrow": "ENERGY DENSITY", "title": "高配比能量胶", "sub": "高碳水储备，续航更持久",
@@ -121,7 +121,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
             { "item": "高温长跑表现", "other": "电解质配比不全，失衡概率偏高", "ours": "贴合汗液流失结构，长效稳定肌肉状态" }
           ]
         },
-        "confirm": "「缓解高温肌肉不适」属于功效说法"
+        "_note": "「缓解高温肌肉不适」属于功效说法，2026-12-11 项目方说合规没问题"
       },
       {
         "key": "clean", "eyebrow": "CLEAN LABEL", "title": ["全球甄选进口原料", "口感清爽不齁腻"],
@@ -175,7 +175,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         {"n": "02", "title": "边跑边修护肠道与关节", "body": "额外添加了谷氨酰胺（防止高温剧烈运动下的肠道黏膜痉挛反胃）与小分子胶原蛋白肽 + BCAA（缓冲下坡冲坠对膝盖软骨与韧带的微损伤）。"},
         {"n": "03", "title": "纯 0 咖啡因，不抢心率", "body": "不含咖啡因，晚上训练吃完也不影响睡眠。"}
       ],
-      "confirm": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法"
+      "_note": "「护胃抗损」「修护肠道与关节」「防止…肠道黏膜痉挛反胃」「缓冲…微损伤」属于功效说法，2026-12-11 项目方说合规没问题"
     },
     "scenes": {
       "eyebrow": "SCENES", "title": "场景推荐", "link": { "label": "分段补给计算", "to": "fuel" },
@@ -184,7 +184,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
         {"title": "Hyrox 晚间大强度团课", "body": "下班后 19:00-21:00 上高强度大课，既需要快速供能，又怕摄入咖啡因导致整夜失眠，可以选能量胶PRO。"},
         {"title": "长距离下坡与多日耐力挑战", "body": "连续高落差下坡肌肉离心收缩剧烈时，胶原蛋白肽与多种氨基酸能直接在行进间延缓肌肉与结缔组织损伤。"}
       ],
-      "confirm": "「延缓肌肉与结缔组织损伤」属于功效说法"
+      "_note": "「延缓肌肉与结缔组织损伤」属于功效说法，2026-12-11 项目方说合规没问题"
     },
     "facts": [
       { "value": "0", "unit": "", "label": "咖啡因" },
@@ -208,7 +208,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
           { "n": "04", "small": "运动所需", "title": "快速且持久地提供健康能量" }
         ],
         "footnote": "此为原料说明，非产品本身。胃排空提速来源于《高支链环状糊精（HBCD）及其对运动员运动表现的增效作用简要综述》。",
-        "confirm": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法"
+        "_note": "「肠胃救星」「降低疲劳值」「加速赛后恢复」属于功效说法，2026-12-11 项目方说合规没问题"
       },
       {
         "key": "release", "eyebrow": "RELEASE", "title": "吸收集中，还是持续释放",
@@ -237,7 +237,7 @@ module.exports = require('../utils/overrides.js').apply('products', {
           { "title": "BCAA / 精氨酸", "body": "补糖、抗疲劳、肌肉保护" },
           { "title": "电解质钠", "body": "预防长距离抽筋" }
         ],
-        "confirm": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法"
+        "_note": "「抗疲劳」「肌肉保护」「预防长距离抽筋」属于功效说法，2026-12-11 项目方说合规没问题"
       },
       {
         "key": "ingredients", "eyebrow": "6 INGREDIENTS", "title": "SPORTSIX 精心严选", "sub": "为运动而生的 6 种协同原料",

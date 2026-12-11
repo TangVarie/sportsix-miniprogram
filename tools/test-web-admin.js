@@ -1194,9 +1194,13 @@ function makeXlsx(files) {
     const contentDoc = () => (cloud.state.data.settings || []).find((d) => d._id === 'content');
     await page.click('[data-tab="content"]');
     await page.waitForSelector('#ct-rows tr');
+    const rowIs = (key) => page.waitForFunction((k) => { const rows = document.querySelectorAll('#ct-rows tr'); return rows.length === 1 && rows[0].getAttribute('data-key') === k; }, key);
+    await page.fill('#ct-q', '前往购买');
+    await rowIs('shop.card.body');
+    eq(await page.textContent('#ct-rows tr .ct-where'), '购买入口 · 首页卡片待品牌方确认', '标着待品牌方确认的，位置后面写着');
     await page.fill('#ct-q', '缓释供能');
-    await page.waitForFunction(() => document.querySelectorAll('#ct-rows tr').length === 1);
-    eq(await page.textContent('#ct-rows tr .ct-where'), '首页 · 首屏待品牌方确认', '搜到首屏主句，标着在哪、待品牌方确认');
+    await rowIs(HEAD);
+    eq(await page.textContent('#ct-rows tr .ct-where'), '首页 · 首屏', '搜到首屏主句，标着在哪');
     await page.click('#ct-rows tr [data-op="edit"]');
     ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'ct-edit'), '点「改」光标落在输入框里');
     await page.fill('#ct-edit', '平稳供能');

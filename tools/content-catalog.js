@@ -6,6 +6,7 @@
  * - 不收 admin.json（后台自己的字）和 legal.json（协议正文改了要走版本，不在后台改）；
  * - 不收 _note、_noteGuide 这类下划线开头的和 confirm、source，是写给开发看的说明，也不收 id、key、to、icon、style 这类给代码认的值，
  *   products 里的 type（产品详情的模块类型）也不收；
+ *   一层里的 confirm 是待品牌方确认的说明，跟着这一层下面的每一句显示在后台上，UI_CONFIRM 那几层的 confirm 是确认框、弹窗按钮上的字，不算；
  * - 不收还没上线的产品详情（products 里 lineup 的 detail 不是 true 的那几款，见 hiddenProducts）；
  * - 不收 events 的 types（代码拿它认活动类型）、upcoming（对照设计稿的示例卡片）、past（往期赛事在后台另有地方改）、
  *   shop 的 links（店铺链接）、home 的 dualCarb.note（开发说明）；
@@ -24,6 +25,8 @@ const SKIP_KEYS = ['_note', 'confirm', 'source', 'id', 'key', 'to', 'data', 'sty
 /** 只在某个文件里给代码认的键：products 里各块的 type（产品详情按它挑模块）。events 的 type 是给人看的字，照收 */
 const SKIP_FILE_KEYS = { products: ['type'] };
 const SKIP_PATHS = ['events.types', 'events.upcoming', 'events.past', 'shop.links', 'home.races.cards', 'home.dualCarb.note', 'member.join.agreement'];
+/** 这几层的 confirm 是确认框、弹窗按钮上给人看的字（报名确认框的话、「知道了」「重启」），不是待品牌方确认的说明 */
+const UI_CONFIRM = ['events.detail.signupNote', 'messages.inbox', 'messages.update'];
 const IMAGE_RE = /^assets\/(?:photos|product)\/|^assets\/video\/[^/]+\.(?:jpg|png)$/;
 
 /** 后台上显示的位置：文件 */
@@ -100,7 +103,8 @@ function walkFile(name, json, texts, images) {
     if (Array.isArray(v)) { v.forEach((x, i) => visit(x, keys.concat(i), chain, confirm)); return; }
     if (v && typeof v === 'object') {
       const next = chain.concat([v]);
-      const c = typeof v.confirm === 'string' ? v.confirm : confirm;
+      const ui = UI_CONFIRM.indexOf(name + '.' + keys.join('.')) >= 0;
+      const c = typeof v.confirm === 'string' && !ui ? v.confirm : confirm;
       Object.keys(v).forEach((k) => visit(v[k], keys.concat(k), next, c));
     }
   };
